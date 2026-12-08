@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="uk" data-topic="code">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 27. Практична робота № 5 — Проєкти з розгалуженнями</title>
+<link rel="stylesheet" href="../../assets/fonts.css">
+<link rel="stylesheet" href="../../assets/praktychna.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" id="bitSprite"><symbol id="b-sq-base"><rect class="b-foot" x="64" y="260" width="28" height="18"/><rect class="b-foot" x="148" y="260" width="28" height="18"/><rect class="b-body" x="20" y="60" width="200" height="200" rx="32"/></symbol><symbol id="b-sq-hi" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="28"/><circle class="b-eye" cx="155" cy="140" r="28"/><circle class="b-pupil" cx="90" cy="144" r="12"/><circle class="b-pupil" cx="160" cy="144" r="12"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-mouth" d="M96 196Q120 216 144 196" stroke-width="8"/></symbol><symbol id="b-sq-think" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="28"/><circle class="b-eye" cx="155" cy="140" r="28"/><circle class="b-pupil" cx="96" cy="128" r="12"/><circle class="b-pupil" cx="166" cy="128" r="12"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-stroke" d="M100 204L140 198" stroke-width="8"/></symbol><symbol id="b-sq-happy" viewBox="0 0 240 280"><use href="#b-sq-base"/><path class="b-stroke" d="M62 146Q85 116 108 146" stroke-width="9"/><path class="b-stroke" d="M132 146Q155 116 178 146" stroke-width="9"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-mouth" d="M88 188Q120 236 152 188Z" stroke-width="6"/></symbol><symbol id="b-sq-oops" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="30"/><circle class="b-eye" cx="155" cy="140" r="30"/><circle class="b-pupil" cx="85" cy="140" r="8"/><circle class="b-pupil" cx="155" cy="140" r="8"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><circle class="b-stroke" cx="120" cy="204" r="14" stroke-width="8"/></symbol><symbol id="b-sq-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 62V30" stroke-width="8"/><circle class="b-ball" cx="120" cy="22" r="18" stroke-width="4"/></symbol><symbol id="b-sq-g7" viewBox="0 0 240 280"><path class="b-band" d="M18 150V112Q18 26 120 26Q222 26 222 112V150" stroke-width="12"/><rect class="b-pad" x="2" y="118" width="34" height="72" rx="10" stroke-width="4"/><rect class="b-pad" x="204" y="118" width="34" height="72" rx="10" stroke-width="4"/></symbol><symbol id="b-sq-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 62V30" stroke-width="8"/><circle class="b-ball" cx="120" cy="22" r="18" stroke-width="4"/><rect class="b-frame" x="52" y="106" width="68" height="68" rx="10" stroke-width="7"/><rect class="b-frame" x="122" y="106" width="68" height="68" rx="10" stroke-width="7"/></symbol><symbol id="b-sq-g9" viewBox="0 0 240 280"><rect class="b-ant" x="66" y="40" width="108" height="30"/><polygon class="b-ant" points="120,2 236,34 120,66 4,34"/><path class="b-tassel" d="M120 34L214 44L214 92" stroke-width="6"/><circle class="b-ball" cx="214" cy="100" r="11" stroke-width="4"/></symbol><symbol id="b-hd-base"><ellipse class="b-foot" cx="86" cy="266" rx="20" ry="10"/><ellipse class="b-foot" cx="154" cy="266" rx="20" ry="10"/><path class="b-body" stroke-width="6" stroke-linejoin="round" d="M42 66C80 58 160 58 200 64C214 66 220 76 220 92C222 136 222 190 218 232C216 248 206 256 190 257C150 260 92 260 52 257C34 256 24 246 22 230C18 188 18 132 22 92C24 76 30 68 42 66Z"/><path class="b-hatch" stroke-width="3" d="M178 238L202 214M162 248L206 204M150 252L208 194"/></symbol><symbol id="b-hd-hi" viewBox="0 0 240 280"><use href="#b-hd-base"/><ellipse class="b-pupil" cx="88" cy="140" rx="11" ry="14"/><ellipse class="b-pupil" cx="152" cy="140" rx="11" ry="14"/><circle class="b-shine" cx="92" cy="135" r="4"/><circle class="b-shine" cx="156" cy="135" r="4"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-stroke" d="M100 190Q120 208 140 190" stroke-width="7"/></symbol><symbol id="b-hd-think" viewBox="0 0 240 280"><use href="#b-hd-base"/><ellipse class="b-pupil" cx="94" cy="132" rx="11" ry="14"/><ellipse class="b-pupil" cx="158" cy="132" rx="11" ry="14"/><circle class="b-shine" cx="98" cy="127" r="4"/><circle class="b-shine" cx="162" cy="127" r="4"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-stroke" d="M104 198L138 192" stroke-width="7"/></symbol><symbol id="b-hd-happy" viewBox="0 0 240 280"><use href="#b-hd-base"/><path class="b-stroke" d="M74 146Q88 126 102 146" stroke-width="7"/><path class="b-stroke" d="M138 146Q152 126 166 146" stroke-width="7"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-mouth" d="M96 182Q120 222 144 182Z" stroke-width="4"/></symbol><symbol id="b-hd-oops" viewBox="0 0 240 280"><use href="#b-hd-base"/><circle class="b-eye" cx="88" cy="140" r="20" stroke-width="5"/><circle class="b-eye" cx="152" cy="140" r="20" stroke-width="5"/><circle class="b-pupil" cx="88" cy="140" r="7"/><circle class="b-pupil" cx="152" cy="140" r="7"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><circle class="b-stroke" cx="120" cy="200" r="11" stroke-width="6"/></symbol><symbol id="b-hd-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 60C114 48 126 42 120 32" stroke-width="6"/><circle class="b-ball" cx="120" cy="22" r="14" stroke-width="4"/></symbol><symbol id="b-hd-g7" viewBox="0 0 240 280"><path class="b-band" d="M20 150V114Q20 28 120 28Q220 28 220 114V150" stroke-width="10"/><rect class="b-pad" x="6" y="112" width="30" height="70" rx="12" stroke-width="4"/><rect class="b-pad" x="204" y="112" width="30" height="70" rx="12" stroke-width="4"/></symbol><symbol id="b-hd-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 60C114 48 126 42 120 32" stroke-width="6"/><circle class="b-ball" cx="120" cy="22" r="14" stroke-width="4"/><circle class="b-frame" cx="88" cy="140" r="26" stroke-width="6"/><circle class="b-frame" cx="152" cy="140" r="26" stroke-width="6"/><path class="b-frame" d="M114 136Q120 130 126 136" stroke-width="6"/></symbol><symbol id="b-hd-g9" viewBox="0 0 240 280"><rect class="b-ant" x="70" y="44" width="100" height="26" rx="6"/><polygon class="b-ant" points="120,6 232,38 120,70 8,38"/><path class="b-tassel" d="M120 38L210 50L210 94" stroke-width="6"/><circle class="b-ball" cx="210" cy="102" r="11" stroke-width="4"/></symbol><symbol id="b-ab-base"><ellipse class="b-foot" cx="88" cy="264" rx="20" ry="11"/><ellipse class="b-foot" cx="152" cy="264" rx="20" ry="11"/><path class="b-body" stroke-width="6" d="M120 60C178 58 220 96 218 158C216 222 178 260 120 258C62 256 22 222 24 160C26 98 62 62 120 60Z"/></symbol><symbol id="b-ab-hi" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="24" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="24" stroke-width="5"/><circle class="b-pupil" cx="96" cy="150" r="10"/><circle class="b-pupil" cx="152" cy="150" r="10"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-stroke" d="M100 198Q120 216 140 198" stroke-width="7"/></symbol><symbol id="b-ab-think" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="24" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="24" stroke-width="5"/><circle class="b-pupil" cx="102" cy="138" r="10"/><circle class="b-pupil" cx="158" cy="138" r="10"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-stroke" d="M104 206L138 199" stroke-width="7"/></symbol><symbol id="b-ab-happy" viewBox="0 0 240 280"><use href="#b-ab-base"/><path class="b-stroke" d="M70 152Q92 124 114 152" stroke-width="8"/><path class="b-stroke" d="M126 152Q148 124 170 152" stroke-width="8"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-mouth" d="M94 190Q120 234 146 190Z" stroke-width="5"/></symbol><symbol id="b-ab-oops" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="26" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="26" stroke-width="5"/><circle class="b-pupil" cx="92" cy="146" r="7"/><circle class="b-pupil" cx="148" cy="146" r="7"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><circle class="b-stroke" cx="120" cy="208" r="13" stroke-width="7"/></symbol><symbol id="b-ab-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 62C106 50 134 42 122 32" stroke-width="6"/><circle class="b-ball" cx="122" cy="22" r="14" stroke-width="4"/></symbol><symbol id="b-ab-g7" viewBox="0 0 240 280"><path class="b-band" d="M26 156V120Q26 30 120 30Q214 30 214 120V156" stroke-width="12"/><rect class="b-pad" x="8" y="118" width="34" height="74" rx="16" stroke-width="5"/><rect class="b-pad" x="198" y="118" width="34" height="74" rx="16" stroke-width="5"/></symbol><symbol id="b-ab-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 62C106 50 134 42 122 32" stroke-width="6"/><circle class="b-ball" cx="122" cy="22" r="14" stroke-width="4"/><circle class="b-frame" cx="92" cy="146" r="31" stroke-width="7"/><circle class="b-frame" cx="148" cy="146" r="31" stroke-width="7"/></symbol><symbol id="b-ab-g9" viewBox="0 0 240 280"><rect class="b-ant" x="70" y="44" width="100" height="30" rx="8"/><polygon class="b-ant" points="120,8 232,38 120,68 8,38"/><path class="b-tassel" d="M120 38L210 48L210 94" stroke-width="6"/><circle class="b-ball" cx="210" cy="102" r="11" stroke-width="4"/></symbol><symbol id="b-pose-wave-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 176Q2 196 4 232"/><path class="b-arm-in" d="M30 176Q2 196 4 232"/><circle class="b-hand" cx="4" cy="236" r="11"/><path class="b-arm" d="M206 170Q252 150 246 100"/><path class="b-arm-in" d="M206 170Q252 150 246 100"/><circle class="b-hand" cx="246" cy="94" r="11"/></symbol><symbol id="b-pose-wave-front" viewBox="0 0 240 280" overflow="visible"><path class="b-motion" d="M262 74q8 10 2 22"/><path class="b-motion" d="M230 62q-6-10 2-20"/></symbol><symbol id="b-pose-point-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M34 170Q-2 162 -6 132"/><path class="b-arm-in" d="M34 170Q-2 162 -6 132"/><circle class="b-hand" cx="-6" cy="126" r="11"/><path class="b-finger" d="M-7 117L-11 101"/><path class="b-arm" d="M210 176Q238 196 236 232"/><path class="b-arm-in" d="M210 176Q238 196 236 232"/><circle class="b-hand" cx="236" cy="236" r="11"/></symbol><symbol id="b-pose-point-front" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-think-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M210 176Q238 196 236 232"/><path class="b-arm-in" d="M210 176Q238 196 236 232"/><circle class="b-hand" cx="236" cy="236" r="11"/></symbol><symbol id="b-pose-think-front" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 188Q40 236 92 214"/><path class="b-arm-in" d="M30 188Q40 236 92 214"/><circle class="b-hand" cx="96" cy="212" r="11"/></symbol><symbol id="b-pose-cheer-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M34 168Q-8 136 2 92"/><path class="b-arm-in" d="M34 168Q-8 136 2 92"/><circle class="b-hand" cx="2" cy="86" r="11"/><path class="b-arm" d="M206 168Q248 136 238 92"/><path class="b-arm-in" d="M206 168Q248 136 238 92"/><circle class="b-hand" cx="238" cy="86" r="11"/></symbol><symbol id="b-pose-cheer-front" viewBox="0 0 240 280" overflow="visible"><path class="b-motion" d="M40 44l-12-12M200 44l12-12"/></symbol><symbol id="b-pose-pencil-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 176Q2 196 4 232"/><path class="b-arm-in" d="M30 176Q2 196 4 232"/><circle class="b-hand" cx="4" cy="236" r="11"/></symbol><symbol id="b-pose-pencil-front" viewBox="0 0 240 280" overflow="visible"><path class="b-prop" d="M162 248L218 186L230 198L174 260Z"/><path class="b-ant" d="M162 248L156 268L174 260Z"/><path class="b-prop2" d="M218 186L226 178L238 190L230 198Z"/><path class="b-arm" d="M206 178Q244 204 206 224"/><path class="b-arm-in" d="M206 178Q244 204 206 224"/><circle class="b-hand" cx="202" cy="224" r="11"/></symbol><symbol id="b-pose-laptop-back" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-laptop-front" viewBox="0 0 240 280" overflow="visible"><path class="b-prop2" d="M66 204H174V240H66Z"/><circle class="b-prop" cx="120" cy="222" r="7"/><path class="b-prop2" d="M52 240H188L200 256H40Z"/><path class="b-arm" d="M28 180Q18 216 60 226"/><path class="b-arm-in" d="M28 180Q18 216 60 226"/><circle class="b-hand" cx="62" cy="226" r="11"/><path class="b-arm" d="M212 180Q222 216 180 226"/><path class="b-arm-in" d="M212 180Q222 216 180 226"/><circle class="b-hand" cx="178" cy="226" r="11"/></symbol><symbol id="b-pose-peek-back" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-peek-front" viewBox="0 0 240 280" overflow="visible"><circle class="b-hand" cx="64" cy="196" r="13"/><circle class="b-hand" cx="176" cy="196" r="13"/></symbol></svg>
+<div class="sheet">
+<header class="hdr"><span class="hdr-l">Урок №27 · Практична робота № 5</span><span class="logo">Інформатика · 8 клас</span></header>
+<div class="ttl"><div class="num"><b>27</b><i>урок</i></div><div class="plate"><p class="kick">Практична робота № 5</p><h1>Проєкти з розгалуженнями</h1><p class="tp">Тема: Алгоритми та програми</p></div></div>
+<nav class="var-sw" aria-label="Як виконувати"><button type="button" data-var="pc" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span>За комп’ютером</span></button><button type="button" data-var="tel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></svg><span>З телефона</span></button></nav><p class="var-hint">Немає комп’ютера — виберіть «З телефона»: завдання на ту саму тему, їх можна виконати на телефоні.</p>
+<div class="var" data-var="pc">
+<div class="uvaga"><b aria-hidden="true">!</b><p><strong>Увага!</strong> Під час роботи з комп’ютером дотримуйтеся вимог безпеки життєдіяльності та санітарно-гігієнічних норм.</p></div>
+<main>
+<p>Працюємо в <b>ЄPython</b>. У кожному завданні є кнопка <b>▶ Відкрити заготовку в ЄPython</b> — вікно вже готове, ви пишете розгалуження.</p>
+<p>Обов’язкове — завдання <b>⭐</b>. Зробили й перевірили себе — переходьте до <b>⭐⭐</b>, далі <b>⭐⭐⭐</b>. Завдання 4 — додаткове.</p>
+<p>Математичну модель пишіть у коментарях на початку програми — рядки зі знаком <b>#</b> Python не виконує.</p>
+<div class="tip"><span class="av" aria-hidden="true"><svg viewBox="14 8 212 212"><use href="#b-hd-hi" width="240" height="280"/><use href="#b-hd-g8" width="240" height="280"/></svg></span><p>Поле дає <b>текст</b>: перед обчисленнями — <b>float(ent1.get())</b>. Дробову частину відокремлюйте <b>крапкою</b>: <b>2.5</b>. Після <b>if</b>, <b>elif</b>, <b>else</b> — двокрапка, команди гілки — з відступом. Порівнюємо двома знаками: <b>==</b>. Перевіряйте кожну гілку: спершу порахуйте самі, потім звірте з програмою.</p></div>
+<section class="zav">
+<h2><mark>Завдання 1 · рівень 1 ⭐ «Значення виразу» (обов’язкове)</mark></h2>
+<p class="zt">Задача 1 практичної роботи: проєкт обчислює значення виразу <b>x = (a + 3·b) / (2·a − b)</b>. Вікно з полями для <b>a</b> і <b>b</b> готове. Допишіть математичну модель і розгалуження: якщо знаменник дорівнює 0, вираз значення не має.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAg0YDQvtCx0L7RgtCwIDUuINCX0LDQtNCw0YfQsCAxOiDQt9C90LDRh9C10L3QvdGPINCy0LjRgNCw0LfRgwojINCc0LDRgtC10LzQsNGC0LjRh9C90LAg0LzQvtC00LXQu9GMCiMg0JLRhdGW0LTQvdGWINC00LDQvdGWOiBhLCBiCiMg0KDQtdC30YPQu9GM0YLQsNGCOiB4ID0gKGEgKyAzKmIpIC8gKDIqYSAtIGIpCiMg0JLQuNGA0LDQtyDQvdC1INC80LDRlCDQt9C90LDRh9C10L3QvdGPLCDRj9C60YnQviAuLi4KZnJvbSB0a2ludGVyIGltcG9ydCAqCgpkZWYgY2xpY2soKToKICAgIGEgPSBmbG9hdChlbnQxLmdldCgpKQogICAgYiA9IGZsb2F0KGVudDIuZ2V0KCkpCiAgICAjINC00L7Qv9C40YjRltGC0Ywg0YDQvtC30LPQsNC70YPQttC10L3QvdGPCiAgICBlbnQzLmRlbGV0ZSgwLCBFTkQpCiAgICBlbnQzLmluc2VydCgwLCB6KQoKcm9vdCA9IFRrKCkKcm9vdC50aXRsZSgn0J%2FRgNCw0LrRgtC40YfQvdCwIDUuMScpCnJvb3QuZ2VvbWV0cnkoJzMwMHgzMDAnKQpsYjEgPSBMYWJlbCh0ZXh0ID0gJ9CX0L3QsNGH0LXQvdC90Y8gYScpCmxiMS5wYWNrKHBhZHkgPSA1KQplbnQxID0gRW50cnkoKQplbnQxLnBhY2soKQpsYjIgPSBMYWJlbCh0ZXh0ID0gJ9CX0L3QsNGH0LXQvdC90Y8gYicpCmxiMi5wYWNrKHBhZHkgPSA1KQplbnQyID0gRW50cnkoKQplbnQyLnBhY2soKQpidCA9IEJ1dHRvbih0ZXh0ID0gJ9Ce0LHRh9C40YHQu9C40YLQuCcsIGNvbW1hbmQgPSBjbGljaykKYnQucGFjayhwYWR5ID0gMTUpCmxiMyA9IExhYmVsKHRleHQgPSAn0JfQvdCw0YfQtdC90L3RjyB4JykKbGIzLnBhY2soKQplbnQzID0gRW50cnkod2lkdGggPSAzNSkKZW50My5wYWNrKHBhZHkgPSA1KQpyb290Lm1haW5sb29wKCkK" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична робота 5. Задача 1: значення виразу
+# Математична модель
+# Вхідні дані: a, b
+# Результат: x = (a + 3*b) / (2*a - b)
+# Вираз не має значення, якщо ...
+from tkinter import *
+
+def click():
+    a = float(ent1.get())
+    b = float(ent2.get())
+    # допишіть розгалуження
+    ent3.delete(0, END)
+    ent3.insert(0, z)
+
+root = Tk()
+root.title('Практична 5.1')
+root.geometry('300x300')
+lb1 = Label(text = 'Значення a')
+lb1.pack(pady = 5)
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Значення b')
+lb2.pack(pady = 5)
+ent2 = Entry()
+ent2.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 15)
+lb3 = Label(text = 'Значення x')
+lb3.pack()
+ent3 = Entry(width = 35)
+ent3.pack(pady = 5)
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>У коментарі <b># Вираз не має значення, якщо ...</b> замість трьох крапок напишіть умову: коли знаменник <b>2*a - b</b> дорівнює 0.</li><li>Замість рядка <b># допишіть розгалуження</b> напишіть повне розгалуження: <b>if 2*a - b == 0:</b> і з відступом <b>z = 'Вираз не має значення: ділення на 0'</b>; далі <b>else:</b> і з відступом <b>z = (a + 3*b) / (2*a - b)</b>.</li><li>Запустіть (<b>F5</b>). Спершу порахуйте самі, потім перевірте: <b>a = 2</b>, <b>b = 1</b>; <b>a = 1</b>, <b>b = 1</b>; <b>a = 1</b>, <b>b = 2</b>.</li><li>Збережіть: <b>⋮</b> → <b>Файли</b> → <b>Зберегти</b>, ім’я <b>практична5_1</b>.</li></ol>
+<p>Встигли? Приберіть дужки в знаменнику: <b>(a + 3*b) / 2*a - b</b>. Що покаже програма для <b>a = 2</b>, <b>b = 1</b>? Чому? Поверніть дужки.</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-27-1.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">a = 2, b = 1 — <b>1.6666666666666667</b> (5 / 3); a = 1, b = 1 — <b>4.0</b>; a = 1, b = 2 — <b>Вираз не має значення: ділення на 0</b>: 2·1 − 2 = 0. Модель: вираз не має значення, якщо <b>2a − b = 0</b>. «Встигли?»: без дужок — <b>4.0</b>, бо Python ділить лише на <b>2</b>, а потім множить на <b>a</b> і віднімає <b>b</b>.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 2 · рівень 2 ⭐⭐ «Найменше з чотирьох»</mark></h2>
+<p class="zt">Задача 2 практичної роботи: проєкт знаходить найменше з чотирьох чисел. Ідея: спершу вважаємо найменшим перше число <b>m = a</b>, потім порівнюємо з ним кожне наступне. Порівняння з <b>b</b> уже є — допишіть для <b>c</b> і <b>d</b>.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAg0YDQvtCx0L7RgtCwIDUuINCX0LDQtNCw0YfQsCAyOiDQvdCw0LnQvNC10L3RiNC1INC3INGH0L7RgtC40YDRjNC%2B0YUg0YfQuNGB0LXQuwpmcm9tIHRraW50ZXIgaW1wb3J0ICoKCmRlZiBjbGljaygpOgogICAgYSA9IGZsb2F0KGVudDEuZ2V0KCkpCiAgICBiID0gZmxvYXQoZW50Mi5nZXQoKSkKICAgIGMgPSBmbG9hdChlbnQzLmdldCgpKQogICAgZCA9IGZsb2F0KGVudDQuZ2V0KCkpCiAgICBtID0gYQogICAgaWYgYiA8IG06CiAgICAgICAgbSA9IGIKICAgICMg0LTQvtC%2F0LjRiNGW0YLRjCDQv9C%2B0YDRltCy0L3Rj9C90L3RjyDQtyBjINGWIGQKICAgIGxiWyd0ZXh0J10gPSAn0J3QsNC50LzQtdC90YjQtTogJyArIHN0cihtKQoKcm9vdCA9IFRrKCkKcm9vdC50aXRsZSgn0J%2FRgNCw0LrRgtC40YfQvdCwIDUuMicpCnJvb3QuZ2VvbWV0cnkoJzMwMHgzMDAnKQpsYjEgPSBMYWJlbCh0ZXh0ID0gJ9CS0LLQtdC00ZbRgtGMINGH0L7RgtC40YDQuCDRh9C40YHQu9CwJykKbGIxLnBhY2socGFkeSA9IDUpCmVudDEgPSBFbnRyeSgpCmVudDEucGFjayhwYWR5ID0gMykKZW50MiA9IEVudHJ5KCkKZW50Mi5wYWNrKHBhZHkgPSAzKQplbnQzID0gRW50cnkoKQplbnQzLnBhY2socGFkeSA9IDMpCmVudDQgPSBFbnRyeSgpCmVudDQucGFjayhwYWR5ID0gMykKYnQgPSBCdXR0b24odGV4dCA9ICfQktC40LfQvdCw0YfQuNGC0Lgg0L3QsNC50LzQtdC90YjQtScsIGNvbW1hbmQgPSBjbGljaykKYnQucGFjayhwYWR5ID0gMTApCmxiID0gTGFiZWwoZm9udCA9ICdBcmlhbCAxMicsIGZnID0gJ2JsdWUnKQpsYi5wYWNrKCkKcm9vdC5tYWlubG9vcCgpCg%3D%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична робота 5. Задача 2: найменше з чотирьох чисел
+from tkinter import *
+
+def click():
+    a = float(ent1.get())
+    b = float(ent2.get())
+    c = float(ent3.get())
+    d = float(ent4.get())
+    m = a
+    if b &lt; m:
+        m = b
+    # допишіть порівняння з c і d
+    lb['text'] = 'Найменше: ' + str(m)
+
+root = Tk()
+root.title('Практична 5.2')
+root.geometry('300x300')
+lb1 = Label(text = 'Введіть чотири числа')
+lb1.pack(pady = 5)
+ent1 = Entry()
+ent1.pack(pady = 3)
+ent2 = Entry()
+ent2.pack(pady = 3)
+ent3 = Entry()
+ent3.pack(pady = 3)
+ent4 = Entry()
+ent4.pack(pady = 3)
+bt = Button(text = 'Визначити найменше', command = click)
+bt.pack(pady = 10)
+lb = Label(font = 'Arial 12', fg = 'blue')
+lb.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>5</b>, <b>3</b>, <b>8</b>, <b>1</b> і клацніть <b>Визначити найменше</b>. Чому програма показала не 1?</li><li>Замість рядка <b># допишіть порівняння з c і d</b> напишіть два неповні розгалуження за зразком: <b>if c &lt; m:</b> і з відступом <b>m = c</b>; <b>if d &lt; m:</b> і з відступом <b>m = d</b>.</li><li>Перевірте: <b>5, 3, 8, 1</b>; <b>4, 7, 2, 9</b>; <b>-3, 0, 5, -10</b>; <b>2, 2, 2, 2</b>. Найменше може стояти на будь-якому місці.</li><li>Збережіть з іменем <b>практична5_2</b>.</li></ol>
+<p>Встигли? Замініть <b>if c &lt; m:</b> на <b>elif c &lt; m:</b> і перевірте <b>5, 3, 1, 8</b>. Чому відповідь стала неправильною? Поверніть <b>if</b>.</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-27-2.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Заготовка для 5, 3, 8, 1 показує <b>3.0</b> — числа 8 і 1 ще не перевіряються. Після змін: <b>Найменше: 1.0</b>; 4, 7, 2, 9 — <b>2.0</b>; -3, 0, 5, -10 — <b>-10.0</b>; 2, 2, 2, 2 — <b>2.0</b>. Розгалуження тут — <b>неповні й окремі</b>: кожне число треба порівняти. «Встигли?»: з <b>elif</b> для 5, 3, 1, 8 — <b>3.0</b> замість 1.0: умова <b>b &lt; m</b> виявилася True, і гілку <b>elif c &lt; m</b> Python пропустив.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 3 · рівень 3 ⭐⭐⭐ «Депозит»</mark></h2>
+<p class="zt">Задача 3 практичної роботи: вкладник кладе гроші в банк на <b>2 роки</b>. Депозит <b>15 %</b> — прибуток щороку додається до вкладу; депозит <b>17 %</b> — не додається. Допишіть групу з двох перемикачів і розгалуження, яке рахує суму через 2 роки за вибраним депозитом.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAg0YDQvtCx0L7RgtCwIDUuINCX0LDQtNCw0YfQsCAzOiDQtNC10L%2FQvtC30LjRgiDQvdCwIDIg0YDQvtC60LgKIyDQnNCw0YLQtdC80LDRgtC40YfQvdCwINC80L7QtNC10LvRjAojIHMg4oCUINGB0YPQvNCwINCy0LrQu9Cw0LTRgywg0LPRgNC9CiMgMTUgJTogcyA9IHMgKyAwLjE1ICogcyDigJQg0ZYg0YLQsNC6INC00LLRltGH0ZYgKNC%2F0YDQuNCx0YPRgtC%2B0Log0LTQvtC00LDRlNGC0YzRgdGPINGJ0L7RgNC%2B0LrRgykKIyAxNyAlOiBzID0gcyArIDIgKiAwLjE3ICogcyAo0L%2FRgNC40LHRg9GC0L7QuiDRidC%2B0YDQvtC60YMg0LLRltC0INC%2F0L7Rh9Cw0YLQutC%2B0LLQvtGXINGB0YPQvNC4KQpmcm9tIHRraW50ZXIgaW1wb3J0ICoKCmRlZiBjbGljaygpOgogICAgcyA9IGZsb2F0KGVudDEuZ2V0KCkpCiAgICAjINC00L7Qv9C40YjRltGC0Ywg0YDQvtC30LPQsNC70YPQttC10L3QvdGPINC30LAg0L%2FQtdGA0LXQvNC40LrQsNGH0LXQvAogICAgbGIzWyd0ZXh0J10gPSBzdHIocm91bmQocywgMikpICsgJyDQs9GA0L0nCgpyb290ID0gVGsoKQpyb290LnRpdGxlKCfQn9GA0LDQutGC0LjRh9C90LAgNS4zJykKcm9vdC5nZW9tZXRyeSgnMzAweDMwMCcpCmxiMSA9IExhYmVsKHRleHQgPSAn0KHRg9C80LAg0LLQutC70LDQtNGDICjQs9GA0L0pJykKbGIxLnBhY2socGFkeSA9IDUpCmVudDEgPSBFbnRyeSgpCmVudDEucGFjaygpCmxiMiA9IExhYmVsKHRleHQgPSAn0J7QsdC10YDRltGC0Ywg0LLQuNC0INC00LXQv9C%2B0LfQuNGC0YMnKQpsYjIucGFjayhwYWR5ID0gNSkKIyDQtNC%2B0L%2FQuNGI0ZbRgtGMINC30LzRltC90L3RgyBjaG9pY2Ug0ZYg0LTQstCwINC%2F0LXRgNC10LzQuNC60LDRh9GWCmJ0ID0gQnV0dG9uKHRleHQgPSAn0J7QsdGH0LjRgdC70LjRgtC4JywgY29tbWFuZCA9IGNsaWNrKQpidC5wYWNrKHBhZHkgPSAxMCkKbGIzID0gTGFiZWwoZm9udCA9ICdBcmlhbCAxMicsIGZnID0gJ2JsdWUnKQpsYjMucGFjaygpCnJvb3QubWFpbmxvb3AoKQo%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична робота 5. Задача 3: депозит на 2 роки
+# Математична модель
+# s — сума вкладу, грн
+# 15 %: s = s + 0.15 * s — і так двічі (прибуток додається щороку)
+# 17 %: s = s + 2 * 0.17 * s (прибуток щороку від початкової суми)
+from tkinter import *
+
+def click():
+    s = float(ent1.get())
+    # допишіть розгалуження за перемикачем
+    lb3['text'] = str(round(s, 2)) + ' грн'
+
+root = Tk()
+root.title('Практична 5.3')
+root.geometry('300x300')
+lb1 = Label(text = 'Сума вкладу (грн)')
+lb1.pack(pady = 5)
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Оберіть вид депозиту')
+lb2.pack(pady = 5)
+# допишіть змінну choice і два перемикачі
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb3 = Label(font = 'Arial 12', fg = 'blue')
+lb3.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Замість рядка <b># допишіть змінну choice і два перемикачі</b> створіть змінну <b>choice = IntVar()</b> і два перемикачі: <b>Radiobutton(text = 'під 15 % річних', variable = choice, value = 1)</b> і <b>'під 17 % річних'</b> з <b>value = 2</b> (кожен — з <b>.pack()</b>).</li><li>Замість рядка <b># допишіть розгалуження за перемикачем</b> напишіть: <b>if choice.get() == 1:</b> і з відступом два однакові рядки <b>s = s + 0.15 * s</b>; <b>elif choice.get() == 2:</b> і з відступом <b>s = s + 2 * 0.17 * s</b>.</li><li>Спершу порахуйте самі для <b>1000</b> грн, потім перевірте обидва депозити. Який вигідніший на 2 роки? Перевірте ще <b>2500</b>.</li><li>Збережіть з іменем <b>практична5_3</b>.</li></ol>
+<figure class="vid"><figcaption>Як працює готовий проєкт «Депозит»</figcaption><video src="img/8-27-run.mp4#t=0.1" controls muted loop playsinline preload="metadata"></video></figure>
+<p>Встигли? Клацніть <b>Обчислити</b>, не вибравши депозит. Що показала програма і чому?</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-27-3.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">1000 грн: <b>15 %</b> — <b>1322.5 грн</b> (1000 → 1150 → 1322.5), <b>17 %</b> — <b>1340.0 грн</b> (1000 + 170 + 170): на 2 роки вигідніший депозит під 17 %. 2500 грн: <b>3306.25 грн</b> і <b>3350.0 грн</b>. Вибрати можна лише один депозит — це група перемикачів з однією змінною <b>choice</b>. «Встигли?»: без вибору — сама сума вкладу, <b>1000.0 грн</b>: <b>choice.get()</b> дорівнює 0, і жодна гілка не виконалась.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 4 (додаткове) «Рейтинг учня»</mark></h2>
+<p class="zt">Вправа вчителя: рейтинг учня — бали за середній бал (перемикачі) плюс по <b>5</b> балів за кожен гурток (прапорці). Перемикачі вже працюють. Допишіть, щоб за кожен позначений прапорець до рейтингу додавалося 5.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAg0YDQvtCx0L7RgtCwIDUuINCX0LDQstC00LDQvdC90Y8gNCAo0LTQvtC00LDRgtC60L7QstC1KTog0YDQtdC50YLQuNC90LMg0YPRh9C90Y8KZnJvbSB0a2ludGVyIGltcG9ydCAqCgpkZWYgY2xpY2soKToKICAgIHMgPSAwCiAgICBpZiBjaG9pY2UuZ2V0KCkgPT0gMToKICAgICAgICBzID0gMTAKICAgIGVsaWYgY2hvaWNlLmdldCgpID09IDI6CiAgICAgICAgcyA9IDcKICAgIGVsaWYgY2hvaWNlLmdldCgpID09IDM6CiAgICAgICAgcyA9IDQKICAgIGVsaWYgY2hvaWNlLmdldCgpID09IDQ6CiAgICAgICAgcyA9IDEKICAgICMg0LTQvtC%2F0LjRiNGW0YLRjDog0LrQvtC20LXQvSDQv9C%2B0LfQvdCw0YfQtdC90LjQuSDQv9GA0LDQv9C%2B0YDQtdGG0Ywg4oCUINGJ0LUgNSDQsdCw0LvRltCyCiAgICBsYWIyWyd0ZXh0J10gPSBzdHIocykKCnJvb3QgPSBUaygpCnJvb3QudGl0bGUoJ9Cg0LXQudGC0LjQvdCzJykKbGFiMCA9IExhYmVsKHRleHQgPSAn0KHQtdGA0LXQtNC90ZbQuSDQsdCw0LsnKQpsYWIwLnBhY2soKQpjaG9pY2UgPSBJbnRWYXIoKQpzd2l0Y2gxID0gUmFkaW9idXR0b24odGV4dCA9ICfQkdGW0LvRjNGI0LUgMTAnLCB2YXJpYWJsZSA9IGNob2ljZSwgdmFsdWUgPSAxKQpzd2l0Y2gxLnBhY2soKQpzd2l0Y2gyID0gUmFkaW9idXR0b24odGV4dCA9ICfQkdGW0LvRjNGI0LUgNywg0LDQu9C1INC90LUg0LHRltC70YzRiNC1IDEwJywgdmFyaWFibGUgPSBjaG9pY2UsIHZhbHVlID0gMikKc3dpdGNoMi5wYWNrKCkKc3dpdGNoMyA9IFJhZGlvYnV0dG9uKHRleHQgPSAn0JHRltC70YzRiNC1IDQsINCw0LvQtSDQvdC1INCx0ZbQu9GM0YjQtSA3JywgdmFyaWFibGUgPSBjaG9pY2UsIHZhbHVlID0gMykKc3dpdGNoMy5wYWNrKCkKc3dpdGNoNCA9IFJhZGlvYnV0dG9uKHRleHQgPSAn0J3QtSDQsdGW0LvRjNGI0LUgNCcsIHZhcmlhYmxlID0gY2hvaWNlLCB2YWx1ZSA9IDQpCnN3aXRjaDQucGFjaygpCmNob2ljZTEgPSBCb29sZWFuVmFyKCkKZmxhZzEgPSBDaGVja2J1dHRvbih0ZXh0ID0gJ9Cf0YDQtdC00LzQtdGC0L3RliDQs9GD0YDRgtC60LgnLCB2YXJpYWJsZSA9IGNob2ljZTEpCmZsYWcxLnBhY2soKQpjaG9pY2UyID0gQm9vbGVhblZhcigpCmZsYWcyID0gQ2hlY2tidXR0b24odGV4dCA9ICfQodC%2F0L7RgNGC0LjQstC90ZYg0YHQtdC60YbRltGXJywgdmFyaWFibGUgPSBjaG9pY2UyKQpmbGFnMi5wYWNrKCkKY2hvaWNlMyA9IEJvb2xlYW5WYXIoKQpmbGFnMyA9IENoZWNrYnV0dG9uKHRleHQgPSAn0KLQtdCw0YLRgNCw0LvRjNC90LAg0YHRgtGD0LTRltGPJywgdmFyaWFibGUgPSBjaG9pY2UzKQpmbGFnMy5wYWNrKCkKYnV0dG9uID0gQnV0dG9uKHRleHQgPSAn0J7QsdGH0LjRgdC70LjRgtC4JywgY29tbWFuZCA9IGNsaWNrKQpidXR0b24ucGFjayhwYWR5ID0gNSkKbGFiMSA9IExhYmVsKHRleHQgPSAn0KHRg9C80LDRgNC90LjQuSDRgNC10LnRgtC40L3QsycpCmxhYjEucGFjaygpCmxhYjIgPSBMYWJlbChmb250ID0gJ0FyaWFsIDE0JywgZmcgPSAnYmx1ZScpCmxhYjIucGFjaygpCnJvb3QubWFpbmxvb3AoKQo%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична робота 5. Завдання 4 (додаткове): рейтинг учня
+from tkinter import *
+
+def click():
+    s = 0
+    if choice.get() == 1:
+        s = 10
+    elif choice.get() == 2:
+        s = 7
+    elif choice.get() == 3:
+        s = 4
+    elif choice.get() == 4:
+        s = 1
+    # допишіть: кожен позначений прапорець — ще 5 балів
+    lab2['text'] = str(s)
+
+root = Tk()
+root.title('Рейтинг')
+lab0 = Label(text = 'Середній бал')
+lab0.pack()
+choice = IntVar()
+switch1 = Radiobutton(text = 'Більше 10', variable = choice, value = 1)
+switch1.pack()
+switch2 = Radiobutton(text = 'Більше 7, але не більше 10', variable = choice, value = 2)
+switch2.pack()
+switch3 = Radiobutton(text = 'Більше 4, але не більше 7', variable = choice, value = 3)
+switch3.pack()
+switch4 = Radiobutton(text = 'Не більше 4', variable = choice, value = 4)
+switch4.pack()
+choice1 = BooleanVar()
+flag1 = Checkbutton(text = 'Предметні гуртки', variable = choice1)
+flag1.pack()
+choice2 = BooleanVar()
+flag2 = Checkbutton(text = 'Спортивні секції', variable = choice2)
+flag2.pack()
+choice3 = BooleanVar()
+flag3 = Checkbutton(text = 'Театральна студія', variable = choice3)
+flag3.pack()
+button = Button(text = 'Обчислити', command = click)
+button.pack(pady = 5)
+lab1 = Label(text = 'Сумарний рейтинг')
+lab1.pack()
+lab2 = Label(font = 'Arial 14', fg = 'blue')
+lab2.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, виберіть <b>Більше 7, але не більше 10</b>, позначте <b>Спортивні секції</b> і клацніть <b>Обчислити</b>. Чи додалися бали за секцію?</li><li>Замість рядка <b># допишіть: …</b> напишіть три <b>окремі</b> неповні розгалуження: <b>if choice1.get():</b> і з відступом <b>s = s + 5</b>; так само для <b>choice2</b> і <b>choice3</b>.</li><li>Перевірте: <b>Більше 7, але не більше 10</b> і <b>Спортивні секції</b>; <b>Більше 10</b> і всі три прапорці; нічого не вибрано. Збережіть з іменем <b>практична5_4</b>.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-27-4.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Заготовка: <b>7</b> — прапорці програма ще не перевіряє. Після змін: середній бал «Більше 7, але не більше 10» і секції — <b>12</b>; «Більше 10» і всі три прапорці — <b>25</b>; нічого не вибрано — <b>0</b>. Для перемикачів — <b>if … elif</b> (вибрано лише один), для прапорців — <b>окремі if</b> (позначити можна кілька).</p></div>
+</section>
+<p class="end">Перевірте, що в папці <b>Завантаження</b> є <b>практична5_1.py</b> (і <b>практична5_2.py</b>, <b>практична5_3.py</b>, <b>практична5_4.py</b>, якщо робили). Закрийте вкладку браузера й повідомте вчителя про завершення роботи.</p>
+</main>
+</div>
+<div class="var" data-var="tel" hidden>
+<div class="uvaga"><b aria-hidden="true">!</b><p><strong>Увага!</strong> Працюйте з телефоном сидячи, тримайте екран на відстані 30–40 см від очей і кожні 15–20 хвилин робіть перерву: подивіться вдалину.</p></div>
+<main>
+<p>Працюємо в <b>ЄPython</b> у браузері телефона (Chrome або Safari) — нічого встановлювати не треба. Кнопка <b>▶ Відкрити заготовку в ЄPython</b> відкриває код завдання.</p>
+<p>Запуск — зелена кнопка <b>▶</b> унизу праворуч. Вікно програми відкривається <b>на весь екран</b>: щоб увести число, торкніться поля — з’явиться клавіатура; перемикач і прапорець вибирає дотик. Червоний <b>×</b> — назад до коду.</p>
+<p>Обов’язкове — завдання <b>⭐</b>. Зробили й перевірили себе — переходьте до <b>⭐⭐</b>, далі <b>⭐⭐⭐</b>. Завдання 4 — додаткове.</p>
+<div class="tip"><span class="av" aria-hidden="true"><svg viewBox="14 8 212 212"><use href="#b-hd-hi" width="240" height="280"/><use href="#b-hd-g8" width="240" height="280"/></svg></span><p>Код пишеться англійськими літерами. Дужки й знак <b>#</b> шукайте на клавіатурі символів (кнопка <b>?123</b> або <b>123</b>). Прибираючи <b>#</b>, не стирайте пробіли перед ним — відступ має лишитися. Дробові числа — з <b>крапкою</b>: <b>2.5</b>.</p></div>
+<section class="zav">
+<h2><mark>Завдання 1 · рівень 1 ⭐ «Значення виразу» (обов’язкове)</mark></h2>
+<p class="zt">Задача 1 практичної роботи: проєкт обчислює <b>x = (a + 3·b) / (2·a − b)</b>, а якщо знаменник дорівнює 0 — пише, що вираз значення не має. У формулі в програмі одна помилка — знайдіть її.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQl9C90LDRh9C10L3QvdGPINCy0LjRgNCw0LfRgyB4ID0gKGEgKyAzKmIpIC8gKDIqYSAtIGIpCmZyb20gdGtpbnRlciBpbXBvcnQgKgoKZGVmIGNsaWNrKCk6CiAgICBhID0gZmxvYXQoZW50MS5nZXQoKSkKICAgIGIgPSBmbG9hdChlbnQyLmdldCgpKQogICAgaWYgMiphIC0gYiA9PSAwOgogICAgICAgIHogPSAn0JLQuNGA0LDQtyDQvdC1INC80LDRlCDQt9C90LDRh9C10L3QvdGPOiDQtNGW0LvQtdC90L3RjyDQvdCwIDAnCiAgICBlbHNlOgogICAgICAgIHogPSAoYSArIDMqYikgLyAyKmEgLSBiCiAgICBlbnQzLmRlbGV0ZSgwLCBFTkQpCiAgICBlbnQzLmluc2VydCgwLCB6KQoKcm9vdCA9IFRrKCkKbGIxID0gTGFiZWwodGV4dCA9ICfQl9C90LDRh9C10L3QvdGPIGEnKQpsYjEucGFjayhwYWR5ID0gNSkKZW50MSA9IEVudHJ5KCkKZW50MS5wYWNrKCkKbGIyID0gTGFiZWwodGV4dCA9ICfQl9C90LDRh9C10L3QvdGPIGInKQpsYjIucGFjayhwYWR5ID0gNSkKZW50MiA9IEVudHJ5KCkKZW50Mi5wYWNrKCkKYnQgPSBCdXR0b24odGV4dCA9ICfQntCx0YfQuNGB0LvQuNGC0LgnLCBjb21tYW5kID0gY2xpY2spCmJ0LnBhY2socGFkeSA9IDE1KQpsYjMgPSBMYWJlbCh0ZXh0ID0gJ9CX0L3QsNGH0LXQvdC90Y8geCcpCmxiMy5wYWNrKCkKZW50MyA9IEVudHJ5KHdpZHRoID0gMzUpCmVudDMucGFjayhwYWR5ID0gNSkKcm9vdC5tYWlubG9vcCgpCg%3D%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Значення виразу x = (a + 3*b) / (2*a - b)
+from tkinter import *
+
+def click():
+    a = float(ent1.get())
+    b = float(ent2.get())
+    if 2*a - b == 0:
+        z = 'Вираз не має значення: ділення на 0'
+    else:
+        z = (a + 3*b) / 2*a - b
+    ent3.delete(0, END)
+    ent3.insert(0, z)
+
+root = Tk()
+lb1 = Label(text = 'Значення a')
+lb1.pack(pady = 5)
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Значення b')
+lb2.pack(pady = 5)
+ent2 = Entry()
+ent2.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 15)
+lb3 = Label(text = 'Значення x')
+lb3.pack()
+ent3 = Entry(width = 35)
+ent3.pack(pady = 5)
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Порахуйте самі <b>x</b> для <b>a = 2</b>, <b>b = 1</b>. Запустіть <b>▶</b>, уведіть ці числа й торкніться <b>Обчислити</b>. Збігається?</li><li>Червоний <b>×</b> — назад до коду. Знайдіть помилку в рядку з формулою: на що ділить програма? Візьміть знаменник у дужки: <b>(2*a - b)</b>.</li><li>Запустіть ще раз і перевірте: <b>a = 2</b>, <b>b = 1</b>; потім <b>a = 1</b>, <b>b = 2</b>.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-27-t1.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">З помилкою для a = 2, b = 1 програма показує <b>4.0</b>: без дужок Python ділить лише на 2, а потім множить на a і віднімає b. Правильно — <b>1.6666666666666667</b> (5 / 3). a = 1, b = 2 — <b>Вираз не має значення: ділення на 0</b>.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 2 · рівень 2 ⭐⭐ «Найменше з чотирьох»</mark></h2>
+<p class="zt">Задача 2 практичної роботи: проєкт знаходить найменше з чотирьох чисел — спершу <b>m = a</b>, потім порівнює з ним кожне наступне. Перевірку четвертого числа вимкнено знаком <b>#</b>.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQndCw0LnQvNC10L3RiNC1INC3INGH0L7RgtC40YDRjNC%2B0YUg0YfQuNGB0LXQuwpmcm9tIHRraW50ZXIgaW1wb3J0ICoKCmRlZiBjbGljaygpOgogICAgYSA9IGZsb2F0KGVudDEuZ2V0KCkpCiAgICBiID0gZmxvYXQoZW50Mi5nZXQoKSkKICAgIGMgPSBmbG9hdChlbnQzLmdldCgpKQogICAgZCA9IGZsb2F0KGVudDQuZ2V0KCkpCiAgICBtID0gYQogICAgaWYgYiA8IG06CiAgICAgICAgbSA9IGIKICAgIGlmIGMgPCBtOgogICAgICAgIG0gPSBjCiAgICAjaWYgZCA8IG06CiAgICAgICAgI20gPSBkCiAgICBsYlsndGV4dCddID0gJ9Cd0LDQudC80LXQvdGI0LU6ICcgKyBzdHIobSkKCnJvb3QgPSBUaygpCmxiMSA9IExhYmVsKHRleHQgPSAn0JLQstC10LTRltGC0Ywg0YfQvtGC0LjRgNC4INGH0LjRgdC70LAnKQpsYjEucGFjayhwYWR5ID0gNSkKZW50MSA9IEVudHJ5KCkKZW50MS5wYWNrKHBhZHkgPSAzKQplbnQyID0gRW50cnkoKQplbnQyLnBhY2socGFkeSA9IDMpCmVudDMgPSBFbnRyeSgpCmVudDMucGFjayhwYWR5ID0gMykKZW50NCA9IEVudHJ5KCkKZW50NC5wYWNrKHBhZHkgPSAzKQpidCA9IEJ1dHRvbih0ZXh0ID0gJ9CS0LjQt9C90LDRh9C40YLQuCDQvdCw0LnQvNC10L3RiNC1JywgY29tbWFuZCA9IGNsaWNrKQpidC5wYWNrKHBhZHkgPSAxMCkKbGIgPSBMYWJlbChmb250ID0gJ0FyaWFsIDEyJywgZmcgPSAnYmx1ZScpCmxiLnBhY2soKQpyb290Lm1haW5sb29wKCkK" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Найменше з чотирьох чисел
+from tkinter import *
+
+def click():
+    a = float(ent1.get())
+    b = float(ent2.get())
+    c = float(ent3.get())
+    d = float(ent4.get())
+    m = a
+    if b &lt; m:
+        m = b
+    if c &lt; m:
+        m = c
+    #if d &lt; m:
+        #m = d
+    lb['text'] = 'Найменше: ' + str(m)
+
+root = Tk()
+lb1 = Label(text = 'Введіть чотири числа')
+lb1.pack(pady = 5)
+ent1 = Entry()
+ent1.pack(pady = 3)
+ent2 = Entry()
+ent2.pack(pady = 3)
+ent3 = Entry()
+ent3.pack(pady = 3)
+ent4 = Entry()
+ent4.pack(pady = 3)
+bt = Button(text = 'Визначити найменше', command = click)
+bt.pack(pady = 10)
+lb = Label(font = 'Arial 12', fg = 'blue')
+lb.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>5</b>, <b>3</b>, <b>8</b>, <b>1</b> і торкніться <b>Визначити найменше</b>. Чому не 1?</li><li>Поверніться до коду. Приберіть <b>#</b> на початку двох рядків — <b>#if d &lt; m:</b> і <b>#m = d</b> (пробіли перед <b>#</b> лишіть).</li><li>Перевірте: <b>5, 3, 8, 1</b> і <b>4, 7, 2, 9</b>.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-27-t2.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Поки стоїть <b>#</b>, четверте число не перевіряється: для 5, 3, 8, 1 — <b>3.0</b>. Після змін — <b>Найменше: 1.0</b>; для 4, 7, 2, 9 — <b>2.0</b>.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 3 · рівень 3 ⭐⭐⭐ «Депозит»</mark></h2>
+<p class="zt">Задача 3 практичної роботи: гроші кладуть у банк на <b>2 роки</b>. Депозит <b>15 %</b> — прибуток щороку додається до вкладу; <b>17 %</b> — не додається, прибуток щороку від початкової суми. У гілці для 17 % одна помилка — знайдіть її тестом.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQlNC10L%2FQvtC30LjRgiDQvdCwIDIg0YDQvtC60LgKZnJvbSB0a2ludGVyIGltcG9ydCAqCgpkZWYgY2xpY2soKToKICAgIHMgPSBmbG9hdChlbnQxLmdldCgpKQogICAgaWYgY2hvaWNlLmdldCgpID09IDE6CiAgICAgICAgcyA9IHMgKyAwLjE1ICogcwogICAgICAgIHMgPSBzICsgMC4xNSAqIHMKICAgIGVsaWYgY2hvaWNlLmdldCgpID09IDI6CiAgICAgICAgcyA9IHMgKyAwLjE3ICogcwogICAgbGIzWyd0ZXh0J10gPSBzdHIocm91bmQocywgMikpICsgJyDQs9GA0L0nCgpyb290ID0gVGsoKQpsYjEgPSBMYWJlbCh0ZXh0ID0gJ9Ch0YPQvNCwINCy0LrQu9Cw0LTRgyAo0LPRgNC9KScpCmxiMS5wYWNrKHBhZHkgPSA1KQplbnQxID0gRW50cnkoKQplbnQxLnBhY2soKQpsYjIgPSBMYWJlbCh0ZXh0ID0gJ9Ce0LHQtdGA0ZbRgtGMINCy0LjQtCDQtNC10L%2FQvtC30LjRgtGDJykKbGIyLnBhY2socGFkeSA9IDUpCmNob2ljZSA9IEludFZhcigpCnN3aXRjaDEgPSBSYWRpb2J1dHRvbih0ZXh0ID0gJ9C%2F0ZbQtCAxNSAlINGA0ZbRh9C90LjRhScsIHZhcmlhYmxlID0gY2hvaWNlLCB2YWx1ZSA9IDEpCnN3aXRjaDEucGFjaygpCnN3aXRjaDIgPSBSYWRpb2J1dHRvbih0ZXh0ID0gJ9C%2F0ZbQtCAxNyAlINGA0ZbRh9C90LjRhScsIHZhcmlhYmxlID0gY2hvaWNlLCB2YWx1ZSA9IDIpCnN3aXRjaDIucGFjaygpCmJ0ID0gQnV0dG9uKHRleHQgPSAn0J7QsdGH0LjRgdC70LjRgtC4JywgY29tbWFuZCA9IGNsaWNrKQpidC5wYWNrKHBhZHkgPSAxMCkKbGIzID0gTGFiZWwoZm9udCA9ICdBcmlhbCAxMicsIGZnID0gJ2JsdWUnKQpsYjMucGFjaygpCnJvb3QubWFpbmxvb3AoKQo%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Депозит на 2 роки
+from tkinter import *
+
+def click():
+    s = float(ent1.get())
+    if choice.get() == 1:
+        s = s + 0.15 * s
+        s = s + 0.15 * s
+    elif choice.get() == 2:
+        s = s + 0.17 * s
+    lb3['text'] = str(round(s, 2)) + ' грн'
+
+root = Tk()
+lb1 = Label(text = 'Сума вкладу (грн)')
+lb1.pack(pady = 5)
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Оберіть вид депозиту')
+lb2.pack(pady = 5)
+choice = IntVar()
+switch1 = Radiobutton(text = 'під 15 % річних', variable = choice, value = 1)
+switch1.pack()
+switch2 = Radiobutton(text = 'під 17 % річних', variable = choice, value = 2)
+switch2.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb3 = Label(font = 'Arial 12', fg = 'blue')
+lb3.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Порахуйте самі для <b>1000</b> грн: скільки буде через 2 роки під 17 %, якщо прибуток щороку 170 грн?</li><li>Запустіть, уведіть <b>1000</b>, виберіть <b>під 17 % річних</b> і торкніться <b>Обчислити</b>. Збігається? Знайдіть помилку в гілці <b>elif</b>.</li><li>Виправте рядок на <b>s = s + 2 * 0.17 * s</b>. Перевірте обидва депозити для <b>1000</b> грн. Який вигідніший?</li></ol>
+<figure class="vid"><figcaption>Запуск проєкту «Депозит» з телефона</figcaption><video src="img/8-27-phone-run.mp4#t=0.1" controls muted loop playsinline preload="metadata"></video></figure>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-27-t3.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">З помилкою під 17 % програма показує <b>1170.0 грн</b> — прибуток лише за один рік. Після виправлення: <b>17 %</b> — <b>1340.0 грн</b>, <b>15 %</b> — <b>1322.5 грн</b>. На 2 роки вигідніший депозит під 17 %.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 4 (додаткове) «Рейтинг учня»</mark></h2>
+<p class="zt">Рейтинг учня: бали за середній бал (перемикачі) плюс по <b>5</b> балів за кожен гурток (прапорці). Перевірку двох прапорців вимкнено знаком <b>#</b>.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQoNC10LnRgtC40L3QsyDRg9GH0L3Rjwpmcm9tIHRraW50ZXIgaW1wb3J0ICoKCmRlZiBjbGljaygpOgogICAgcyA9IDAKICAgIGlmIGNob2ljZS5nZXQoKSA9PSAxOgogICAgICAgIHMgPSAxMAogICAgZWxpZiBjaG9pY2UuZ2V0KCkgPT0gMjoKICAgICAgICBzID0gNwogICAgZWxpZiBjaG9pY2UuZ2V0KCkgPT0gMzoKICAgICAgICBzID0gNAogICAgZWxpZiBjaG9pY2UuZ2V0KCkgPT0gNDoKICAgICAgICBzID0gMQogICAgaWYgY2hvaWNlMS5nZXQoKToKICAgICAgICBzID0gcyArIDUKICAgICNpZiBjaG9pY2UyLmdldCgpOgogICAgICAgICNzID0gcyArIDUKICAgICNpZiBjaG9pY2UzLmdldCgpOgogICAgICAgICNzID0gcyArIDUKICAgIGxhYjJbJ3RleHQnXSA9IHN0cihzKQoKcm9vdCA9IFRrKCkKY2hvaWNlID0gSW50VmFyKCkKc3dpdGNoMSA9IFJhZGlvYnV0dG9uKHRleHQgPSAn0JHRltC70YzRiNC1IDEwJywgdmFyaWFibGUgPSBjaG9pY2UsIHZhbHVlID0gMSkKc3dpdGNoMS5wYWNrKCkKc3dpdGNoMiA9IFJhZGlvYnV0dG9uKHRleHQgPSAn0JHRltC70YzRiNC1IDcsINCw0LvQtSDQvdC1INCx0ZbQu9GM0YjQtSAxMCcsIHZhcmlhYmxlID0gY2hvaWNlLCB2YWx1ZSA9IDIpCnN3aXRjaDIucGFjaygpCnN3aXRjaDMgPSBSYWRpb2J1dHRvbih0ZXh0ID0gJ9CR0ZbQu9GM0YjQtSA0LCDQsNC70LUg0L3QtSDQsdGW0LvRjNGI0LUgNycsIHZhcmlhYmxlID0gY2hvaWNlLCB2YWx1ZSA9IDMpCnN3aXRjaDMucGFjaygpCnN3aXRjaDQgPSBSYWRpb2J1dHRvbih0ZXh0ID0gJ9Cd0LUg0LHRltC70YzRiNC1IDQnLCB2YXJpYWJsZSA9IGNob2ljZSwgdmFsdWUgPSA0KQpzd2l0Y2g0LnBhY2soKQpjaG9pY2UxID0gQm9vbGVhblZhcigpCmZsYWcxID0gQ2hlY2tidXR0b24odGV4dCA9ICfQn9GA0LXQtNC80LXRgtC90ZYg0LPRg9GA0YLQutC4JywgdmFyaWFibGUgPSBjaG9pY2UxKQpmbGFnMS5wYWNrKCkKY2hvaWNlMiA9IEJvb2xlYW5WYXIoKQpmbGFnMiA9IENoZWNrYnV0dG9uKHRleHQgPSAn0KHQv9C%2B0YDRgtC40LLQvdGWINGB0LXQutGG0ZbRlycsIHZhcmlhYmxlID0gY2hvaWNlMikKZmxhZzIucGFjaygpCmNob2ljZTMgPSBCb29sZWFuVmFyKCkKZmxhZzMgPSBDaGVja2J1dHRvbih0ZXh0ID0gJ9Ci0LXQsNGC0YDQsNC70YzQvdCwINGB0YLRg9C00ZbRjycsIHZhcmlhYmxlID0gY2hvaWNlMykKZmxhZzMucGFjaygpCmJ1dHRvbiA9IEJ1dHRvbih0ZXh0ID0gJ9Ce0LHRh9C40YHQu9C40YLQuCcsIGNvbW1hbmQgPSBjbGljaykKYnV0dG9uLnBhY2socGFkeSA9IDUpCmxhYjIgPSBMYWJlbChmb250ID0gJ0FyaWFsIDE0JywgZmcgPSAnYmx1ZScpCmxhYjIucGFjaygpCnJvb3QubWFpbmxvb3AoKQo%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Рейтинг учня
+from tkinter import *
+
+def click():
+    s = 0
+    if choice.get() == 1:
+        s = 10
+    elif choice.get() == 2:
+        s = 7
+    elif choice.get() == 3:
+        s = 4
+    elif choice.get() == 4:
+        s = 1
+    if choice1.get():
+        s = s + 5
+    #if choice2.get():
+        #s = s + 5
+    #if choice3.get():
+        #s = s + 5
+    lab2['text'] = str(s)
+
+root = Tk()
+choice = IntVar()
+switch1 = Radiobutton(text = 'Більше 10', variable = choice, value = 1)
+switch1.pack()
+switch2 = Radiobutton(text = 'Більше 7, але не більше 10', variable = choice, value = 2)
+switch2.pack()
+switch3 = Radiobutton(text = 'Більше 4, але не більше 7', variable = choice, value = 3)
+switch3.pack()
+switch4 = Radiobutton(text = 'Не більше 4', variable = choice, value = 4)
+switch4.pack()
+choice1 = BooleanVar()
+flag1 = Checkbutton(text = 'Предметні гуртки', variable = choice1)
+flag1.pack()
+choice2 = BooleanVar()
+flag2 = Checkbutton(text = 'Спортивні секції', variable = choice2)
+flag2.pack()
+choice3 = BooleanVar()
+flag3 = Checkbutton(text = 'Театральна студія', variable = choice3)
+flag3.pack()
+button = Button(text = 'Обчислити', command = click)
+button.pack(pady = 5)
+lab2 = Label(font = 'Arial 14', fg = 'blue')
+lab2.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, виберіть <b>Більше 10</b>, позначте всі три прапорці й торкніться <b>Обчислити</b>. Скільки балів?</li><li>Поверніться до коду. Приберіть <b>#</b> на початку чотирьох рядків — від <b>#if choice2.get():</b> до останнього <b>#s = s + 5</b>.</li><li>Перевірте ще раз: <b>Більше 10</b> і всі три прапорці.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-27-t4.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Поки стоїть <b>#</b>, рахується лише перший прапорець: <b>15</b>. Після змін — <b>25</b> (10 + 5 + 5 + 5).</p></div>
+</section>
+<p class="end">Для кожного зробленого завдання зробіть два знімки екрана — код і результат (на більшості телефонів — одночасно кнопка живлення й гучність униз). У Google Classroom відкрийте це завдання, у блоці <b>Ваша робота</b> натисніть <b>Додати</b> → <b>Файл</b>, виберіть знімки й натисніть <b>Здати</b>.</p>
+</main>
+</div>
+</div>
+<script>document.addEventListener("click",function(e){var f=e.target.closest(".rez.big");if(f){f.classList.remove("big");return;}var b=e.target.closest(".rez-b");if(b){b.parentNode.classList.add("big");}});document.addEventListener("keydown",function(e){if(e.key==="Escape"){document.querySelectorAll(".rez.big").forEach(function(f){f.classList.remove("big");});}});document.addEventListener("contextmenu",function(e){if(e.target.closest(".rez"))e.preventDefault();});</script>
+<script>(function(){var bs=document.querySelectorAll(".var-sw button"),vs=document.querySelectorAll(".var");function show(k,save){var i;for(i=0;i<vs.length;i++)vs[i].hidden=vs[i].getAttribute("data-var")!==k;for(i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",bs[i].getAttribute("data-var")===k?"true":"false");if(save){try{localStorage.setItem("praktychna-var",k);}catch(e){}try{history.replaceState(null,"",k==="tel"?"#telefon":"#komp");}catch(e){}}}function fromHash(){return location.hash==="#telefon"?"tel":location.hash==="#komp"?"pc":null;}var k=fromHash();if(!k){try{k=localStorage.getItem("praktychna-var");}catch(e){}}show(k==="tel"?"tel":"pc",false);for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){show(this.getAttribute("data-var"),true);});window.addEventListener("hashchange",function(){var h=fromHash();if(h)show(h,false);});})();</script>
+</body>
+</html>

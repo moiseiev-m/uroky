@@ -94,6 +94,14 @@ main b{background:var(--doc-key);padding:0 3px;border-radius:3px;-webkit-box-dec
 .chk-t::before{content:"";position:absolute;left:2px;top:4px;width:14px;height:14px;border:2px solid var(--ink);background:var(--paper-alt)}
 .end{margin-top:20px}
 
+/* «Як це робиться»: коротке відео без звуку з кнопками (рішення вчителя 24.11.2026); телефонне — вузьке, не вище за екран */
+.vid{margin:6px 0 14px;padding:10px 12px 12px;border:2px solid var(--rule-soft);border-radius:10px;background:#fff}
+.vid figcaption{margin:0 0 8px;font:400 19px/1.2 var(--display)}
+.vid figcaption::before{content:"▶ ";color:var(--accent,#1d4ed8)}
+.vid video{display:block;width:100%;max-height:78vh;margin:0 auto;border:1px solid var(--rule-soft);border-radius:6px;background:#f3f4f6}
+.var[data-var="tel"] .vid video{width:auto;max-width:100%;max-height:min(640px,78vh)}
+@media (max-width:640px){.vid{padding:8px 8px 10px}}
+
 /* «Як має вийти»: картинка з написом «ЗРАЗОК» у рамці з тінню — видно, що це картинка, а не текст сторінки */
 .rez{margin:6px 0 14px;padding:10px 12px 12px;background:var(--doc-sample);border:2px dashed var(--doc-sample-line);border-radius:10px}
 .rez figcaption{margin:0 0 8px;font:400 19px/1.2 var(--display)}

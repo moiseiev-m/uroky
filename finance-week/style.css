@@ -1,0 +1,199 @@
+/* Фінансовий тиждень 2026 «Фінстарт_ок!» — хвилинки для всіх класів. Вигляд — як тема «Абстракт» уроків. */
+:root{
+  --bg:#F6F0EE; --paper:#FFFFFF; --paper-alt:#FBF3F1; --ink:#3F3433; --ink-muted:#6F6261;
+  --accent:#A8336A; --accent-tint:#FFE6EC;
+  --sun:#FED789; --coral:#FF9196; --mint:#A6DCC8; --blush:#FFBFC0; --mist:#E2D2D3; --sky:#B9D8F2; --lilac:#D9C8F0;
+  --good:#2E7D4F; --good-tint:#DFF3E7; --bad:#B3261E; --bad-tint:#FBE3E1;
+  --display:"Comfortaa","Nunito","Trebuchet MS",sans-serif;
+  --body:"Nunito","Segoe UI",Arial,sans-serif;
+  --r:22px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.4}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--accent)}
+
+/* ── шапка ── */
+.top{display:flex;align-items:center;gap:12px;padding:10px 18px;font-size:15px;color:var(--ink-muted)}
+.top .brand{font-family:var(--display);font-weight:700;color:var(--accent)}
+.sp{flex:1}
+.top a{text-decoration:none;font-weight:700}
+.top button{border:2px solid var(--ink);background:var(--paper);border-radius:12px;padding:4px 12px;font-weight:700}
+
+/* ── екрани ── */
+.screen{background:var(--paper);border:3px solid var(--ink);border-radius:var(--r);box-shadow:0 6px 0 var(--mist);
+  margin:0 14px 22px;padding:22px 20px;position:relative;overflow:hidden}
+.kicker{font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}
+h1,h2{font-family:var(--display);font-weight:700;line-height:1.12;margin:0 0 14px}
+h1{font-size:34px}
+h2{font-size:26px}
+.lead{font-size:20px;margin:0 0 12px}
+.muted{color:var(--ink-muted)}
+.big-q{font-family:var(--display);font-weight:700;font-size:24px;line-height:1.25;background:var(--sun);
+  border:3px solid var(--ink);border-radius:28px 28px 28px 6px;padding:18px 20px;margin:14px 0}
+.blob{position:absolute;border-radius:62% 38% 56% 44% / 48% 58% 42% 52%;opacity:.55;z-index:0}
+.screen>*{position:relative;z-index:1}
+.screen>.blob{position:absolute;z-index:0}
+.hint{font-size:15px;color:var(--ink-muted);margin-top:10px}
+.tag{display:inline-block;border:2px solid var(--ink);border-radius:999px;padding:2px 12px;font-weight:700;font-size:15px;background:var(--paper)}
+
+/* ── титул з ілюстрацією ── */
+.hero{display:flex;align-items:center;gap:16px}
+.hero-txt{flex:1;min-width:0}
+.hero-img{width:150px;height:auto;flex:none;display:block}
+.hero.sm .hero-img{width:84px}
+
+/* ── кнопки-варіанти ── */
+.opts{display:grid;gap:10px;margin:12px 0}
+.opt{text-align:left;background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:12px 14px;font-weight:700;font-size:18px;
+  box-shadow:0 4px 0 var(--mist);transition:transform .1s}
+.opt:active{transform:translateY(2px)}
+.opt .why{display:none;font-weight:400;font-size:16px;margin-top:6px}
+.opt.ok{background:var(--good-tint);border-color:var(--good)}
+.opt.no{background:var(--bad-tint);border-color:var(--bad)}
+.opt.ok .why,.opt.no .why{display:block}
+.opt .mark{float:right;font-size:22px;line-height:1}
+
+/* ── банки (бюджет) ── */
+.jars{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}
+.jar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;border:3px solid var(--ink);border-radius:18px;padding:8px 10px;background:var(--paper-alt)}
+.jar .ico{font-size:28px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:2px solid var(--ink)}
+.jar .nm{font-weight:800;font-size:18px;line-height:1.15}
+.jar .nm small{display:block;font-weight:400;font-size:14px;color:var(--ink-muted)}
+.jar .ctl{display:flex;align-items:center;gap:6px}
+.jar .ctl button{width:40px;height:40px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);font-size:22px;font-weight:800;line-height:1}
+.jar .ctl button:disabled{opacity:.35;cursor:default}
+.jar .sum{min-width:84px;text-align:center;font-family:var(--display);font-weight:700;font-size:20px}
+.bar{display:flex;height:34px;border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:repeating-linear-gradient(45deg,#fff,#fff 8px,var(--mist) 8px,var(--mist) 16px);margin:12px 0 6px}
+.bar span{display:block;height:100%;transition:width .2s}
+.left{font-family:var(--display);font-weight:700;font-size:20px}
+.left.zero{color:var(--good)}
+.verdict{display:none;margin-top:12px;border:3px solid var(--ink);border-radius:18px;padding:12px 14px;background:var(--mint);font-size:18px}
+.verdict.on{display:block}
+.verdict b{font-family:var(--display)}
+
+/* ── бажання чи потреба ── */
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
+.card{border:3px solid var(--ink);border-radius:16px;padding:10px;background:var(--paper);text-align:center;font-weight:700;font-size:17px;min-height:96px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 4px 0 var(--mist)}
+.card .e{font-size:30px;line-height:1}
+.card .st{font-size:14px;font-weight:800;border-radius:999px;padding:1px 10px;border:2px solid var(--ink);background:var(--mist)}
+.card.need .st{background:var(--sky)}
+.card.want .st{background:var(--blush)}
+.card.right{outline:4px solid var(--good);outline-offset:2px}
+.card.wrong{outline:4px dashed var(--bad);outline-offset:2px}
+.card .ans{display:none;font-weight:400;font-size:14px;color:var(--ink-muted)}
+.checked .card .ans{display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:3px solid var(--ink);background:var(--accent);color:#fff;border-radius:14px;padding:8px 18px;font-weight:800;font-size:18px;box-shadow:0 4px 0 var(--mist)}
+.btn.light{background:var(--paper);color:var(--ink)}
+
+/* ── повідомлення (банк чи шахрай) ── */
+.chat{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:12px 0;min-height:170px}
+.from{font-size:15px;font-weight:800;color:var(--ink-muted);display:flex;align-items:center;gap:8px}
+.from .av{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;background:var(--sky);font-size:16px}
+.msg{max-width:100%;background:var(--paper-alt);border:3px solid var(--ink);border-radius:6px 22px 22px 22px;padding:12px 16px;font-size:20px;line-height:1.35}
+.choice{display:flex;gap:10px;flex-wrap:wrap}
+.choice .btn{flex:1;min-width:140px}
+.choice .safe{background:var(--good)}
+.choice .scam{background:var(--bad)}
+.choice .btn:disabled{opacity:.45;cursor:default}
+.fb{display:none;margin-top:10px;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;font-size:18px}
+.fb.on{display:block}
+.fb.ok{background:var(--good-tint);border-color:var(--good)}
+.fb.no{background:var(--bad-tint);border-color:var(--bad)}
+.score{font-family:var(--display);font-weight:700}
+.dots{display:flex;gap:6px;margin:6px 0}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);background:var(--paper)}
+.dots i.ok{background:var(--good)}
+.dots i.no{background:var(--bad)}
+.dots i.cur{background:var(--sun)}
+
+/* ── правила ── */
+.rules{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}
+.rules li{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start;border:3px solid var(--ink);border-radius:16px;padding:10px 12px;background:var(--paper-alt);font-size:18px}
+.rules li .n{width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:20px;background:var(--sun)}
+.rules li b{font-family:var(--display)}
+.sos{border:3px solid var(--bad);background:var(--bad-tint);border-radius:18px;padding:12px 14px;margin-top:12px;font-size:18px}
+.sos h3{margin:0 0 6px;font-family:var(--display);font-size:20px;color:var(--bad)}
+.sos ol{margin:0;padding-left:22px}
+
+/* ── вхідна сторінка ── */
+.days{display:grid;gap:14px;margin-top:14px}
+.day{display:block;text-decoration:none;color:var(--ink);border:3px solid var(--ink);border-radius:var(--r);padding:16px 18px;box-shadow:0 6px 0 var(--mist)}
+.day .d{font-weight:800;color:var(--accent)}
+.day .t{font-family:var(--display);font-weight:700;font-size:24px;margin:2px 0 6px}
+.day.b1{background:var(--sun)} .day.b2{background:var(--mint)}
+
+/* ── навігація дошки ── */
+.nav{display:none}
+
+/* ── великий екран (дошка, комп'ютер): по одному екрану, ← → ── */
+@media (min-width:900px) and (min-height:560px){
+  body.deck{height:100vh;overflow:hidden;display:flex;flex-direction:column}
+  body.deck .top{font-size:17px;padding:12px 28px}
+  body.deck main{flex:1;position:relative;min-height:0}
+  body.deck .screen{position:absolute;inset:0 28px 0;margin:0;padding:3.2vh 3.4vw;display:none;font-size:clamp(18px,2.2vh,26px);overflow-x:hidden;overflow-y:auto}
+  body.deck .screen.cur{display:block}
+  body.deck h1{font-size:clamp(40px,6.4vh,72px)}
+  body.deck h2{font-size:clamp(30px,4.6vh,52px)}
+  body.deck .lead{font-size:clamp(22px,3vh,34px)}
+  body.deck .big-q{font-size:clamp(28px,4.6vh,54px);padding:3vh 2.6vw;max-width:1300px}
+  body.deck .opts{grid-template-columns:1fr 1fr;gap:16px}
+  body.deck .opt{font-size:clamp(18px,2.6vh,28px);padding:1.6vh 1.4vw}
+  body.deck .opt .why{font-size:clamp(15px,2.1vh,23px)}
+  body.deck .jars{grid-template-columns:1fr 1fr;gap:14px}
+  body.deck .jar .nm{font-size:clamp(18px,2.5vh,28px)}
+  body.deck .jar .nm small{font-size:clamp(14px,1.8vh,20px)}
+  body.deck .jar .ico{width:clamp(44px,6vh,68px);height:clamp(44px,6vh,68px);font-size:clamp(26px,3.6vh,40px)}
+  body.deck .jar .ctl button{width:clamp(40px,5.4vh,60px);height:clamp(40px,5.4vh,60px);font-size:clamp(22px,3vh,32px)}
+  body.deck .jar .sum{font-size:clamp(20px,3vh,34px);min-width:clamp(84px,10vw,140px)}
+  body.deck .bar{height:clamp(30px,4.4vh,50px)}
+  body.deck .left,body.deck .verdict{font-size:clamp(20px,2.8vh,32px)}
+  body.deck .cards{grid-template-columns:repeat(5,1fr);gap:14px}
+  body.deck .card{font-size:clamp(17px,2.4vh,26px);min-height:16vh}
+  body.deck .card .e{font-size:clamp(30px,5vh,56px)}
+  body.deck .card .st,body.deck .card .ans{font-size:clamp(14px,1.9vh,20px)}
+  body.deck .msg{font-size:clamp(22px,3.6vh,42px);max-width:1250px;padding:2.4vh 2vw}
+  body.deck .from{font-size:clamp(15px,2.2vh,24px)}
+  body.deck .chat{min-height:26vh}
+  body.deck .choice .btn{font-size:clamp(20px,3vh,34px);padding:1.4vh 1vw;flex:0 1 340px}
+  body.deck .fb{font-size:clamp(18px,2.7vh,30px);max-width:1250px}
+  body.deck .rules{grid-template-columns:1fr 1fr;gap:14px}
+  body.deck .rules li{font-size:clamp(17px,2.5vh,28px);grid-template-columns:clamp(44px,6vh,64px) 1fr}
+  body.deck .rules li .n{width:clamp(44px,6vh,64px);height:clamp(44px,6vh,64px);font-size:clamp(20px,3vh,32px)}
+  body.deck .sos{font-size:clamp(17px,2.4vh,27px)}
+  body.deck .sos h3{font-size:clamp(20px,2.9vh,32px)}
+  body.deck .btn{font-size:clamp(18px,2.6vh,28px)}
+  body.deck .hint{font-size:clamp(15px,2vh,22px)}
+  body.deck .hero-img{width:min(34vw,58vh)}
+  body.deck .hero.sm .hero-img{width:min(14vw,19vh)}
+  body.deck .nav{display:flex;align-items:center;justify-content:center;gap:16px;padding:12px 0 14px}
+  body.deck .nav button{border:3px solid var(--ink);background:var(--paper);border-radius:14px;width:64px;height:48px;font-size:26px;font-weight:800;box-shadow:0 4px 0 var(--mist)}
+  body.deck .nav button:disabled{opacity:.3;cursor:default}
+  body.deck .nav .pg{font-family:var(--display);font-weight:700;font-size:20px;min-width:70px;text-align:center}
+}
+@media (min-width:600px){
+  .cards{grid-template-columns:repeat(3,1fr)}
+}
+@media (min-width:760px){
+  .jars{grid-template-columns:1fr 1fr}
+}
+/* ── телефон ── */
+@media (max-width:599px){
+  .top{flex-wrap:wrap;font-size:13px;gap:6px 10px;padding:8px 12px}
+  .top #fs{display:none}
+  .hero:not(.sm){flex-direction:column-reverse;align-items:stretch}
+  .hero:not(.sm) .hero-img{width:150px;align-self:center}
+  .screen{margin:0 8px 18px;padding:18px 14px}
+  h1{font-size:30px}
+  .big-q{font-size:22px;padding:14px 16px}
+  .jar{grid-template-columns:36px 1fr auto;gap:6px;padding:6px 8px}
+  .jar .ico{width:36px;height:36px;font-size:20px}
+  .jar .nm{font-size:16px}
+  .jar .nm small{font-size:12px}
+  .jar .ctl{gap:4px}
+  .jar .ctl button{width:34px;height:34px;font-size:20px}
+  .jar .sum{min-width:62px;font-size:16px}
+  .msg{font-size:18px}
+}

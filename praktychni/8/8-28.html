@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="uk" data-topic="code">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 28. Практичне завдання — Цикл з лічильником</title>
+<link rel="stylesheet" href="../../assets/fonts.css">
+<link rel="stylesheet" href="../../assets/praktychna.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" id="bitSprite"><symbol id="b-sq-base"><rect class="b-foot" x="64" y="260" width="28" height="18"/><rect class="b-foot" x="148" y="260" width="28" height="18"/><rect class="b-body" x="20" y="60" width="200" height="200" rx="32"/></symbol><symbol id="b-sq-hi" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="28"/><circle class="b-eye" cx="155" cy="140" r="28"/><circle class="b-pupil" cx="90" cy="144" r="12"/><circle class="b-pupil" cx="160" cy="144" r="12"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-mouth" d="M96 196Q120 216 144 196" stroke-width="8"/></symbol><symbol id="b-sq-think" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="28"/><circle class="b-eye" cx="155" cy="140" r="28"/><circle class="b-pupil" cx="96" cy="128" r="12"/><circle class="b-pupil" cx="166" cy="128" r="12"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-stroke" d="M100 204L140 198" stroke-width="8"/></symbol><symbol id="b-sq-happy" viewBox="0 0 240 280"><use href="#b-sq-base"/><path class="b-stroke" d="M62 146Q85 116 108 146" stroke-width="9"/><path class="b-stroke" d="M132 146Q155 116 178 146" stroke-width="9"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-mouth" d="M88 188Q120 236 152 188Z" stroke-width="6"/></symbol><symbol id="b-sq-oops" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="30"/><circle class="b-eye" cx="155" cy="140" r="30"/><circle class="b-pupil" cx="85" cy="140" r="8"/><circle class="b-pupil" cx="155" cy="140" r="8"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><circle class="b-stroke" cx="120" cy="204" r="14" stroke-width="8"/></symbol><symbol id="b-sq-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 62V30" stroke-width="8"/><circle class="b-ball" cx="120" cy="22" r="18" stroke-width="4"/></symbol><symbol id="b-sq-g7" viewBox="0 0 240 280"><path class="b-band" d="M18 150V112Q18 26 120 26Q222 26 222 112V150" stroke-width="12"/><rect class="b-pad" x="2" y="118" width="34" height="72" rx="10" stroke-width="4"/><rect class="b-pad" x="204" y="118" width="34" height="72" rx="10" stroke-width="4"/></symbol><symbol id="b-sq-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 62V30" stroke-width="8"/><circle class="b-ball" cx="120" cy="22" r="18" stroke-width="4"/><rect class="b-frame" x="52" y="106" width="68" height="68" rx="10" stroke-width="7"/><rect class="b-frame" x="122" y="106" width="68" height="68" rx="10" stroke-width="7"/></symbol><symbol id="b-sq-g9" viewBox="0 0 240 280"><rect class="b-ant" x="66" y="40" width="108" height="30"/><polygon class="b-ant" points="120,2 236,34 120,66 4,34"/><path class="b-tassel" d="M120 34L214 44L214 92" stroke-width="6"/><circle class="b-ball" cx="214" cy="100" r="11" stroke-width="4"/></symbol><symbol id="b-hd-base"><ellipse class="b-foot" cx="86" cy="266" rx="20" ry="10"/><ellipse class="b-foot" cx="154" cy="266" rx="20" ry="10"/><path class="b-body" stroke-width="6" stroke-linejoin="round" d="M42 66C80 58 160 58 200 64C214 66 220 76 220 92C222 136 222 190 218 232C216 248 206 256 190 257C150 260 92 260 52 257C34 256 24 246 22 230C18 188 18 132 22 92C24 76 30 68 42 66Z"/><path class="b-hatch" stroke-width="3" d="M178 238L202 214M162 248L206 204M150 252L208 194"/></symbol><symbol id="b-hd-hi" viewBox="0 0 240 280"><use href="#b-hd-base"/><ellipse class="b-pupil" cx="88" cy="140" rx="11" ry="14"/><ellipse class="b-pupil" cx="152" cy="140" rx="11" ry="14"/><circle class="b-shine" cx="92" cy="135" r="4"/><circle class="b-shine" cx="156" cy="135" r="4"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-stroke" d="M100 190Q120 208 140 190" stroke-width="7"/></symbol><symbol id="b-hd-think" viewBox="0 0 240 280"><use href="#b-hd-base"/><ellipse class="b-pupil" cx="94" cy="132" rx="11" ry="14"/><ellipse class="b-pupil" cx="158" cy="132" rx="11" ry="14"/><circle class="b-shine" cx="98" cy="127" r="4"/><circle class="b-shine" cx="162" cy="127" r="4"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-stroke" d="M104 198L138 192" stroke-width="7"/></symbol><symbol id="b-hd-happy" viewBox="0 0 240 280"><use href="#b-hd-base"/><path class="b-stroke" d="M74 146Q88 126 102 146" stroke-width="7"/><path class="b-stroke" d="M138 146Q152 126 166 146" stroke-width="7"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-mouth" d="M96 182Q120 222 144 182Z" stroke-width="4"/></symbol><symbol id="b-hd-oops" viewBox="0 0 240 280"><use href="#b-hd-base"/><circle class="b-eye" cx="88" cy="140" r="20" stroke-width="5"/><circle class="b-eye" cx="152" cy="140" r="20" stroke-width="5"/><circle class="b-pupil" cx="88" cy="140" r="7"/><circle class="b-pupil" cx="152" cy="140" r="7"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><circle class="b-stroke" cx="120" cy="200" r="11" stroke-width="6"/></symbol><symbol id="b-hd-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 60C114 48 126 42 120 32" stroke-width="6"/><circle class="b-ball" cx="120" cy="22" r="14" stroke-width="4"/></symbol><symbol id="b-hd-g7" viewBox="0 0 240 280"><path class="b-band" d="M20 150V114Q20 28 120 28Q220 28 220 114V150" stroke-width="10"/><rect class="b-pad" x="6" y="112" width="30" height="70" rx="12" stroke-width="4"/><rect class="b-pad" x="204" y="112" width="30" height="70" rx="12" stroke-width="4"/></symbol><symbol id="b-hd-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 60C114 48 126 42 120 32" stroke-width="6"/><circle class="b-ball" cx="120" cy="22" r="14" stroke-width="4"/><circle class="b-frame" cx="88" cy="140" r="26" stroke-width="6"/><circle class="b-frame" cx="152" cy="140" r="26" stroke-width="6"/><path class="b-frame" d="M114 136Q120 130 126 136" stroke-width="6"/></symbol><symbol id="b-hd-g9" viewBox="0 0 240 280"><rect class="b-ant" x="70" y="44" width="100" height="26" rx="6"/><polygon class="b-ant" points="120,6 232,38 120,70 8,38"/><path class="b-tassel" d="M120 38L210 50L210 94" stroke-width="6"/><circle class="b-ball" cx="210" cy="102" r="11" stroke-width="4"/></symbol><symbol id="b-ab-base"><ellipse class="b-foot" cx="88" cy="264" rx="20" ry="11"/><ellipse class="b-foot" cx="152" cy="264" rx="20" ry="11"/><path class="b-body" stroke-width="6" d="M120 60C178 58 220 96 218 158C216 222 178 260 120 258C62 256 22 222 24 160C26 98 62 62 120 60Z"/></symbol><symbol id="b-ab-hi" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="24" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="24" stroke-width="5"/><circle class="b-pupil" cx="96" cy="150" r="10"/><circle class="b-pupil" cx="152" cy="150" r="10"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-stroke" d="M100 198Q120 216 140 198" stroke-width="7"/></symbol><symbol id="b-ab-think" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="24" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="24" stroke-width="5"/><circle class="b-pupil" cx="102" cy="138" r="10"/><circle class="b-pupil" cx="158" cy="138" r="10"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-stroke" d="M104 206L138 199" stroke-width="7"/></symbol><symbol id="b-ab-happy" viewBox="0 0 240 280"><use href="#b-ab-base"/><path class="b-stroke" d="M70 152Q92 124 114 152" stroke-width="8"/><path class="b-stroke" d="M126 152Q148 124 170 152" stroke-width="8"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-mouth" d="M94 190Q120 234 146 190Z" stroke-width="5"/></symbol><symbol id="b-ab-oops" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="26" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="26" stroke-width="5"/><circle class="b-pupil" cx="92" cy="146" r="7"/><circle class="b-pupil" cx="148" cy="146" r="7"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><circle class="b-stroke" cx="120" cy="208" r="13" stroke-width="7"/></symbol><symbol id="b-ab-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 62C106 50 134 42 122 32" stroke-width="6"/><circle class="b-ball" cx="122" cy="22" r="14" stroke-width="4"/></symbol><symbol id="b-ab-g7" viewBox="0 0 240 280"><path class="b-band" d="M26 156V120Q26 30 120 30Q214 30 214 120V156" stroke-width="12"/><rect class="b-pad" x="8" y="118" width="34" height="74" rx="16" stroke-width="5"/><rect class="b-pad" x="198" y="118" width="34" height="74" rx="16" stroke-width="5"/></symbol><symbol id="b-ab-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 62C106 50 134 42 122 32" stroke-width="6"/><circle class="b-ball" cx="122" cy="22" r="14" stroke-width="4"/><circle class="b-frame" cx="92" cy="146" r="31" stroke-width="7"/><circle class="b-frame" cx="148" cy="146" r="31" stroke-width="7"/></symbol><symbol id="b-ab-g9" viewBox="0 0 240 280"><rect class="b-ant" x="70" y="44" width="100" height="30" rx="8"/><polygon class="b-ant" points="120,8 232,38 120,68 8,38"/><path class="b-tassel" d="M120 38L210 48L210 94" stroke-width="6"/><circle class="b-ball" cx="210" cy="102" r="11" stroke-width="4"/></symbol><symbol id="b-pose-wave-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 176Q2 196 4 232"/><path class="b-arm-in" d="M30 176Q2 196 4 232"/><circle class="b-hand" cx="4" cy="236" r="11"/><path class="b-arm" d="M206 170Q252 150 246 100"/><path class="b-arm-in" d="M206 170Q252 150 246 100"/><circle class="b-hand" cx="246" cy="94" r="11"/></symbol><symbol id="b-pose-wave-front" viewBox="0 0 240 280" overflow="visible"><path class="b-motion" d="M262 74q8 10 2 22"/><path class="b-motion" d="M230 62q-6-10 2-20"/></symbol><symbol id="b-pose-point-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M34 170Q-2 162 -6 132"/><path class="b-arm-in" d="M34 170Q-2 162 -6 132"/><circle class="b-hand" cx="-6" cy="126" r="11"/><path class="b-finger" d="M-7 117L-11 101"/><path class="b-arm" d="M210 176Q238 196 236 232"/><path class="b-arm-in" d="M210 176Q238 196 236 232"/><circle class="b-hand" cx="236" cy="236" r="11"/></symbol><symbol id="b-pose-point-front" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-think-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M210 176Q238 196 236 232"/><path class="b-arm-in" d="M210 176Q238 196 236 232"/><circle class="b-hand" cx="236" cy="236" r="11"/></symbol><symbol id="b-pose-think-front" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 188Q40 236 92 214"/><path class="b-arm-in" d="M30 188Q40 236 92 214"/><circle class="b-hand" cx="96" cy="212" r="11"/></symbol><symbol id="b-pose-cheer-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M34 168Q-8 136 2 92"/><path class="b-arm-in" d="M34 168Q-8 136 2 92"/><circle class="b-hand" cx="2" cy="86" r="11"/><path class="b-arm" d="M206 168Q248 136 238 92"/><path class="b-arm-in" d="M206 168Q248 136 238 92"/><circle class="b-hand" cx="238" cy="86" r="11"/></symbol><symbol id="b-pose-cheer-front" viewBox="0 0 240 280" overflow="visible"><path class="b-motion" d="M40 44l-12-12M200 44l12-12"/></symbol><symbol id="b-pose-pencil-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 176Q2 196 4 232"/><path class="b-arm-in" d="M30 176Q2 196 4 232"/><circle class="b-hand" cx="4" cy="236" r="11"/></symbol><symbol id="b-pose-pencil-front" viewBox="0 0 240 280" overflow="visible"><path class="b-prop" d="M162 248L218 186L230 198L174 260Z"/><path class="b-ant" d="M162 248L156 268L174 260Z"/><path class="b-prop2" d="M218 186L226 178L238 190L230 198Z"/><path class="b-arm" d="M206 178Q244 204 206 224"/><path class="b-arm-in" d="M206 178Q244 204 206 224"/><circle class="b-hand" cx="202" cy="224" r="11"/></symbol><symbol id="b-pose-laptop-back" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-laptop-front" viewBox="0 0 240 280" overflow="visible"><path class="b-prop2" d="M66 204H174V240H66Z"/><circle class="b-prop" cx="120" cy="222" r="7"/><path class="b-prop2" d="M52 240H188L200 256H40Z"/><path class="b-arm" d="M28 180Q18 216 60 226"/><path class="b-arm-in" d="M28 180Q18 216 60 226"/><circle class="b-hand" cx="62" cy="226" r="11"/><path class="b-arm" d="M212 180Q222 216 180 226"/><path class="b-arm-in" d="M212 180Q222 216 180 226"/><circle class="b-hand" cx="178" cy="226" r="11"/></symbol><symbol id="b-pose-peek-back" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-peek-front" viewBox="0 0 240 280" overflow="visible"><circle class="b-hand" cx="64" cy="196" r="13"/><circle class="b-hand" cx="176" cy="196" r="13"/></symbol></svg>
+<div class="sheet">
+<header class="hdr"><span class="hdr-l">Урок №28 · Практичне завдання</span><span class="logo">Інформатика · 8 клас</span></header>
+<div class="ttl"><div class="num"><b>28</b><i>урок</i></div><div class="plate"><p class="kick">Практичне завдання</p><h1>Цикл з лічильником</h1><p class="tp">Тема: Алгоритми та програми</p></div></div>
+<nav class="var-sw" aria-label="Як виконувати"><button type="button" data-var="pc" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span>За комп’ютером</span></button><button type="button" data-var="tel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></svg><span>З телефона</span></button></nav><p class="var-hint">Немає комп’ютера — виберіть «З телефона»: завдання на ту саму тему, їх можна виконати на телефоні.</p>
+<div class="var" data-var="pc">
+<div class="uvaga"><b aria-hidden="true">!</b><p><strong>Увага!</strong> Під час роботи з комп’ютером дотримуйтеся вимог безпеки життєдіяльності та санітарно-гігієнічних норм.</p></div>
+<main>
+<p>Працюємо в <b>ЄPython</b>. У кожному завданні є кнопка <b>▶ Відкрити заготовку в ЄPython</b> — код одразу з’явиться в редакторі.</p>
+<p>Обов’язкове — завдання <b>⭐</b>. Зробили й перевірили себе — переходьте до <b>⭐⭐</b>, далі <b>⭐⭐⭐</b>.</p>
+<div class="tip"><span class="av" aria-hidden="true"><svg viewBox="14 8 212 212"><use href="#b-hd-hi" width="240" height="280"/><use href="#b-hd-g8" width="240" height="280"/></svg></span><p>Команди тіла циклу пишемо з <b>однаковим відступом</b> — після двокрапки ЄPython ставить його сам. Накопичувач (<b>s = 0</b>) — <b>перед</b> циклом. Перевіряйте проєкт так, щоб тіло циклу виконалося <b>1, 2, 3 і 5</b> разів, а відповіді спершу порахуйте самі.</p></div>
+<section class="zav">
+<h2><mark>Завдання 1 · рівень 1 ⭐ «Кульки в пірамідці» (обов’язкове)</mark></h2>
+<p class="zt">Проєкт з уроку рахує, скільки кульок у пірамідці з <b>n</b> шарів: у першому шарі 1 кулька, у другому 2 · 2 = 4, у третьому 3 · 3 = 9… Але тіло циклу поки що інше — виправте його.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAgOC0yOC4g0JfQsNCy0LTQsNC90L3RjyAxOiDQutGD0LvRjNC60Lgg0LIg0L%2FRltGA0LDQvNGW0LTRhtGWCmZyb20gdGtpbnRlciBpbXBvcnQgKgoKZGVmIGNsaWNrKCk6CiAgICBuID0gaW50KGVudDEuZ2V0KCkpCiAgICBzID0gMAogICAgZm9yIGkgaW4gcmFuZ2Uobik6CiAgICAgICAgcyA9IHMgKyAxCiAgICBlbnQyLmRlbGV0ZSgwLCBFTkQpCiAgICBlbnQyLmluc2VydCgwLCBzdHIocykpCgpyb290ID0gVGsoKQpyb290Lmdlb21ldHJ5KCczMDB4MjAwJykKbGIxID0gTGFiZWwodGV4dCA9ICfQo9Cy0LXQtNGW0YLRjCDQt9C90LDRh9C10L3QvdGPIG4nKQpsYjEucGFjaygpCmVudDEgPSBFbnRyeSgpCmVudDEucGFjaygpCmJ0ID0gQnV0dG9uKHRleHQgPSAn0J7QsdGH0LjRgdC70LjRgtC4JywgY29tbWFuZCA9IGNsaWNrKQpidC5wYWNrKHBhZHkgPSAxMCkKbGIyID0gTGFiZWwodGV4dCA9ICfQmtGW0LvRjNC60ZbRgdGC0Ywg0LrRg9C70YzQvtC6JykKbGIyLnBhY2soKQplbnQyID0gRW50cnkoKQplbnQyLnBhY2socGFkeSA9IDEwKQpyb290Lm1haW5sb29wKCkK" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична 8-28. Завдання 1: кульки в пірамідці
+from tkinter import *
+
+def click():
+    n = int(ent1.get())
+    s = 0
+    for i in range(n):
+        s = s + 1
+    ent2.delete(0, END)
+    ent2.insert(0, str(s))
+
+root = Tk()
+root.geometry('300x200')
+lb1 = Label(text = 'Уведіть значення n')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb2 = Label(text = 'Кількість кульок')
+lb2.pack()
+ent2 = Entry()
+ent2.pack(pady = 10)
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть (<b>F5</b>), уведіть <b>4</b> і клацніть <b>Обчислити</b>. Проєкт показав <b>4</b> — це кількість шарів, а не кульок. Чому? Скільки разів виконалося тіло циклу?</li><li>Закрийте вікно програми. У тілі циклу замініть рядок <b>s = s + 1</b> на <b>s = s + (i + 1) * (i + 1)</b> — відступ лишіть той самий.</li><li>Спершу порахуйте самі, скільки кульок у пірамідці з 1, 2, 3 і 5 шарів. Потім перевірте проєкт для <b>n = 1, 2, 3, 5</b> і для <b>n = 4</b>.</li><li>Збережіть: <b>⋮</b> → <b>Файли</b> → <b>Зберегти</b>, ім’я <b>практична28_1</b>.</li></ol>
+<figure class="vid"><figcaption>Як працює готовий проєкт «Кульки в пірамідці»</figcaption><video src="img/8-28-run.mp4#t=0.1" controls muted loop playsinline preload="metadata"></video></figure>
+<p>Встигли? Додайте в тіло циклу ще рядок <b>print(i, s)</b> (з тим самим відступом). Уведіть <b>4</b>, клацніть <b>Обчислити</b> і подивіться в консоль праворуч: які значення по черзі отримували <b>i</b> і <b>s</b>?</p>
+<p>Ще одне: замініть <b>range(n)</b> на <b>range(1, n + 1, 1)</b>, а тіло циклу — на <b>s = s + i * i</b>. Чи змінився результат для n = 4? Чому?</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-28-1.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Заготовка для n = 4 показує <b>4</b>: тіло циклу виконалося 4 рази, щоразу додаючи 1. Після змін: n = 1 — <b>1</b>, n = 2 — <b>5</b>, n = 3 — <b>14</b>, n = 4 — <b>30</b>, n = 5 — <b>55</b>. «Встигли?»: у консолі для n = 4 — рядки <b>0 1</b>, <b>1 5</b>, <b>2 14</b>, <b>3 30</b>. З <b>range(1, n + 1, 1)</b> лічильник іде від 1 до n, тому <b>(i + 1)</b> уже не потрібно — результат той самий, <b>30</b>.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 2 · рівень 2 ⭐⭐ «Велопробіг»</mark></h2>
+<p class="zt">Велопробіг має <b>n</b> етапів. Перший етап — <b>x</b> км, а кожен наступний на <b>30 км</b> довший за попередній. Проєкт має обчислити довжину всього велопробігу. Поки що він рахує так, ніби всі етапи однакові.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAgOC0yOC4g0JfQsNCy0LTQsNC90L3RjyAyOiDQstC10LvQvtC%2F0YDQvtCx0ZbQswpmcm9tIHRraW50ZXIgaW1wb3J0ICoKCmRlZiBjbGljaygpOgogICAgbiA9IGludChlbnQxLmdldCgpKQogICAgeCA9IGZsb2F0KGVudDIuZ2V0KCkpCiAgICBzID0gMAogICAgZm9yIGkgaW4gcmFuZ2Uobik6CiAgICAgICAgcyA9IHMgKyB4CiAgICBlbnQzLmRlbGV0ZSgwLCBFTkQpCiAgICBlbnQzLmluc2VydCgwLCBzdHIocykpCgpyb290ID0gVGsoKQpyb290Lmdlb21ldHJ5KCczMDB4MzAwJykKbGIxID0gTGFiZWwodGV4dCA9ICfQmtGW0LvRjNC60ZbRgdGC0Ywg0LXRgtCw0L%2FRltCyJykKbGIxLnBhY2soKQplbnQxID0gRW50cnkoKQplbnQxLnBhY2soKQpsYjIgPSBMYWJlbCh0ZXh0ID0gJ9CU0L7QstC20LjQvdCwINCGINC10YLQsNC%2F0YMnKQpsYjIucGFjaygpCmVudDIgPSBFbnRyeSgpCmVudDIucGFjayhwYWR5ID0gMTApCmJ0ID0gQnV0dG9uKHRleHQgPSAn0J7QsdGH0LjRgdC70LjRgtC4JywgY29tbWFuZCA9IGNsaWNrKQpidC5wYWNrKHBhZHkgPSAxMCkKbGIzID0gTGFiZWwodGV4dCA9ICfQlNC%2B0LLQttC40L3QsCDQstC10LvQvtC%2F0YDQvtCx0ZbQs9GDJykKbGIzLnBhY2soKQplbnQzID0gRW50cnkoKQplbnQzLnBhY2socGFkeSA9IDEwKQpyb290Lm1haW5sb29wKCkK" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична 8-28. Завдання 2: велопробіг
+from tkinter import *
+
+def click():
+    n = int(ent1.get())
+    x = float(ent2.get())
+    s = 0
+    for i in range(n):
+        s = s + x
+    ent3.delete(0, END)
+    ent3.insert(0, str(s))
+
+root = Tk()
+root.geometry('300x300')
+lb1 = Label(text = 'Кількість етапів')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Довжина І етапу')
+lb2.pack()
+ent2 = Entry()
+ent2.pack(pady = 10)
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb3 = Label(text = 'Довжина велопробігу')
+lb3.pack()
+ent3 = Entry()
+ent3.pack(pady = 10)
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>3</b> етапи і <b>50</b> км, клацніть <b>Обчислити</b>. Проєкт показав 150 — так, ніби кожен етап по 50 км.</li><li>Після рядка <b>s = s + x</b> допишіть у тіло циклу (з тим самим відступом) рядок <b>x = x + 30</b> — наступний етап на 30 км довший.</li><li>Спершу порахуйте самі: етапи 50, 80, 110 км — разом? Перевірте проєкт для <b>1, 2, 3</b> і <b>5</b> етапів з першим етапом <b>50</b> км.</li><li>Збережіть з іменем <b>практична28_2</b>.</li></ol>
+<p>Встигли? Поміняйте місцями два рядки тіла циклу: спершу <b>x = x + 30</b>, потім <b>s = s + x</b>. Знову введіть 3 і 50. Чому результат змінився?</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-28-2.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Після змін, перший етап 50 км: 1 етап — <b>50.0</b>, 2 — <b>130.0</b> (50 + 80), 3 — <b>240.0</b> (50 + 80 + 110), 5 — <b>550.0</b>. Число з крапкою, бо довжину етапу перетворено функцією <b>float</b>. «Встигли?»: з переставленими рядками для 3 і 50 — <b>330.0</b>: перший етап одразу став 80 км, а етапу 50 км немає. Порядок команд у тілі циклу важливий.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 3 · рівень 3 ⭐⭐⭐ «Вклад у банку»</mark></h2>
+<p class="zt">Вправа 7 до § 4.8: людина поклала в банк певну суму. Щороку банк додає до вкладу <b>20 %</b> від суми, що є на рахунку. Проєкт має визначити, скільки буде на рахунку через <b>n</b> років. Вікно вже готове — допишіть цикл.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAgOC0yOC4g0JfQsNCy0LTQsNC90L3RjyAzOiDQstC60LvQsNC0INGDINCx0LDQvdC60YMgKNCy0L%2FRgNCw0LLQsCA0LjguNykKIyDQnNC%2B0LTQtdC70Yw6INCy0YXRltC00L3RliDQtNCw0L3RliDigJQg0YHRg9C80LAg0LLQutC70LDQtNGDIHMsINC60ZbQu9GM0LrRltGB0YLRjCDRgNC%2B0LrRltCyIG47CiMg0YDQtdC30YPQu9GM0YLQsNGCIOKAlCBzINGH0LXRgNC10LcgbiDRgNC%2B0LrRltCyOyBuINGA0LDQt9GW0LI6IHMgPSBzICsgMC4yICogcwpmcm9tIHRraW50ZXIgaW1wb3J0ICoKCmRlZiBjbGljaygpOgogICAgcyA9IGZsb2F0KGVudDEuZ2V0KCkpCiAgICBuID0gaW50KGVudDIuZ2V0KCkpCiAgICAjINC00L7Qv9C40YjRltGC0Ywg0YbQuNC60Ls6IG4g0YDQsNC30ZbQsiDQtNC%2B0LTQsNGC0Lgg0LTQviBzIDIwICUg0LLRltC0IHMKICAgIGxiWyd0ZXh0J10gPSAn0KfQtdGA0LXQtyAnICsgc3RyKG4pICsgJyDRgC46ICcgKyBzdHIocm91bmQocywgMikpICsgJyDQs9GA0L0nCgpyb290ID0gVGsoKQpyb290LnRpdGxlKCfQktC60LvQsNC0JykKcm9vdC5nZW9tZXRyeSgnMzAweDI2MCcpCmxiMSA9IExhYmVsKHRleHQgPSAn0KHRg9C80LAg0LLQutC70LDQtNGDLCDQs9GA0L0nKQpsYjEucGFjaygpCmVudDEgPSBFbnRyeSgpCmVudDEucGFjaygpCmxiMiA9IExhYmVsKHRleHQgPSAn0JrRltC70YzQutGW0YHRgtGMINGA0L7QutGW0LInKQpsYjIucGFjaygpCmVudDIgPSBFbnRyeSgpCmVudDIucGFjayhwYWR5ID0gNSkKYnQgPSBCdXR0b24odGV4dCA9ICfQntCx0YfQuNGB0LvQuNGC0LgnLCBjb21tYW5kID0gY2xpY2spCmJ0LnBhY2socGFkeSA9IDEwKQpsYiA9IExhYmVsKGZvbnQgPSAnQXJpYWwgMTInLCBmZyA9ICdibHVlJywgd2lkdGggPSAyNSkKbGIucGFjaygpCnJvb3QubWFpbmxvb3AoKQo%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична 8-28. Завдання 3: вклад у банку (вправа 4.8.7)
+# Модель: вхідні дані — сума вкладу s, кількість років n;
+# результат — s через n років; n разів: s = s + 0.2 * s
+from tkinter import *
+
+def click():
+    s = float(ent1.get())
+    n = int(ent2.get())
+    # допишіть цикл: n разів додати до s 20 % від s
+    lb['text'] = 'Через ' + str(n) + ' р.: ' + str(round(s, 2)) + ' грн'
+
+root = Tk()
+root.title('Вклад')
+root.geometry('300x260')
+lb1 = Label(text = 'Сума вкладу, грн')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Кількість років')
+lb2.pack()
+ent2 = Entry()
+ent2.pack(pady = 5)
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb = Label(font = 'Arial 12', fg = 'blue', width = 25)
+lb.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>1000</b> грн і <b>1</b> рік, клацніть <b>Обчислити</b>. Сума не змінилася — циклу ще немає.</li><li>Замість рядка <b># допишіть цикл…</b> напишіть заголовок циклу <b>for i in range(n):</b> і з відступом рядок <b>s = s + 0.2 * s</b>.</li><li>Перевірте для 1000 грн: <b>1, 2, 3</b> і <b>5</b> років. Спершу порахуйте самі хоча б для 1 і 2 років.</li><li>Висловіть гіпотезу: за скільки років сума <b>подвоїться</b>? Перевірте її проєктом. Збережіть з іменем <b>практична28_3</b>.</li></ol>
+<p>Встигли? Зробіть, щоб відсоток банку теж уводили: додайте третє поле й напис «Відсоток» і в тілі циклу замість <b>0.2</b> напишіть <b>p / 100</b> (так — вправа 8 до § 4.8).</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-28-3.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">1000 грн: через 1 рік — <b>1200.0</b>, 2 — <b>1440.0</b>, 3 — <b>1728.0</b>, 5 — <b>2488.32</b> грн. Гіпотеза: сума подвоїться за <b>4</b> роки — <b>2073.6</b> грн (за 3 роки ще лише 1728). Для іншої суми вкладу відповідь та сама — 4 роки: щороку сума множиться на 1.2, хоч яка вона.</p></div>
+</section>
+<p class="end">Перевірте, що в папці <b>Завантаження</b> є <b>практична28_1.py</b> (і <b>практична28_2.py</b>, <b>практична28_3.py</b>, якщо робили). Закрийте вкладку браузера й повідомте вчителя про завершення роботи.</p>
+</main>
+</div>
+<div class="var" data-var="tel" hidden>
+<div class="uvaga"><b aria-hidden="true">!</b><p><strong>Увага!</strong> Працюйте з телефоном сидячи, тримайте екран на відстані 30–40 см від очей і кожні 15–20 хвилин робіть перерву: подивіться вдалину.</p></div>
+<main>
+<p>Працюємо в <b>ЄPython</b> у браузері телефона (Chrome або Safari) — нічого встановлювати не треба. Кнопка <b>▶ Відкрити заготовку в ЄPython</b> відкриває код завдання.</p>
+<p>Запуск — зелена кнопка <b>▶</b> унизу праворуч. Вікно програми відкривається <b>на весь екран</b>: щоб увести число, торкніться поля — з’явиться клавіатура. Чорний хрестик <b>×</b> угорі закриває вікно програми, червоний <b>×</b> — повертає до коду.</p>
+<p>Обов’язкове — завдання <b>⭐</b>. Зробили й перевірили себе — переходьте до <b>⭐⭐</b>, далі <b>⭐⭐⭐</b>.</p>
+<div class="tip"><span class="av" aria-hidden="true"><svg viewBox="14 8 212 212"><use href="#b-hd-hi" width="240" height="280"/><use href="#b-hd-g8" width="240" height="280"/></svg></span><p>Код пишеться англійськими літерами. Знак <b>#</b>, зірочку множення, двокрапку й дужки шукайте на клавіатурі символів (кнопка <b>?123</b> або <b>123</b>). Прибираючи <b>#</b>, не стирайте пробіли перед ним — відступ має лишитися.</p></div>
+<section class="zav">
+<h2><mark>Завдання 1 · рівень 1 ⭐ «Кульки в пірамідці» (обов’язкове)</mark></h2>
+<p class="zt">Проєкт рахує, скільки кульок у пірамідці з <b>n</b> шарів: у першому шарі 1 кулька, у другому 2 · 2 = 4, у третьому 3 · 3 = 9… Але в тілі циклу додається не квадрат номера шару, а сам номер.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQmtGD0LvRjNC60Lgg0LIg0L%2FRltGA0LDQvNGW0LTRhtGWCmZyb20gdGtpbnRlciBpbXBvcnQgKgoKZGVmIGNsaWNrKCk6CiAgICBuID0gaW50KGVudDEuZ2V0KCkpCiAgICBzID0gMAogICAgZm9yIGkgaW4gcmFuZ2Uobik6CiAgICAgICAgcyA9IHMgKyAoaSArIDEpCiAgICBlbnQyLmRlbGV0ZSgwLCBFTkQpCiAgICBlbnQyLmluc2VydCgwLCBzdHIocykpCgpyb290ID0gVGsoKQpsYjEgPSBMYWJlbCh0ZXh0ID0gJ9Cj0LLQtdC00ZbRgtGMINC30L3QsNGH0LXQvdC90Y8gbicpCmxiMS5wYWNrKCkKZW50MSA9IEVudHJ5KCkKZW50MS5wYWNrKCkKYnQgPSBCdXR0b24odGV4dCA9ICfQntCx0YfQuNGB0LvQuNGC0LgnLCBjb21tYW5kID0gY2xpY2spCmJ0LnBhY2socGFkeSA9IDEwKQpsYjIgPSBMYWJlbCh0ZXh0ID0gJ9Ca0ZbQu9GM0LrRltGB0YLRjCDQutGD0LvRjNC%2B0LonKQpsYjIucGFjaygpCmVudDIgPSBFbnRyeSgpCmVudDIucGFjayhwYWR5ID0gMTApCnJvb3QubWFpbmxvb3AoKQo%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Кульки в пірамідці
+from tkinter import *
+
+def click():
+    n = int(ent1.get())
+    s = 0
+    for i in range(n):
+        s = s + (i + 1)
+    ent2.delete(0, END)
+    ent2.insert(0, str(s))
+
+root = Tk()
+lb1 = Label(text = 'Уведіть значення n')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb2 = Label(text = 'Кількість кульок')
+lb2.pack()
+ent2 = Entry()
+ent2.pack(pady = 10)
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Відкрийте заготовку й запустіть <b>▶</b>. Уведіть <b>4</b> і торкніться <b>Обчислити</b>. Має бути 1 + 4 + 9 + 16 = 30 кульок. Що показав проєкт?</li><li>Червоний <b>×</b> — назад до коду. У рядку <b>s = s + (i + 1)</b> допишіть у кінці множення ще на одне <b>(i + 1)</b> — має вийти <b>s = s + (i + 1) * (i + 1)</b>. Знак множення — зірочка.</li><li>Запустіть ще раз і перевірте <b>n = 1, 2, 3, 4, 5</b>. Спершу порахуйте самі.</li></ol>
+<figure class="vid"><figcaption>Запуск проєкту з телефона</figcaption><video src="img/8-28-phone-run.mp4#t=0.1" controls muted loop playsinline preload="metadata"></video></figure>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-28-t1.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Заготовка для n = 4 показує <b>10</b> = 1 + 2 + 3 + 4 — додавалися номери шарів. Після змін: n = 1 — <b>1</b>, 2 — <b>5</b>, 3 — <b>14</b>, 4 — <b>30</b>, 5 — <b>55</b>.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 2 · рівень 2 ⭐⭐ «Велопробіг»</mark></h2>
+<p class="zt">Велопробіг має <b>n</b> етапів. Перший етап — <b>x</b> км, кожен наступний на <b>30 км</b> довший. Рядок, який подовжує етап, вимкнено знаком <b>#</b>.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQktC10LvQvtC%2F0YDQvtCx0ZbQswpmcm9tIHRraW50ZXIgaW1wb3J0ICoKCmRlZiBjbGljaygpOgogICAgbiA9IGludChlbnQxLmdldCgpKQogICAgeCA9IGZsb2F0KGVudDIuZ2V0KCkpCiAgICBzID0gMAogICAgZm9yIGkgaW4gcmFuZ2Uobik6CiAgICAgICAgcyA9IHMgKyB4CiAgICAgICAgI3ggPSB4ICsgMzAKICAgIGVudDMuZGVsZXRlKDAsIEVORCkKICAgIGVudDMuaW5zZXJ0KDAsIHN0cihzKSkKCnJvb3QgPSBUaygpCmxiMSA9IExhYmVsKHRleHQgPSAn0JrRltC70YzQutGW0YHRgtGMINC10YLQsNC%2F0ZbQsicpCmxiMS5wYWNrKCkKZW50MSA9IEVudHJ5KCkKZW50MS5wYWNrKCkKbGIyID0gTGFiZWwodGV4dCA9ICfQlNC%2B0LLQttC40L3QsCDQhiDQtdGC0LDQv9GDJykKbGIyLnBhY2soKQplbnQyID0gRW50cnkoKQplbnQyLnBhY2socGFkeSA9IDEwKQpidCA9IEJ1dHRvbih0ZXh0ID0gJ9Ce0LHRh9C40YHQu9C40YLQuCcsIGNvbW1hbmQgPSBjbGljaykKYnQucGFjayhwYWR5ID0gMTApCmxiMyA9IExhYmVsKHRleHQgPSAn0JTQvtCy0LbQuNC90LAg0LLQtdC70L7Qv9GA0L7QsdGW0LPRgycpCmxiMy5wYWNrKCkKZW50MyA9IEVudHJ5KCkKZW50My5wYWNrKHBhZHkgPSAxMCkKcm9vdC5tYWlubG9vcCgpCg%3D%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Велопробіг
+from tkinter import *
+
+def click():
+    n = int(ent1.get())
+    x = float(ent2.get())
+    s = 0
+    for i in range(n):
+        s = s + x
+        #x = x + 30
+    ent3.delete(0, END)
+    ent3.insert(0, str(s))
+
+root = Tk()
+lb1 = Label(text = 'Кількість етапів')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Довжина І етапу')
+lb2.pack()
+ent2 = Entry()
+ent2.pack(pady = 10)
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb3 = Label(text = 'Довжина велопробігу')
+lb3.pack()
+ent3 = Entry()
+ent3.pack(pady = 10)
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>3</b> етапи і <b>50</b> км, торкніться <b>Обчислити</b>. Що показав проєкт?</li><li>Поверніться до коду. Приберіть <b>#</b> на початку рядка <b>#x = x + 30</b> (пробіли перед <b>#</b> лишіть).</li><li>Спершу порахуйте самі: етапи 50, 80, 110 км — разом? Перевірте <b>1, 2, 3</b> і <b>5</b> етапів з першим етапом <b>50</b> км.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-28-t2.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Поки стоїть <b>#</b>, для 3 і 50 — <b>150.0</b>: усі етапи по 50 км. Після змін: 1 етап — <b>50.0</b>, 2 — <b>130.0</b>, 3 — <b>240.0</b>, 5 — <b>550.0</b>.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 3 · рівень 3 ⭐⭐⭐ «Вклад у банку»</mark></h2>
+<p class="zt">Вправа 7 до § 4.8: щороку банк додає до вкладу <b>20 %</b> від суми на рахунку. Проєкт визначає суму через <b>n</b> років. У програмі <b>дві</b> помилки — знайдіть і виправте їх.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQktC60LvQsNC0INGDINCx0LDQvdC60YMKZnJvbSB0a2ludGVyIGltcG9ydCAqCgpkZWYgY2xpY2soKToKICAgIHMgPSBmbG9hdChlbnQxLmdldCgpKQogICAgbiA9IGVudDIuZ2V0KCkKICAgIGZvciBpIGluIHJhbmdlKG4pCiAgICAgICAgcyA9IHMgKyAwLjIgKiBzCiAgICBsYlsndGV4dCddID0gJ9Cn0LXRgNC10LcgJyArIHN0cihuKSArICcg0YAuOiAnICsgc3RyKHJvdW5kKHMsIDIpKSArICcg0LPRgNC9JwoKcm9vdCA9IFRrKCkKbGIxID0gTGFiZWwodGV4dCA9ICfQodGD0LzQsCDQstC60LvQsNC00YMsINCz0YDQvScpCmxiMS5wYWNrKCkKZW50MSA9IEVudHJ5KCkKZW50MS5wYWNrKCkKbGIyID0gTGFiZWwodGV4dCA9ICfQmtGW0LvRjNC60ZbRgdGC0Ywg0YDQvtC60ZbQsicpCmxiMi5wYWNrKCkKZW50MiA9IEVudHJ5KCkKZW50Mi5wYWNrKHBhZHkgPSA1KQpidCA9IEJ1dHRvbih0ZXh0ID0gJ9Ce0LHRh9C40YHQu9C40YLQuCcsIGNvbW1hbmQgPSBjbGljaykKYnQucGFjayhwYWR5ID0gMTApCmxiID0gTGFiZWwoZm9udCA9ICdBcmlhbCAxMicsIGZnID0gJ2JsdWUnLCB3aWR0aCA9IDI1KQpsYi5wYWNrKCkKcm9vdC5tYWlubG9vcCgpCg%3D%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Вклад у банку
+from tkinter import *
+
+def click():
+    s = float(ent1.get())
+    n = ent2.get()
+    for i in range(n)
+        s = s + 0.2 * s
+    lb['text'] = 'Через ' + str(n) + ' р.: ' + str(round(s, 2)) + ' грн'
+
+root = Tk()
+lb1 = Label(text = 'Сума вкладу, грн')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Кількість років')
+lb2.pack()
+ent2 = Entry()
+ent2.pack(pady = 5)
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb = Label(font = 'Arial 12', fg = 'blue', width = 25)
+lb.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть. ЄPython одразу покаже помилку <b>SyntaxError</b> і номер рядка. Знайдіть, чого бракує в кінці заголовка циклу, і допишіть.</li><li>Запустіть ще раз, уведіть <b>1000</b> і <b>1</b>, торкніться <b>Обчислити</b>. Закрийте вікно програми (чорний <b>×</b>) і прочитайте помилку в консолі: функції <b>range</b> потрібне ціле число, а <b>ent2.get()</b> дає текст. Виправте рядок <b>n = ent2.get()</b> на <b>n = int(ent2.get())</b>.</li><li>Перевірте 1000 грн на <b>1, 2, 3</b> і <b>5</b> років. Висловіть гіпотезу: за скільки років сума <b>подвоїться</b>? Перевірте її.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-28-t3.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Помилка 1 — у рядку 7 немає <b>двокрапки</b>: <b>for i in range(n):</b>. Помилка 2 — <b>TypeError: 'str' object cannot be interpreted as an integer</b>: потрібно <b>int(…)</b>. Після виправлень, 1000 грн: 1 рік — <b>1200.0</b>, 2 — <b>1440.0</b>, 3 — <b>1728.0</b>, 5 — <b>2488.32</b>. Сума подвоїться за <b>4</b> роки — <b>2073.6</b> грн.</p></div>
+</section>
+<p class="end">Для кожного зробленого завдання зробіть два знімки екрана — код і результат (на більшості телефонів — одночасно кнопка живлення й гучність униз). У Google Classroom відкрийте це завдання, у блоці <b>Ваша робота</b> натисніть <b>Додати</b> → <b>Файл</b>, виберіть знімки й натисніть <b>Здати</b>.</p>
+</main>
+</div>
+</div>
+<script>document.addEventListener("click",function(e){var f=e.target.closest(".rez.big");if(f){f.classList.remove("big");return;}var b=e.target.closest(".rez-b");if(b){b.parentNode.classList.add("big");}});document.addEventListener("keydown",function(e){if(e.key==="Escape"){document.querySelectorAll(".rez.big").forEach(function(f){f.classList.remove("big");});}});document.addEventListener("contextmenu",function(e){if(e.target.closest(".rez"))e.preventDefault();});</script>
+<script>(function(){var bs=document.querySelectorAll(".var-sw button"),vs=document.querySelectorAll(".var");function show(k,save){var i;for(i=0;i<vs.length;i++)vs[i].hidden=vs[i].getAttribute("data-var")!==k;for(i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",bs[i].getAttribute("data-var")===k?"true":"false");if(save){try{localStorage.setItem("praktychna-var",k);}catch(e){}try{history.replaceState(null,"",k==="tel"?"#telefon":"#komp");}catch(e){}}}function fromHash(){return location.hash==="#telefon"?"tel":location.hash==="#komp"?"pc":null;}var k=fromHash();if(!k){try{k=localStorage.getItem("praktychna-var");}catch(e){}}show(k==="tel"?"tel":"pc",false);for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){show(this.getAttribute("data-var"),true);});window.addEventListener("hashchange",function(){var h=fromHash();if(h)show(h,false);});})();</script>
+</body>
+</html>

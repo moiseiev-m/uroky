@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Платіж під захистом · Фінансовий тиждень 2026</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="deck">
+<div class="top">
+  <span class="brand">Фінстарт_ок!</span><span>Фінансовий тиждень 2026 · 10 грудня</span>
+  <span class="sp"></span>
+  <a href="index.html">Усі дні</a>
+  <button id="fs" type="button" title="На весь екран (F)">⛶</button>
+</div>
+<main>
+
+<section class="screen">
+  <div class="blob" style="width:320px;height:280px;right:-90px;top:-80px;background:var(--sky)"></div>
+  <div class="hero sm">
+    <div class="hero-txt">
+    <p class="kicker">Фінансовий тиждень · хвилинка 2</p>
+    <h1>Платіж під захистом</h1>
+    </div>
+    <img class="hero-img" src="payment-shield.webp" alt="Телефон, банківська картка і щит із замком">
+  </div>
+  <div class="big-q">Вам пишуть: «Назвіть код із SMS, щоб скасувати платіж». Що зробите?</div>
+  <div class="opts" id="q1">
+    <button class="opt" type="button" data-ok="0">А. Назву код — треба ж скасувати платіж!<span class="why">Ні! Код із SMS не скасовує, а <b>підтверджує</b> платіж. Назвавши його, ви самі віддасте гроші шахраю.</span></button>
+    <button class="opt" type="button" data-ok="0">Б. Перепитаю, з якого він банку, і тоді назву<span class="why">Ні. Шахраї знають назви банків, ваше ім’я й навіть останні цифри картки. Справжній банк код <b>ніколи</b> не питає.</span></button>
+    <button class="opt" type="button" data-ok="1">В. Нічого не скажу, сам(а) подзвоню в банк<span class="why">Так! Завершіть розмову й подзвоніть за номером на звороті картки або в застосунку банку.</span></button>
+    <button class="opt" type="button" data-ok="1">Г. Розповім батькам чи дорослим, яким довіряю<span class="why">Так! Разом з варіантом В — найкраще рішення. Шахраї поспішають і лякають, а дорослі допоможуть спокійно розібратися.</span></button>
+  </div>
+  <p class="hint">Торкніться варіанта — побачите пояснення.</p>
+</section>
+
+<section class="screen">
+  <p class="kicker">Гра</p>
+  <h2>Банк чи шахрай?</h2>
+  <div class="dots" id="dots"></div>
+  <div class="chat">
+    <div class="from"><span class="av" id="av"></span><span id="from"></span></div>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div class="choice">
+    <button class="btn safe" id="bsafe" type="button">✓ Можна довіряти</button>
+    <button class="btn scam" id="bscam" type="button">✗ Шахрай</button>
+  </div>
+  <div class="fb" id="fb"></div>
+  <div class="row" style="margin-top:10px"><button class="btn light" id="bnext" type="button" style="display:none">Наступне повідомлення</button><span class="score" id="gscore"></span></div>
+</section>
+
+<section class="screen">
+  <div class="blob" style="width:280px;height:240px;left:-90px;top:-70px;background:var(--sun)"></div>
+  <p class="kicker">Запам’ятай</p>
+  <h2>Код із SMS — це ваш підпис під платежем</h2>
+  <ol class="rules">
+    <li><span class="n">1</span><span><b>Код із SMS, PIN, CVV — нікому.</b><br>Навіть «працівнику банку», «поліції», другу.</span></li>
+    <li><span class="n">2</span><span><b>Банк сам не питає коди.</b><br>Дзвонять «з банку» й просять код — це шахрай.</span></li>
+    <li><span class="n">3</span><span><b>Покладіть слухавку й подзвоніть самі</b><br>за номером на звороті картки чи в застосунку.</span></li>
+    <li><span class="n">4</span><span><b>Не відкривайте посилання з повідомлень</b><br>про блокування картки, виграші й «допомогу».</span></li>
+    <li><span class="n">5</span><span><b>Поспіх і страх — головні ознаки обману.</b><br>Зупиніться й порадьтеся з дорослими.</span></li>
+    <li><span class="n">6</span><span><b>Знайомий просить гроші з чужого номера?</b><br>Передзвоніть йому на звичний номер.</span></li>
+  </ol>
+  <div class="sos">
+    <h3>Якщо код уже назвали</h3>
+    <ol>
+      <li>Одразу скажіть батькам.</li>
+      <li>Заблокуйте картку в застосунку банку або подзвоніть у банк за номером на картці.</li>
+      <li>Повідомте кіберполіцію: <a href="https://cyberpolice.gov.ua/" target="_blank" rel="noopener">cyberpolice.gov.ua</a>.</li>
+    </ol>
+  </div>
+</section>
+
+</main>
+<div class="nav"><button id="prev" type="button" aria-label="Назад">←</button><span class="pg" id="pg"></span><button id="next" type="button" aria-label="Далі">→</button></div>
+
+<script>
+(function () {
+  [].forEach.call(document.querySelectorAll('#q1 .opt'), function (b) {
+    var ok = b.getAttribute('data-ok') === '1';
+    var m = document.createElement('span');
+    m.className = 'mark';
+    m.textContent = ok ? '✓' : '✗';
+    b.onclick = function () {
+      b.classList.add(ok ? 'ok' : 'no');
+      if (!b.querySelector('.mark')) b.insertBefore(m, b.firstChild);
+    };
+  });
+
+  /* [аватар, від кого, текст, безпечно?, пояснення] */
+  var MSG = [
+    ['☎', 'Дзвінок: «Служба безпеки банку»', 'З вашої картки зараз спишуть 5 000 грн. Щоб скасувати платіж, назвіть код, який прийде в SMS.', false,
+     'Шахрай. Код не скасовує, а підтверджує платіж. Справжній банк коди не питає.'],
+    ['✉', 'SMS від банку', 'Код підтвердження: 4817. Нікому не повідомляйте цей код, навіть працівникам банку.', true,
+     'Це звичайне SMS банку — коли ви самі щось оплачуєте. Але сам код не кажіть нікому!'],
+    ['👤', 'Viber, незнайомий номер', 'Мам, це я, пишу з телефона друга, мій розрядився. Терміново скинь 500 грн на цю картку!', false,
+     'Шахрай. Ознаки: чужий номер, «терміново», гроші на невідому картку. Передзвоніть на звичний номер.'],
+    ['✉', 'SMS', 'Вашу картку заблоковано! Щоб розблокувати, перейдіть за посиланням: bank-unlock24.top', false,
+     'Шахрай. Дивне посилання й страх «заблоковано». Банк так не пише — відкрийте застосунок банку сам(а).'],
+    ['🏦', 'Сповіщення в застосунку банку', 'Оплата 249 грн, кінотеатр. Залишок на картці: 1 751 грн.', true,
+     'Звичайне сповіщення про вашу покупку. Не купували? Подзвоніть у банк самі за номером на картці.'],
+    ['🚲', 'Сайт оголошень', 'Хочу купити ваш велосипед! Щоб отримати гроші, введіть за посиланням номер картки, термін дії і три цифри зі звороту.', false,
+     'Шахрай. Щоб отримати переказ, досить номера картки. Три цифри зі звороту (CVV) — нікому й ніколи.'],
+    ['🎁', 'SMS', 'Вітаємо! Ви виграли смартфон! Оплатіть лише доставку — 99 грн.', false,
+     'Шахрай. Ви не брали участі в конкурсі. «Безкоштовний приз за оплату» — класичний обман.'],
+    ['👩', 'Мама, її звичний номер', 'Купи, будь ласка, хліб дорогою додому. Гроші я перекинула тобі на картку.', true,
+     'Можна довіряти: звичний номер, звичайне прохання, нічого не треба вводити чи повідомляти.']
+  ];
+  var i = 0, score = 0, res = [];
+  var dots = document.getElementById('dots'), av = document.getElementById('av'), from = document.getElementById('from'), msg = document.getElementById('msg');
+  var fb = document.getElementById('fb'), bsafe = document.getElementById('bsafe'), bscam = document.getElementById('bscam'), bnext = document.getElementById('bnext'), gs = document.getElementById('gscore');
+  function load() {
+    var m = MSG[i];
+    av.textContent = m[0]; from.textContent = m[1]; msg.textContent = m[2];
+    fb.className = 'fb'; bsafe.disabled = bscam.disabled = false; bnext.style.display = 'none';
+    dots.innerHTML = MSG.map(function (_, k) { return '<i class="' + (res[k] === undefined ? (k === i ? 'cur' : '') : (res[k] ? 'ok' : 'no')) + '"></i>'; }).join('');
+    gs.textContent = 'Повідомлення ' + (i + 1) + ' з ' + MSG.length;
+  }
+  function answer(safe) {
+    var m = MSG[i], ok = safe === m[3];
+    res[i] = ok; if (ok) score++;
+    fb.className = 'fb on ' + (ok ? 'ok' : 'no');
+    fb.innerHTML = '<b>' + (ok ? 'Правильно! ' : 'Помилка. ') + '</b>' + m[4];
+    bsafe.disabled = bscam.disabled = true;
+    dots.children[i].className = ok ? 'ok' : 'no';
+    if (i < MSG.length - 1) { bnext.style.display = ''; bnext.textContent = 'Наступне повідомлення'; }
+    else { bnext.style.display = ''; bnext.textContent = 'Зіграти ще раз'; gs.textContent = 'Результат: ' + score + ' з ' + MSG.length; }
+  }
+  bsafe.onclick = function () { answer(true); };
+  bscam.onclick = function () { answer(false); };
+  bnext.onclick = function () {
+    if (i < MSG.length - 1) i++; else { i = 0; score = 0; res = []; }
+    load();
+  };
+  load();
+})();
+</script>
+<script src="deck.js"></script>
+</body>
+</html>

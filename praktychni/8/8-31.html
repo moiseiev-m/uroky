@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="uk" data-topic="code">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 31. Практичне завдання — Проєкти із циклом з передумовою</title>
+<link rel="stylesheet" href="../../assets/fonts.css">
+<link rel="stylesheet" href="../../assets/praktychna.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" id="bitSprite"><symbol id="b-sq-base"><rect class="b-foot" x="64" y="260" width="28" height="18"/><rect class="b-foot" x="148" y="260" width="28" height="18"/><rect class="b-body" x="20" y="60" width="200" height="200" rx="32"/></symbol><symbol id="b-sq-hi" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="28"/><circle class="b-eye" cx="155" cy="140" r="28"/><circle class="b-pupil" cx="90" cy="144" r="12"/><circle class="b-pupil" cx="160" cy="144" r="12"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-mouth" d="M96 196Q120 216 144 196" stroke-width="8"/></symbol><symbol id="b-sq-think" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="28"/><circle class="b-eye" cx="155" cy="140" r="28"/><circle class="b-pupil" cx="96" cy="128" r="12"/><circle class="b-pupil" cx="166" cy="128" r="12"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-stroke" d="M100 204L140 198" stroke-width="8"/></symbol><symbol id="b-sq-happy" viewBox="0 0 240 280"><use href="#b-sq-base"/><path class="b-stroke" d="M62 146Q85 116 108 146" stroke-width="9"/><path class="b-stroke" d="M132 146Q155 116 178 146" stroke-width="9"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-mouth" d="M88 188Q120 236 152 188Z" stroke-width="6"/></symbol><symbol id="b-sq-oops" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="30"/><circle class="b-eye" cx="155" cy="140" r="30"/><circle class="b-pupil" cx="85" cy="140" r="8"/><circle class="b-pupil" cx="155" cy="140" r="8"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><circle class="b-stroke" cx="120" cy="204" r="14" stroke-width="8"/></symbol><symbol id="b-sq-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 62V30" stroke-width="8"/><circle class="b-ball" cx="120" cy="22" r="18" stroke-width="4"/></symbol><symbol id="b-sq-g7" viewBox="0 0 240 280"><path class="b-band" d="M18 150V112Q18 26 120 26Q222 26 222 112V150" stroke-width="12"/><rect class="b-pad" x="2" y="118" width="34" height="72" rx="10" stroke-width="4"/><rect class="b-pad" x="204" y="118" width="34" height="72" rx="10" stroke-width="4"/></symbol><symbol id="b-sq-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 62V30" stroke-width="8"/><circle class="b-ball" cx="120" cy="22" r="18" stroke-width="4"/><rect class="b-frame" x="52" y="106" width="68" height="68" rx="10" stroke-width="7"/><rect class="b-frame" x="122" y="106" width="68" height="68" rx="10" stroke-width="7"/></symbol><symbol id="b-sq-g9" viewBox="0 0 240 280"><rect class="b-ant" x="66" y="40" width="108" height="30"/><polygon class="b-ant" points="120,2 236,34 120,66 4,34"/><path class="b-tassel" d="M120 34L214 44L214 92" stroke-width="6"/><circle class="b-ball" cx="214" cy="100" r="11" stroke-width="4"/></symbol><symbol id="b-hd-base"><ellipse class="b-foot" cx="86" cy="266" rx="20" ry="10"/><ellipse class="b-foot" cx="154" cy="266" rx="20" ry="10"/><path class="b-body" stroke-width="6" stroke-linejoin="round" d="M42 66C80 58 160 58 200 64C214 66 220 76 220 92C222 136 222 190 218 232C216 248 206 256 190 257C150 260 92 260 52 257C34 256 24 246 22 230C18 188 18 132 22 92C24 76 30 68 42 66Z"/><path class="b-hatch" stroke-width="3" d="M178 238L202 214M162 248L206 204M150 252L208 194"/></symbol><symbol id="b-hd-hi" viewBox="0 0 240 280"><use href="#b-hd-base"/><ellipse class="b-pupil" cx="88" cy="140" rx="11" ry="14"/><ellipse class="b-pupil" cx="152" cy="140" rx="11" ry="14"/><circle class="b-shine" cx="92" cy="135" r="4"/><circle class="b-shine" cx="156" cy="135" r="4"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-stroke" d="M100 190Q120 208 140 190" stroke-width="7"/></symbol><symbol id="b-hd-think" viewBox="0 0 240 280"><use href="#b-hd-base"/><ellipse class="b-pupil" cx="94" cy="132" rx="11" ry="14"/><ellipse class="b-pupil" cx="158" cy="132" rx="11" ry="14"/><circle class="b-shine" cx="98" cy="127" r="4"/><circle class="b-shine" cx="162" cy="127" r="4"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-stroke" d="M104 198L138 192" stroke-width="7"/></symbol><symbol id="b-hd-happy" viewBox="0 0 240 280"><use href="#b-hd-base"/><path class="b-stroke" d="M74 146Q88 126 102 146" stroke-width="7"/><path class="b-stroke" d="M138 146Q152 126 166 146" stroke-width="7"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-mouth" d="M96 182Q120 222 144 182Z" stroke-width="4"/></symbol><symbol id="b-hd-oops" viewBox="0 0 240 280"><use href="#b-hd-base"/><circle class="b-eye" cx="88" cy="140" r="20" stroke-width="5"/><circle class="b-eye" cx="152" cy="140" r="20" stroke-width="5"/><circle class="b-pupil" cx="88" cy="140" r="7"/><circle class="b-pupil" cx="152" cy="140" r="7"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><circle class="b-stroke" cx="120" cy="200" r="11" stroke-width="6"/></symbol><symbol id="b-hd-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 60C114 48 126 42 120 32" stroke-width="6"/><circle class="b-ball" cx="120" cy="22" r="14" stroke-width="4"/></symbol><symbol id="b-hd-g7" viewBox="0 0 240 280"><path class="b-band" d="M20 150V114Q20 28 120 28Q220 28 220 114V150" stroke-width="10"/><rect class="b-pad" x="6" y="112" width="30" height="70" rx="12" stroke-width="4"/><rect class="b-pad" x="204" y="112" width="30" height="70" rx="12" stroke-width="4"/></symbol><symbol id="b-hd-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 60C114 48 126 42 120 32" stroke-width="6"/><circle class="b-ball" cx="120" cy="22" r="14" stroke-width="4"/><circle class="b-frame" cx="88" cy="140" r="26" stroke-width="6"/><circle class="b-frame" cx="152" cy="140" r="26" stroke-width="6"/><path class="b-frame" d="M114 136Q120 130 126 136" stroke-width="6"/></symbol><symbol id="b-hd-g9" viewBox="0 0 240 280"><rect class="b-ant" x="70" y="44" width="100" height="26" rx="6"/><polygon class="b-ant" points="120,6 232,38 120,70 8,38"/><path class="b-tassel" d="M120 38L210 50L210 94" stroke-width="6"/><circle class="b-ball" cx="210" cy="102" r="11" stroke-width="4"/></symbol><symbol id="b-ab-base"><ellipse class="b-foot" cx="88" cy="264" rx="20" ry="11"/><ellipse class="b-foot" cx="152" cy="264" rx="20" ry="11"/><path class="b-body" stroke-width="6" d="M120 60C178 58 220 96 218 158C216 222 178 260 120 258C62 256 22 222 24 160C26 98 62 62 120 60Z"/></symbol><symbol id="b-ab-hi" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="24" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="24" stroke-width="5"/><circle class="b-pupil" cx="96" cy="150" r="10"/><circle class="b-pupil" cx="152" cy="150" r="10"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-stroke" d="M100 198Q120 216 140 198" stroke-width="7"/></symbol><symbol id="b-ab-think" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="24" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="24" stroke-width="5"/><circle class="b-pupil" cx="102" cy="138" r="10"/><circle class="b-pupil" cx="158" cy="138" r="10"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-stroke" d="M104 206L138 199" stroke-width="7"/></symbol><symbol id="b-ab-happy" viewBox="0 0 240 280"><use href="#b-ab-base"/><path class="b-stroke" d="M70 152Q92 124 114 152" stroke-width="8"/><path class="b-stroke" d="M126 152Q148 124 170 152" stroke-width="8"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-mouth" d="M94 190Q120 234 146 190Z" stroke-width="5"/></symbol><symbol id="b-ab-oops" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="26" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="26" stroke-width="5"/><circle class="b-pupil" cx="92" cy="146" r="7"/><circle class="b-pupil" cx="148" cy="146" r="7"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><circle class="b-stroke" cx="120" cy="208" r="13" stroke-width="7"/></symbol><symbol id="b-ab-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 62C106 50 134 42 122 32" stroke-width="6"/><circle class="b-ball" cx="122" cy="22" r="14" stroke-width="4"/></symbol><symbol id="b-ab-g7" viewBox="0 0 240 280"><path class="b-band" d="M26 156V120Q26 30 120 30Q214 30 214 120V156" stroke-width="12"/><rect class="b-pad" x="8" y="118" width="34" height="74" rx="16" stroke-width="5"/><rect class="b-pad" x="198" y="118" width="34" height="74" rx="16" stroke-width="5"/></symbol><symbol id="b-ab-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 62C106 50 134 42 122 32" stroke-width="6"/><circle class="b-ball" cx="122" cy="22" r="14" stroke-width="4"/><circle class="b-frame" cx="92" cy="146" r="31" stroke-width="7"/><circle class="b-frame" cx="148" cy="146" r="31" stroke-width="7"/></symbol><symbol id="b-ab-g9" viewBox="0 0 240 280"><rect class="b-ant" x="70" y="44" width="100" height="30" rx="8"/><polygon class="b-ant" points="120,8 232,38 120,68 8,38"/><path class="b-tassel" d="M120 38L210 48L210 94" stroke-width="6"/><circle class="b-ball" cx="210" cy="102" r="11" stroke-width="4"/></symbol><symbol id="b-pose-wave-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 176Q2 196 4 232"/><path class="b-arm-in" d="M30 176Q2 196 4 232"/><circle class="b-hand" cx="4" cy="236" r="11"/><path class="b-arm" d="M206 170Q252 150 246 100"/><path class="b-arm-in" d="M206 170Q252 150 246 100"/><circle class="b-hand" cx="246" cy="94" r="11"/></symbol><symbol id="b-pose-wave-front" viewBox="0 0 240 280" overflow="visible"><path class="b-motion" d="M262 74q8 10 2 22"/><path class="b-motion" d="M230 62q-6-10 2-20"/></symbol><symbol id="b-pose-point-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M34 170Q-2 162 -6 132"/><path class="b-arm-in" d="M34 170Q-2 162 -6 132"/><circle class="b-hand" cx="-6" cy="126" r="11"/><path class="b-finger" d="M-7 117L-11 101"/><path class="b-arm" d="M210 176Q238 196 236 232"/><path class="b-arm-in" d="M210 176Q238 196 236 232"/><circle class="b-hand" cx="236" cy="236" r="11"/></symbol><symbol id="b-pose-point-front" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-think-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M210 176Q238 196 236 232"/><path class="b-arm-in" d="M210 176Q238 196 236 232"/><circle class="b-hand" cx="236" cy="236" r="11"/></symbol><symbol id="b-pose-think-front" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 188Q40 236 92 214"/><path class="b-arm-in" d="M30 188Q40 236 92 214"/><circle class="b-hand" cx="96" cy="212" r="11"/></symbol><symbol id="b-pose-cheer-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M34 168Q-8 136 2 92"/><path class="b-arm-in" d="M34 168Q-8 136 2 92"/><circle class="b-hand" cx="2" cy="86" r="11"/><path class="b-arm" d="M206 168Q248 136 238 92"/><path class="b-arm-in" d="M206 168Q248 136 238 92"/><circle class="b-hand" cx="238" cy="86" r="11"/></symbol><symbol id="b-pose-cheer-front" viewBox="0 0 240 280" overflow="visible"><path class="b-motion" d="M40 44l-12-12M200 44l12-12"/></symbol><symbol id="b-pose-pencil-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 176Q2 196 4 232"/><path class="b-arm-in" d="M30 176Q2 196 4 232"/><circle class="b-hand" cx="4" cy="236" r="11"/></symbol><symbol id="b-pose-pencil-front" viewBox="0 0 240 280" overflow="visible"><path class="b-prop" d="M162 248L218 186L230 198L174 260Z"/><path class="b-ant" d="M162 248L156 268L174 260Z"/><path class="b-prop2" d="M218 186L226 178L238 190L230 198Z"/><path class="b-arm" d="M206 178Q244 204 206 224"/><path class="b-arm-in" d="M206 178Q244 204 206 224"/><circle class="b-hand" cx="202" cy="224" r="11"/></symbol><symbol id="b-pose-laptop-back" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-laptop-front" viewBox="0 0 240 280" overflow="visible"><path class="b-prop2" d="M66 204H174V240H66Z"/><circle class="b-prop" cx="120" cy="222" r="7"/><path class="b-prop2" d="M52 240H188L200 256H40Z"/><path class="b-arm" d="M28 180Q18 216 60 226"/><path class="b-arm-in" d="M28 180Q18 216 60 226"/><circle class="b-hand" cx="62" cy="226" r="11"/><path class="b-arm" d="M212 180Q222 216 180 226"/><path class="b-arm-in" d="M212 180Q222 216 180 226"/><circle class="b-hand" cx="178" cy="226" r="11"/></symbol><symbol id="b-pose-peek-back" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-peek-front" viewBox="0 0 240 280" overflow="visible"><circle class="b-hand" cx="64" cy="196" r="13"/><circle class="b-hand" cx="176" cy="196" r="13"/></symbol></svg>
+<div class="sheet">
+<header class="hdr"><span class="hdr-l">Урок №31 · Практичне завдання</span><span class="logo">Інформатика · 8 клас</span></header>
+<div class="ttl"><div class="num"><b>31</b><i>урок</i></div><div class="plate"><p class="kick">Практичне завдання</p><h1>Проєкти із циклом з передумовою</h1><p class="tp">Тема: Алгоритми та програми</p></div></div>
+<nav class="var-sw" aria-label="Як виконувати"><button type="button" data-var="pc" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span>За комп’ютером</span></button><button type="button" data-var="tel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></svg><span>З телефона</span></button></nav><p class="var-hint">Немає комп’ютера — виберіть «З телефона»: завдання на ту саму тему, їх можна виконати на телефоні.</p>
+<div class="var" data-var="pc">
+<div class="uvaga"><b aria-hidden="true">!</b><p><strong>Увага!</strong> Під час роботи з комп’ютером дотримуйтеся вимог безпеки життєдіяльності та санітарно-гігієнічних норм.</p></div>
+<main>
+<p>Працюємо в <b>ЄPython</b>. У кожному завданні є кнопка <b>▶ Відкрити заготовку в ЄPython</b> — код одразу з’явиться в редакторі.</p>
+<p>Обов’язкове — завдання <b>⭐</b>. Зробили й перевірили себе — переходьте до <b>⭐⭐</b>, далі <b>⭐⭐⭐</b>.</p>
+<div class="tip"><span class="av" aria-hidden="true"><svg viewBox="14 8 212 212"><use href="#b-hd-hi" width="240" height="280"/><use href="#b-hd-g8" width="240" height="280"/></svg></span><p>У кожному проєкті шукаємо три речі: що <b>до циклу</b>, яка <b>умова</b>, що в <b>тілі</b>. Перш ніж клацнути <b>Обчислити</b>, порахуйте відповідь самі. Якщо програма «зависла» й нічого не показує — клацніть червоний квадрат <b>■</b> (<b>Припинити</b>) праворуч унизу.</p></div>
+<section class="zav">
+<h2><mark>Завдання 1 · рівень 1 ⭐ «Робітник» (обов’язкове)</mark></h2>
+<p class="zt">Вправа 6 до § 4.9: робітник має виготовити <b>x</b> деталей. За першу годину він виготовив <b>y</b> деталей, а кожну наступну — на <b>1</b> більше. Проєкт має визначити, за скільки годин він виконає план. Вікно й рядки до циклу вже є — циклу ще немає.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAgOC0zMS4g0JfQsNCy0LTQsNC90L3RjyAxOiDRgNC%2B0LHRltGC0L3QuNC6ICjQstC%2F0YDQsNCy0LAgNiDQtNC%2BIMKnIDQuOSkKZnJvbSB0a2ludGVyIGltcG9ydCAqCgpkZWYgY2xpY2soKToKICAgIHggPSBpbnQoZW50MS5nZXQoKSkKICAgIHkgPSBpbnQoZW50Mi5nZXQoKSkKICAgIHMgPSB5CiAgICBrID0gMQogICAgIyDQtNC%2B0L%2FQuNGI0ZbRgtGMINGG0LjQutC7OiDQv9C%2B0LrQuCBzIDwgeCDigJQgeSArPSAxLCBzID0gcyArIHksIGsgKz0gMQogICAgZW50My5kZWxldGUoMCwgRU5EKQogICAgZW50My5pbnNlcnQoMCwgc3RyKGspKQoKcm9vdCA9IFRrKCkKcm9vdC5nZW9tZXRyeSgnMzAweDIzMCcpCmxiMSA9IExhYmVsKHRleHQgPSAn0J%2FQu9Cw0L0sINC00LXRgtCw0LvQtdC5JykKbGIxLnBhY2soKQplbnQxID0gRW50cnkoKQplbnQxLnBhY2soKQpsYjIgPSBMYWJlbCh0ZXh0ID0gJ9CX0LAg0L%2FQtdGA0YjRgyDQs9C%2B0LTQuNC90YMsINC00LXRgtCw0LvQtdC5JykKbGIyLnBhY2soKQplbnQyID0gRW50cnkoKQplbnQyLnBhY2soKQpidCA9IEJ1dHRvbih0ZXh0ID0gJ9Ce0LHRh9C40YHQu9C40YLQuCcsIGNvbW1hbmQgPSBjbGljaykKYnQucGFjayhwYWR5ID0gMTApCmxiMyA9IExhYmVsKHRleHQgPSAn0JrRltC70YzQutGW0YHRgtGMINCz0L7QtNC40L0nKQpsYjMucGFjaygpCmVudDMgPSBFbnRyeSgpCmVudDMucGFjaygpCnJvb3QubWFpbmxvb3AoKQo%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична 8-31. Завдання 1: робітник (вправа 6 до § 4.9)
+from tkinter import *
+
+def click():
+    x = int(ent1.get())
+    y = int(ent2.get())
+    s = y
+    k = 1
+    # допишіть цикл: поки s &lt; x — y += 1, s = s + y, k += 1
+    ent3.delete(0, END)
+    ent3.insert(0, str(k))
+
+root = Tk()
+root.geometry('300x230')
+lb1 = Label(text = 'План, деталей')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'За першу годину, деталей')
+lb2.pack()
+ent2 = Entry()
+ent2.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb3 = Label(text = 'Кількість годин')
+lb3.pack()
+ent3 = Entry()
+ent3.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть (<b>F5</b>), уведіть <b>20</b> і <b>3</b>, клацніть <b>Обчислити</b>. Проєкт показав <b>1</b> — циклу ще немає, тож рахується лише перша година.</li><li>Закрийте вікно програми. Замість рядка <b># допишіть цикл…</b> напишіть заголовок <b>while s &lt; x:</b> і з відступом три рядки: <b>y += 1</b>, <b>s = s + y</b>, <b>k += 1</b>.</li><li>Перевірте для першої години <b>3</b>: план <b>3</b> (тіло жодного разу), <b>7</b> (1 раз), <b>12</b> (2 рази), <b>20</b> (4 рази). Спершу порахуйте самі.</li><li>Ще тест: план <b>100</b>, за першу годину <b>10</b>. Збережіть: <b>⋮</b> → <b>Файли</b> → <b>Зберегти</b>, ім’я <b>практична31_1</b>.</li></ol>
+<figure class="vid"><figcaption>Як запустити проєкт «Робітник» і перевірити результат</figcaption><video src="img/8-31-worker.mp4#t=0.1" controls muted loop playsinline preload="metadata"></video></figure>
+<p>Встигли? Приберіть відступ перед рядком <b>k += 1</b>, щоб він став після циклу. Що тепер покаже проєкт для 20 і 3? Чому помилки немає, а відповідь неправильна? Поверніть відступ.</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-31-1.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Заготовка для 20 і 3 показує <b>1</b>. Після змін: план 3 — <b>1</b> година, 7 — <b>2</b> (3 + 4), 12 — <b>3</b> (3 + 4 + 5), 20 — <b>5</b> (3 + 4 + 5 + 6 + 7 = 25); план 100 при 10 за першу годину — <b>8</b> годин. «Встигли?»: з <b>k += 1</b> після циклу для 20 і 3 — <b>2</b>: k збільшується лише один раз, після всіх повторень.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 2 · рівень 2 ⭐⭐ «Туристка»</mark></h2>
+<p class="zt">Вправа 7 до § 4.9: туристка за першу годину пройшла <b>6</b> км, а кожну наступну проходить на <b>1</b> км менше. За скільки годин вона подолає <b>x</b> км? Проєкт уже рахує, але для великих відстаней «зависає».</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAgOC0zMS4g0JfQsNCy0LTQsNC90L3RjyAyOiDRgtGD0YDQuNGB0YLQutCwICjQstC%2F0YDQsNCy0LAgNyDQtNC%2BIMKnIDQuOSkKZnJvbSB0a2ludGVyIGltcG9ydCAqCgpkZWYgY2xpY2soKToKICAgIHggPSBpbnQoZW50MS5nZXQoKSkKICAgIHkgPSA2CiAgICBzID0geQogICAgayA9IDEKICAgIHdoaWxlIHMgPCB4OgogICAgICAgIHkgLT0gMQogICAgICAgIHMgPSBzICsgeQogICAgICAgIGsgKz0gMQogICAgZW50Mi5kZWxldGUoMCwgRU5EKQogICAgZW50Mi5pbnNlcnQoMCwgc3RyKGspKQoKcm9vdCA9IFRrKCkKcm9vdC5nZW9tZXRyeSgnMzAweDE4MCcpCmxiMSA9IExhYmVsKHRleHQgPSAn0JLRltC00YHRgtCw0L3RjCwg0LrQvCcpCmxiMS5wYWNrKCkKZW50MSA9IEVudHJ5KCkKZW50MS5wYWNrKCkKYnQgPSBCdXR0b24odGV4dCA9ICfQntCx0YfQuNGB0LvQuNGC0LgnLCBjb21tYW5kID0gY2xpY2spCmJ0LnBhY2socGFkeSA9IDEwKQpsYjIgPSBMYWJlbCh0ZXh0ID0gJ9Ca0ZbQu9GM0LrRltGB0YLRjCDQs9C%2B0LTQuNC9JykKbGIyLnBhY2soKQplbnQyID0gRW50cnkod2lkdGggPSAyNSkKZW50Mi5wYWNrKCkKcm9vdC5tYWlubG9vcCgpCg%3D%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична 8-31. Завдання 2: туристка (вправа 7 до § 4.9)
+from tkinter import *
+
+def click():
+    x = int(ent1.get())
+    y = 6
+    s = y
+    k = 1
+    while s &lt; x:
+        y -= 1
+        s = s + y
+        k += 1
+    ent2.delete(0, END)
+    ent2.insert(0, str(k))
+
+root = Tk()
+root.geometry('300x180')
+lb1 = Label(text = 'Відстань, км')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb2 = Label(text = 'Кількість годин')
+lb2.pack()
+ent2 = Entry(width = 25)
+ent2.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, перевірте відстані <b>10</b> і <b>20</b> км. Спершу порахуйте самі: 6 + 5 = 11, 6 + 5 + 4 + 3 + 2 = 20.</li><li>Уведіть <b>22</b> і клацніть <b>Обчислити</b>. Програма «мовчить»: більше за 6 + 5 + 4 + 3 + 2 + 1 = 21 км туристка не пройде, а цикл триває. Зупиніть програму червоним квадратом <b>■</b>.</li><li>На початку тіла циклу (перед <b>y -= 1</b>, з тим самим відступом) допишіть три рядки: <b>if y &lt;= 0:</b>, далі з ще одним відступом <b>k = 'Обчислення неможливе'</b> і <b>break</b>.</li><li>Перевірте: <b>21</b> км, <b>22</b> км і <b>30</b> км. Збережіть з іменем <b>практична31_2</b>.</li></ol>
+<figure class="vid"><figcaption>Як працює готовий проєкт «Туристка»</figcaption><video src="img/8-31-tourist.mp4#t=0.1" controls muted loop playsinline preload="metadata"></video></figure>
+<p>Встигли? Повна форма циклу: після тіла (на рівні слова <b>while</b>) допишіть <b>else:</b> і з відступом рядок <b>k = str(k) + ' год.'</b>. Перевірте 20 і 22 км. Чому для 22 км « год.» не дописалось?</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-31-2.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">До змін: 10 км — <b>2</b> години, 20 км — <b>5</b>, 22 км — програма «мовчить», поле лишається з попередньою відповіддю, допомагає лише <b>■</b>. Після змін: 21 км — <b>6</b>, 22 і 30 км — <b>Обчислення неможливе</b>. «Встигли?»: 20 км — <b>5 год.</b>, 22 км — <b>Обчислення неможливе</b>: після <b>break</b> команди з <b>else</b> не виконуються.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 3 · рівень 3 ⭐⭐⭐ «Найбільший спільний дільник»</mark></h2>
+<p class="zt">Вправа 10 до § 4.9: знайдіть НСД двох натуральних чисел за алгоритмом Евкліда: <b>поки</b> числа різні, більше з них замінюємо різницею більшого й меншого; коли числа стануть рівними — це і є НСД. Вікно вже готове — напишіть цикл самі.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAgOC0zMS4g0JfQsNCy0LTQsNC90L3RjyAzOiDQndCh0JQg0LfQsCDQsNC70LPQvtGA0LjRgtC80L7QvCDQldCy0LrQu9GW0LTQsCAo0LLQv9GA0LDQstCwIDEwINC00L4gwqcgNC45KQojINCc0L7QtNC10LvRjDog0LLRhdGW0LTQvdGWINC00LDQvdGWIOKAlCBhLCBiICjQvdCw0YLRg9GA0LDQu9GM0L3Rlik7INGA0LXQt9GD0LvRjNGC0LDRgiDigJQgYSwg0LrQvtC70LggYSDRliBiINGB0YLQsNC90YPRgtGMINGA0ZbQstC90LjQvNC4CmZyb20gdGtpbnRlciBpbXBvcnQgKgoKZGVmIGNsaWNrKCk6CiAgICBhID0gaW50KGVudDEuZ2V0KCkpCiAgICBiID0gaW50KGVudDIuZ2V0KCkpCiAgICAjINC00L7Qv9C40YjRltGC0Ywg0YbQuNC60Ls6INC%2F0L7QutC4IGEgIT0gYiDigJQg0LLRltC0INCx0ZbQu9GM0YjQvtCz0L4g0YfQuNGB0LvQsCDQstGW0LTQvdGP0YLQuCDQvNC10L3RiNC1CiAgICBlbnQzLmRlbGV0ZSgwLCBFTkQpCiAgICBlbnQzLmluc2VydCgwLCBzdHIoYSkpCgpyb290ID0gVGsoKQpyb290LnRpdGxlKCfQndCh0JQnKQpyb290Lmdlb21ldHJ5KCczMDB4MjMwJykKbGIxID0gTGFiZWwodGV4dCA9ICfQn9C10YDRiNC1INGH0LjRgdC70L4nKQpsYjEucGFjaygpCmVudDEgPSBFbnRyeSgpCmVudDEucGFjaygpCmxiMiA9IExhYmVsKHRleHQgPSAn0JTRgNGD0LPQtSDRh9C40YHQu9C%2BJykKbGIyLnBhY2soKQplbnQyID0gRW50cnkoKQplbnQyLnBhY2soKQpidCA9IEJ1dHRvbih0ZXh0ID0gJ9Ce0LHRh9C40YHQu9C40YLQuCcsIGNvbW1hbmQgPSBjbGljaykKYnQucGFjayhwYWR5ID0gMTApCmxiMyA9IExhYmVsKHRleHQgPSAn0J3QodCUJykKbGIzLnBhY2soKQplbnQzID0gRW50cnkoKQplbnQzLnBhY2soKQpyb290Lm1haW5sb29wKCkK" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична 8-31. Завдання 3: НСД за алгоритмом Евкліда (вправа 10 до § 4.9)
+# Модель: вхідні дані — a, b (натуральні); результат — a, коли a і b стануть рівними
+from tkinter import *
+
+def click():
+    a = int(ent1.get())
+    b = int(ent2.get())
+    # допишіть цикл: поки a != b — від більшого числа відняти менше
+    ent3.delete(0, END)
+    ent3.insert(0, str(a))
+
+root = Tk()
+root.title('НСД')
+root.geometry('300x230')
+lb1 = Label(text = 'Перше число')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Друге число')
+lb2.pack()
+ent2 = Entry()
+ent2.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb3 = Label(text = 'НСД')
+lb3.pack()
+ent3 = Entry()
+ent3.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>7</b> і <b>7</b>, клацніть <b>Обчислити</b>. Відповідь уже правильна: <b>7</b> — числа рівні, цикл не потрібен.</li><li>Замість рядка <b># допишіть цикл…</b> напишіть <b>while a != b:</b>, у тілі — розгалуження: <b>if a &gt; b:</b> → <b>a = a - b</b>, інакше (<b>else:</b>) → <b>b = b - a</b>. Стежте за відступами.</li><li>Перевірте: <b>24</b> і <b>18</b>, <b>13</b> і <b>5</b>, <b>100</b> і <b>75</b>. Спершу порахуйте самі.</li><li>Збережіть з іменем <b>практична31_3</b>.</li></ol>
+<figure class="vid"><figcaption>Як має працювати готовий проєкт «НСД»</figcaption><video src="img/8-31-gcd.mp4#t=0.1" controls muted loop playsinline preload="metadata"></video></figure>
+<p>Встигли? Уведіть <b>0</b> і <b>5</b>. Що сталося і чому? Зупиніть програму червоним квадратом <b>■</b>.</p>
+<p>Ще одне: уведіть <b>1000</b> і <b>1</b>. Скільки разів виконається тіло циклу?</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-31-3.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">7 і 7 — <b>7</b> (тіло жодного разу); 24 і 18 — <b>6</b> (24, 18 → 6, 18 → 6, 12 → 6, 6); 13 і 5 — <b>1</b>; 100 і 75 — <b>25</b>. «Встигли?»: для 0 і 5 від 5 щоразу віднімається 0 — числа ніколи не стануть рівними, цикл нескінченний; алгоритм — лише для натуральних чисел. Для 1000 і 1 — НСД <b>1</b>, тіло виконується <b>999</b> разів.</p></div>
+</section>
+<p class="end">Перевірте, що в папці <b>Завантаження</b> є <b>практична31_1.py</b> (і <b>практична31_2.py</b>, <b>практична31_3.py</b>, якщо робили). Закрийте вкладку браузера й повідомте вчителя про завершення роботи.</p>
+</main>
+</div>
+<div class="var" data-var="tel" hidden>
+<div class="uvaga"><b aria-hidden="true">!</b><p><strong>Увага!</strong> Працюйте з телефоном сидячи, тримайте екран на відстані 30–40 см від очей і кожні 15–20 хвилин робіть перерву: подивіться вдалину.</p></div>
+<main>
+<p>Працюємо в <b>ЄPython</b> у браузері телефона (Chrome або Safari) — нічого встановлювати не треба. Кнопка <b>▶ Відкрити заготовку в ЄPython</b> відкриває код завдання.</p>
+<p>Запуск — зелена кнопка <b>▶</b> унизу праворуч. Вікно програми відкривається <b>на весь екран</b>: щоб увести число, торкніться поля — з’явиться клавіатура. Чорний хрестик <b>×</b> угорі закриває вікно програми, червоний <b>×</b> — повертає до коду.</p>
+<p>Обов’язкове — завдання <b>⭐</b>. Зробили й перевірили себе — переходьте до <b>⭐⭐</b>, далі <b>⭐⭐⭐</b>.</p>
+<div class="tip"><span class="av" aria-hidden="true"><svg viewBox="14 8 212 212"><use href="#b-hd-hi" width="240" height="280"/><use href="#b-hd-g8" width="240" height="280"/></svg></span><p>Код пишеться англійськими літерами. Знаки <b>+</b>, <b>=</b>, <b>!</b>, <b>#</b> шукайте на клавіатурі символів (кнопка <b>?123</b> або <b>123</b>). Прибираючи <b>#</b>, не стирайте пробіли перед ним — відступ має лишитися. Програма «зависла» — червоний квадрат <b>■</b> праворуч унизу.</p></div>
+<section class="zav">
+<h2><mark>Завдання 1 · рівень 1 ⭐ «Робітник» (обов’язкове)</mark></h2>
+<p class="zt">Робітник має виготовити <b>x</b> деталей. За першу годину — <b>y</b> деталей, кожну наступну — на <b>1</b> більше. Проєкт рахує години, але в тілі циклу пропущено рядок, який збільшує кількість деталей за годину.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQoNC%2B0LHRltGC0L3QuNC6CmZyb20gdGtpbnRlciBpbXBvcnQgKgoKZGVmIGNsaWNrKCk6CiAgICB4ID0gaW50KGVudDEuZ2V0KCkpCiAgICB5ID0gaW50KGVudDIuZ2V0KCkpCiAgICBzID0geQogICAgayA9IDEKICAgIHdoaWxlIHMgPCB4OgogICAgICAgIHMgPSBzICsgeQogICAgICAgIGsgKz0gMQogICAgZW50My5kZWxldGUoMCwgRU5EKQogICAgZW50My5pbnNlcnQoMCwgc3RyKGspKQoKcm9vdCA9IFRrKCkKbGIxID0gTGFiZWwodGV4dCA9ICfQn9C70LDQvSwg0LTQtdGC0LDQu9C10LknKQpsYjEucGFjaygpCmVudDEgPSBFbnRyeSgpCmVudDEucGFjaygpCmxiMiA9IExhYmVsKHRleHQgPSAn0JfQsCDQv9C10YDRiNGDINCz0L7QtNC40L3Rgywg0LTQtdGC0LDQu9C10LknKQpsYjIucGFjaygpCmVudDIgPSBFbnRyeSgpCmVudDIucGFjaygpCmJ0ID0gQnV0dG9uKHRleHQgPSAn0J7QsdGH0LjRgdC70LjRgtC4JywgY29tbWFuZCA9IGNsaWNrKQpidC5wYWNrKHBhZHkgPSAxMCkKbGIzID0gTGFiZWwodGV4dCA9ICfQmtGW0LvRjNC60ZbRgdGC0Ywg0LPQvtC00LjQvScpCmxiMy5wYWNrKCkKZW50MyA9IEVudHJ5KCkKZW50My5wYWNrKCkKcm9vdC5tYWlubG9vcCgpCg%3D%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Робітник
+from tkinter import *
+
+def click():
+    x = int(ent1.get())
+    y = int(ent2.get())
+    s = y
+    k = 1
+    while s &lt; x:
+        s = s + y
+        k += 1
+    ent3.delete(0, END)
+    ent3.insert(0, str(k))
+
+root = Tk()
+lb1 = Label(text = 'План, деталей')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'За першу годину, деталей')
+lb2.pack()
+ent2 = Entry()
+ent2.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb3 = Label(text = 'Кількість годин')
+lb3.pack()
+ent3 = Entry()
+ent3.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Відкрийте заготовку й запустіть <b>▶</b>. Уведіть <b>20</b> і <b>3</b>, торкніться <b>Обчислити</b>. 3 + 4 + 5 + 6 + 7 = 25: має бути 5 годин. Що показав проєкт?</li><li>Червоний <b>×</b> — назад до коду. Поставте курсор у кінець рядка <b>while s &lt; x:</b>, натисніть Enter і допишіть <b>y += 1</b> (відступ з’явиться сам).</li><li>Запустіть ще раз і перевірте для першої години <b>3</b>: план <b>20</b>, <b>3</b> і <b>7</b>. Спершу порахуйте самі.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-31-t1.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Без рядка <b>y += 1</b> для 20 і 3 проєкт показує <b>7</b> — щогодини 3 деталі. Після змін: план 20 — <b>5</b> годин, план 3 — <b>1</b> (тіло жодного разу), план 7 — <b>2</b>.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 2 · рівень 2 ⭐⭐ «Туристка»</mark></h2>
+<p class="zt">Туристка за першу годину пройшла <b>6</b> км, кожну наступну — на <b>1</b> км менше. Більше за 21 км вона не пройде. Рядки, які мають це помітити й перервати цикл командою <b>break</b>, вимкнено знаком <b>#</b>.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQotGD0YDQuNGB0YLQutCwCmZyb20gdGtpbnRlciBpbXBvcnQgKgoKZGVmIGNsaWNrKCk6CiAgICB4ID0gaW50KGVudDEuZ2V0KCkpCiAgICB5ID0gNgogICAgcyA9IHkKICAgIGsgPSAxCiAgICB3aGlsZSBzIDwgeDoKICAgICAgICAjaWYgeSA8PSAwOgogICAgICAgICMgICAgayA9ICfQntCx0YfQuNGB0LvQtdC90L3RjyDQvdC10LzQvtC20LvQuNCy0LUnCiAgICAgICAgIyAgICBicmVhawogICAgICAgIHkgLT0gMQogICAgICAgIHMgPSBzICsgeQogICAgICAgIGsgKz0gMQogICAgZW50Mi5kZWxldGUoMCwgRU5EKQogICAgZW50Mi5pbnNlcnQoMCwgc3RyKGspKQoKcm9vdCA9IFRrKCkKbGIxID0gTGFiZWwodGV4dCA9ICfQktGW0LTRgdGC0LDQvdGMLCDQutC8JykKbGIxLnBhY2soKQplbnQxID0gRW50cnkoKQplbnQxLnBhY2soKQpidCA9IEJ1dHRvbih0ZXh0ID0gJ9Ce0LHRh9C40YHQu9C40YLQuCcsIGNvbW1hbmQgPSBjbGljaykKYnQucGFjayhwYWR5ID0gMTApCmxiMiA9IExhYmVsKHRleHQgPSAn0JrRltC70YzQutGW0YHRgtGMINCz0L7QtNC40L0nKQpsYjIucGFjaygpCmVudDIgPSBFbnRyeSh3aWR0aCA9IDI1KQplbnQyLnBhY2soKQpyb290Lm1haW5sb29wKCkK" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Туристка
+from tkinter import *
+
+def click():
+    x = int(ent1.get())
+    y = 6
+    s = y
+    k = 1
+    while s &lt; x:
+        #if y &lt;= 0:
+        #    k = 'Обчислення неможливе'
+        #    break
+        y -= 1
+        s = s + y
+        k += 1
+    ent2.delete(0, END)
+    ent2.insert(0, str(k))
+
+root = Tk()
+lb1 = Label(text = 'Відстань, км')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb2 = Label(text = 'Кількість годин')
+lb2.pack()
+ent2 = Entry(width = 25)
+ent2.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>20</b> і торкніться <b>Обчислити</b> (6 + 5 + 4 + 3 + 2 = 20). Потім уведіть <b>22</b>. Програма «мовчить» — зупиніть її червоним квадратом <b>■</b>.</li><li>Поверніться до коду. Приберіть <b>#</b> на початку трьох рядків під <b>while</b> (пробіли перед <b>#</b> і після нього лишіть).</li><li>Запустіть ще раз і перевірте: <b>20</b>, <b>21</b> і <b>22</b> км.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-31-t2.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Поки стоять <b>#</b>, для 22 км програма «мовчить». Після змін: 20 км — <b>5</b> годин, 21 км — <b>6</b>, 22 км — <b>Обчислення неможливе</b>: спрацював <b>break</b>.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 3 · рівень 3 ⭐⭐⭐ «Найбільший спільний дільник»</mark></h2>
+<p class="zt">Алгоритм Евкліда: <b>поки</b> числа різні, більше замінюємо різницею більшого й меншого; рівні числа — це НСД. У програмі помилка в умові циклу — через неї тіло не виконується жодного разу.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQndCh0JQg0LfQsCDQsNC70LPQvtGA0LjRgtC80L7QvCDQldCy0LrQu9GW0LTQsApmcm9tIHRraW50ZXIgaW1wb3J0ICoKCmRlZiBjbGljaygpOgogICAgYSA9IGludChlbnQxLmdldCgpKQogICAgYiA9IGludChlbnQyLmdldCgpKQogICAgd2hpbGUgYSA9PSBiOgogICAgICAgIGlmIGEgPiBiOgogICAgICAgICAgICBhID0gYSAtIGIKICAgICAgICBlbHNlOgogICAgICAgICAgICBiID0gYiAtIGEKICAgIGVudDMuZGVsZXRlKDAsIEVORCkKICAgIGVudDMuaW5zZXJ0KDAsIHN0cihhKSkKCnJvb3QgPSBUaygpCmxiMSA9IExhYmVsKHRleHQgPSAn0J%2FQtdGA0YjQtSDRh9C40YHQu9C%2BJykKbGIxLnBhY2soKQplbnQxID0gRW50cnkoKQplbnQxLnBhY2soKQpsYjIgPSBMYWJlbCh0ZXh0ID0gJ9CU0YDRg9Cz0LUg0YfQuNGB0LvQvicpCmxiMi5wYWNrKCkKZW50MiA9IEVudHJ5KCkKZW50Mi5wYWNrKCkKYnQgPSBCdXR0b24odGV4dCA9ICfQntCx0YfQuNGB0LvQuNGC0LgnLCBjb21tYW5kID0gY2xpY2spCmJ0LnBhY2socGFkeSA9IDEwKQpsYjMgPSBMYWJlbCh0ZXh0ID0gJ9Cd0KHQlCcpCmxiMy5wYWNrKCkKZW50MyA9IEVudHJ5KCkKZW50My5wYWNrKCkKcm9vdC5tYWlubG9vcCgpCg%3D%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># НСД за алгоритмом Евкліда
+from tkinter import *
+
+def click():
+    a = int(ent1.get())
+    b = int(ent2.get())
+    while a == b:
+        if a &gt; b:
+            a = a - b
+        else:
+            b = b - a
+    ent3.delete(0, END)
+    ent3.insert(0, str(a))
+
+root = Tk()
+lb1 = Label(text = 'Перше число')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Друге число')
+lb2.pack()
+ent2 = Entry()
+ent2.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb3 = Label(text = 'НСД')
+lb3.pack()
+ent3 = Entry()
+ent3.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>24</b> і <b>18</b>, торкніться <b>Обчислити</b>. НСД має бути 6. Що показав проєкт?</li><li>Поверніться до коду. Умова <b>a == b</b> («рівні») для 24 і 18 одразу False. Цикл має тривати, поки числа <b>різні</b>: замініть <b>==</b> на <b>!=</b>.</li><li>Перевірте: <b>24</b> і <b>18</b>, <b>7</b> і <b>7</b>, <b>100</b> і <b>75</b>. Спершу порахуйте самі.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-31-t3.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Заготовка для 24 і 18 показує <b>24</b> — тіло не виконалося жодного разу. Після змін: 24 і 18 — <b>6</b>, 7 і 7 — <b>7</b>, 100 і 75 — <b>25</b>.</p></div>
+</section>
+<p class="end">Для кожного зробленого завдання зробіть два знімки екрана — код і результат (на більшості телефонів — одночасно кнопка живлення й гучність униз). У Google Classroom відкрийте це завдання, у блоці <b>Ваша робота</b> натисніть <b>Додати</b> → <b>Файл</b>, виберіть знімки й натисніть <b>Здати</b>.</p>
+</main>
+</div>
+</div>
+<script>document.addEventListener("click",function(e){var f=e.target.closest(".rez.big");if(f){f.classList.remove("big");return;}var b=e.target.closest(".rez-b");if(b){b.parentNode.classList.add("big");}});document.addEventListener("keydown",function(e){if(e.key==="Escape"){document.querySelectorAll(".rez.big").forEach(function(f){f.classList.remove("big");});}});document.addEventListener("contextmenu",function(e){if(e.target.closest(".rez"))e.preventDefault();});</script>
+<script>(function(){var bs=document.querySelectorAll(".var-sw button"),vs=document.querySelectorAll(".var");function show(k,save){var i;for(i=0;i<vs.length;i++)vs[i].hidden=vs[i].getAttribute("data-var")!==k;for(i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",bs[i].getAttribute("data-var")===k?"true":"false");if(save){try{localStorage.setItem("praktychna-var",k);}catch(e){}try{history.replaceState(null,"",k==="tel"?"#telefon":"#komp");}catch(e){}}}function fromHash(){return location.hash==="#telefon"?"tel":location.hash==="#komp"?"pc":null;}var k=fromHash();if(!k){try{k=localStorage.getItem("praktychna-var");}catch(e){}}show(k==="tel"?"tel":"pc",false);for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){show(this.getAttribute("data-var"),true);});window.addEventListener("hashchange",function(){var h=fromHash();if(h)show(h,false);});})();</script>
+</body>
+</html>

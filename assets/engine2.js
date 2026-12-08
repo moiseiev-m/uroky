@@ -135,7 +135,11 @@ function toggle(id,force){const e=$(id);if(!e)return;const on=force!==undefined?
   if(id==='notes'){$('deck').classList.toggle('with-notes',on);try{localStorage.setItem('notes2',on?'1':'0')}catch(e){}}}
 /* нотатка: кожен рядок — абзац; «Спитайте:» на початку — жирним; рядок «Джерело:» — дрібно внизу */
 function noteHtml(t){if(!t)return '<p>—</p>';
-  const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  /* степені й індекси (2¹⁰, CO₂) — звичайні цифри в sup/sub.idx, як на слайді (compile_lesson.indices) */
+  const SU='⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ',SUT='0123456789+−n',SB='₀₁₂₃₄₅₆₇₈₉₊₋',SBT='0123456789+−';
+  const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+   .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]+/g,m=>'<sup class="idx">'+[...m].map(ch=>SUT[SU.indexOf(ch)]).join('')+'</sup>')
+   .replace(/[₀₁₂₃₄₅₆₇₈₉₊₋]+/g,m=>'<sub class="idx">'+[...m].map(ch=>SBT[SB.indexOf(ch)]).join('')+'</sub>');
   return t.split(/\n+/).map(x=>x.trim()).filter(Boolean).map(x=>{
     const m=/^([^:.!?«]{2,40}):\s+(.*)$/.exec(x);
     if(m&&/^джерел/i.test(m[1]))return '<p class="src">'+esc(x)+'</p>';
@@ -541,7 +545,22 @@ const bit=(text,where,pose)=>'<aside class="bit"'+at('data-grade',LESSON.grade)+
 function head(d,force){const t=force!==undefined?force:d.title;if(!t)return '';
   const r=roleOf(d);
   return '<h2'+cls(r?'has-role':'')+'>'+(r?'<span class="role"'+at('data-role',r)+at('title',ROLE_T[r])+' aria-hidden="true"></span>':'')+txt(t)+'</h2>'}
-const intro=d=>d.intro?'<p class="intro">'+txt(d.intro)+'</p>':'';
+/* ---- відео (сторінка з ?video — так відкриває vcap.py): без підказок, як керувати показом ----
+   У відео нічого не натискають (учитель 17.11.2026 — слайди-знімки; 19.11.2026 — усі типи слайдів), тож із рядка під
+   заголовком (intro), з текстових полів віджета і з репліки Біта зникають речення-підказки: «Пробіл або клік — далі.»,
+   «Спершу клас, потім пробіл або клік — відповідь.», «Пересувайте повзунок або тисніть пробіл.», «Повзунки можна рухати.»;
+   на слайді-віджеті — ще й запрошення щось зробити з віджетом: «Введіть свій текст.», «Виберіть носій.», «Змінюйте ширину…».
+   Решта тексту лишається («Технологія FDM.»), «Спершу подумайте, потім пробіл!» стає «Спершу подумайте!».
+   Нічого не лишилось — рядка (чи Біта) немає зовсім, як на слайді без intro.
+   На дошці й в учнівській версії текст не змінюється. */
+const vidPage=()=>/[?&]video\b/.test(location.search);
+const KERUV=/пробіл або клік|(?:тисніть|натисніть|натискайте|потім)\s+пробіл(?![а-яіїєґ’'])|повзунк\S*\s+можна\s+(?:рухати|пересувати)/i;
+const KERUV_W=/^(?:\s|<[^>]+>|[«“"(])*(?:Введіть|Виберіть|Оберіть|Змінюйте|Пересувайте|Рухайте)(?![а-яіїєґ’'])/;
+const bezKeruvannia=(s,widget)=>String(s==null?'':s).replace(/,\s*(?:а\s+)?потім\s+пробіл(?=\s*[.!?…])/gi,'')
+  .replace(/[^.!?…]+[.!?…]*(?:[»”"')]|<\/\w+>)*\s*/g,m=>KERUV.test(m)||(widget&&KERUV_W.test(m))?'':m).trim();
+const intro=d=>{if(!d.intro)return '';
+  if(!vidPage())return '<p class="intro">'+txt(d.intro)+'</p>';
+  const t=bezKeruvannia(txt(d.intro),d.type==='widget');return t?'<p class="intro">'+t+'</p>':''};
 /* підпис під картками й таблицею: з'являється останнім кроком, якщо картки чи рядки з'являються по черзі */
 const foot=(d,f)=>d.foot?'<p'+cls('foot',f?'f':'')+'>'+txt(d.foot)+'</p>':'';
 const ill=k=>k?img(k,'ill'):'';
@@ -639,8 +658,27 @@ V.shot=d=>({html:head(d)+'<div class="shot"></div>',mount:(r,_,api)=>shotMount(r
 
 V.widget=d=>{const w=W[d.w];
   if(!w)return{html:head(d)+'<p class="warn">Немає віджета «'+plain(d.w)+'»</p>'};
+  /* у відео підказка «Пробіл або клік — далі.» зникає і з власних текстів віджета: з полів слайда (start тощо) — тут,
+     з написів, які віджет малює сам («Пробіл або клік — побачимо ефект…» на кроці 0), — у bezKeruvVidzhet */
+  const vid=vidPage();
+  if(vid){const c=Object.assign({},d);
+    Object.keys(c).forEach(k=>{if(typeof c[k]==='string'&&KERUV.test(c[k]))c[k]=bezKeruvannia(c[k])});d=c}
   return{html:head(d)+intro(d)+'<div class="wbox">'+w.html(d)+'</div>',
-    mount:(r,_,api)=>w.mount(r.querySelector('.wbox'),d,api)}};
+    mount:(r,_,api)=>{const box=r.querySelector('.wbox'),m=w.mount(box,d,api);
+      if(vid){bezKeruvVidzhet(box);
+        new MutationObserver(()=>bezKeruvVidzhet(box)).observe(box,{childList:true,characterData:true,subtree:true})}
+      return m}}};
+/* Написи всередині віджета у відео: речення-підказка зникає, решта напису стоїть як була; напис, у якому була лише підказка,
+   стає невидимим, але місце тримає — макет віджета не зсувається. Віджет змінив напис (наступний крок) — перевіряємо знову. */
+function bezKeruvVidzhet(box){
+  box.querySelectorAll('[data-bezk]').forEach(e=>{
+    if(!KERUV.test(e.textContent)||bezKeruvannia(e.textContent)){e.style.visibility='';e.removeAttribute('data-bezk')}});
+  const tw=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),ns=[];
+  for(let n=tw.nextNode();n;n=tw.nextNode())if(KERUV.test(n.nodeValue))ns.push(n);
+  ns.forEach(n=>{const p=n.parentElement,v=n.nodeValue,t=bezKeruvannia(v);
+    if(t)n.nodeValue=v.match(/^\s*/)[0]+t+v.match(/\s*$/)[0];
+    else if(p.childNodes.length>1)n.nodeValue=' ';
+    else if(!p.hasAttribute('data-bezk')){p.style.visibility='hidden';p.setAttribute('data-bezk','1')}})}
 
 /* «Домашнє»: картки завдань і картинка слайда. QR тесту прибрано зовсім (учитель 11.11.2026: тест не щороку,
    QR заважав, а відео живе роками) — тест лише кнопкою «Тест» угорі; QR практичної прибрано ще 19.10.2026. */
@@ -651,7 +689,8 @@ V.home=d=>{
   const sum=vid&&d.pidsumok&&d.pidsumok.length;
   const items=(sum?d.pidsumok:d.items)||[];
   const pUrl=vid?'':(CFG.praktychnaUrl||'');
-  const bt=pUrl?'Успіхів! Практична — кнопкою «Практична» вгорі.':'Успіхів! До зустрічі на наступному уроці.';
+  // останній урок року (CFG.ostanniy ставить build_site.py) — без «до зустрічі на наступному уроці» (учитель 01.12.2026)
+  const bt=pUrl?(CFG.ostanniy?'Гарного літа! ':'Успіхів! ')+'Практична — кнопкою «Практична» вгорі.':(CFG.ostanniy?'Успіхів! Гарного літа й до зустрічі у вересні!':'Успіхів! До зустрічі на наступному уроці.');
   return{html:'<h2>'+(sum?plain(d.pidsumok_nazva||'Запам’ятайте'):'Домашнє завдання')+'</h2><div class="homewrap"'+vars({'--n':items.length})+'>'+
    '<ul class="home">'+items.map((it,i)=>'<li class="hw"'+at('data-icon',iconOf(it[0]))+'>'+
      '<span class="num" aria-hidden="true">'+pad2(i+1)+'</span><h3>'+plain(it[0])+'</h3>'+
@@ -664,10 +703,10 @@ V.home=d=>{
 // рука з витягнутим пальцем (кінчик угорі ліворуч) — підказка «натисніть» в учнівській версії
 const HAND='<svg viewBox="0 0 24 24"><path d="M7.2 3.8a1.8 1.8 0 0 1 3.6 0V10.4a1.7 1.7 0 0 1 3.4 0V11.2a1.7 1.7 0 0 1 3.4 0V12a1.6 1.6 0 0 1 3.2 0V16c0 3.6-2.7 6-6.3 6h-2.2c-2.1 0-3.5-.7-4.8-2.1L3.4 16.4a1.6 1.6 0 0 1 2.3-2.2L7.2 15.6Z"/><path d="M10.8 10.4V13.4M14.2 11.2V13.6M17.6 12V13.8"/></svg>';
 function shotMount(box,d,api){
-  /* у відео (?video) підказка без «Пробіл або клік — далі…»: у відео нічого не натискають (17.11.2026) */
-  const inVideo=/[?&]video\b/.test(location.search);
+  /* у відео (?video) підказка без «Пробіл або клік — далі…»: у відео нічого не натискають (17.11.2026; bezKeruvannia вище) */
+  const inVideo=vidPage();
   const intro=()=>{const t=txt(d.intro)||'Пробіл або клік — далі, або оберіть пункт списку.';
-    return inVideo?t.replace(/\s*Пробіл або клік[^.]*\.?/g,'').trim():t};
+    return inVideo?bezKeruvannia(t):t};
   const side=el('div','hs-side'),tx=el('p','hs-text',intro());
   const btns=(d.spots||[]).map((s,i)=>{const b=el('button','hs-btn',txt(s.l));b.onclick=()=>api.setStep(i+1);side.append(b);return b});
   /* відео без лупи (?video&bezlupy — так відкриває vcap.py): весь знімок з рамкою, без кнопки «Лупа»,
@@ -675,14 +714,18 @@ function shotMount(box,d,api){
   const vid=inVideo&&/[?&]bezlupy\b/.test(location.search);
   const lupa=el('button','btn lupa'+(vid?'':' on'),'<span class="ic" data-icon="search" aria-hidden="true"></span>Лупа');
   side.append(tx);if(!vid)side.append(lupa);
-  /* учнівська версія: діти не здогадуються, що пункти натискаються — рука «натискає» перший пункт,
-     доки учень сам не натисне будь-який; на телефоні вертикально — ще й рядок-підказка над пунктами */
+  /* учнівська версія: діти не здогадуються, що пункти натискаються — перший пункт пульсує, а на телефоні й планшеті
+     рука ще й «натискає» його; на телефоні вертикально — ще й рядок-підказка над пунктами.
+     На комп’ютері руки немає (учитель 19.11.2026: гортають пробілом, а рука лишалась). Підказка зникає з першим кроком
+     слайда — хоч клацанням по пункту, хоч пробілом, стрілкою чи кліком по слайду (step нижче) */
+  let hand=null;
+  const noHint=()=>{if(btns[0])btns[0].classList.remove('hint');if(hand){hand.remove();hand=null}};
   if(document.documentElement.classList.contains('student')&&btns.length){
     if(!d.intro)tx.innerHTML='Натисніть на пункт списку.';
     side.prepend(el('p','hs-hint','<span class="hs-ico" aria-hidden="true">'+HAND+'</span>Натисніть на пункт — і побачите його на знімку'));
-    const hand=el('span','hs-hand',HAND);hand.setAttribute('aria-hidden','true');
-    btns[0].classList.add('hint');btns[0].append(hand);
-    side.addEventListener('click',e=>{if(e.target.closest('.hs-btn')){btns[0].classList.remove('hint');hand.remove()}})}
+    btns[0].classList.add('hint');
+    if(document.documentElement.classList.contains('touch')){
+      hand=el('span','hs-hand',HAND);hand.setAttribute('aria-hidden','true');btns[0].append(hand)}}
   const frame=el('div','frame'),inner=el('div','inner'),im=el('img'),spot=el('div','spot');
   inner.append(im,spot);frame.append(inner);box.append(side,frame);
   let dd=null,cur=0,zoom=!vid;
@@ -714,7 +757,7 @@ function shotMount(box,d,api){
     if(s&&s.dd&&ready){if(!dd){dd=el('div','dd');inner.append(dd)}
       dd.innerHTML=s.dd.map(t=>'<div>'+txt(t)+'</div>').join('');
       dd.style.left=(s.r[0]+18)+'%';dd.style.top=(s.r[1]+s.r[3])+'%';dd.style.display='block'}}
-  function step(i){cur=i;const key=(cur?d.spots[cur-1].img:null)||d.img;
+  function step(i){cur=i;if(i)noHint();const key=(cur?d.spots[cur-1].img:null)||d.img;
     if(im.dataset.k!==key){im.dataset.k=key;im.onload=show;im.src=IMG[key]||'';show()}else show()}
   lupa.onclick=()=>{zoom=!zoom;lupa.classList.toggle('on',zoom);show()};
   return{count:(d.spots||[]).length,step,relayout:show}}
@@ -724,7 +767,9 @@ function slideHtml(d,i,total){const r=V[d.type]?V[d.type](d):{html:'<p class="wa
   const top='<header class="slide-top" aria-hidden="true"><span class="sec"'+at('data-icon',secIcon(d.sec))+'>'+plain(d.sec)+'</span>'+
     '<span class="track"><i'+vars({'--p':((i+1)/total*100)+'%'})+'></i></span><span class="stepdots"></span>'+
     '<span class="n">'+(i+1)+'/'+total+'</span></header>';
-  return{cls:r.cls||'',mount:r.mount,html:top+r.html+(d.bit&&d.type!=='home'?bit(d.bit,'corner',bitPose(d)):'')}}
+  /* у відео Біт не каже, що натискати: «Спершу подумайте, потім пробіл!» → «Спершу подумайте!»; нічого не лишилось — Біта немає */
+  const bt=d.bit&&d.type!=='home'?(vidPage()?bezKeruvannia(d.bit):d.bit):'';
+  return{cls:r.cls||'',mount:r.mount,html:top+r.html+(bt?bit(bt,'corner',bitPose(d)):'')}}
 
 /* порядок частин уроку → колір (0–3), як було в темі Swiss */
 function secColors(slides){const secs=[];
@@ -2457,6 +2502,829 @@ W.kont6={html:()=>'<div class="kn6"><svg class="kn6svg" id="kn6S" viewBox="0 0 5
 })();
 }
 {
+/* sections/6-r5/widgets/adresa.js */
+/* ===== 6 клас, урок 6-18 «Табличний процесор» (§ 6.1): демонстрація, якою керує вчитель (пробіл або клік — далі) =====
+   W.adresa618 — адреса клітинки й діапазону клітинок на сітці, схожій на аркуш Excel:
+     клітинка C3 → A1 → F8 → діапазон A1:D4 → B6:E7 → стовпець B:B → рядок 2:2.
+     Полів у YAML немає: кроки — у масиві AD нижче.
+   Кольори — лише токени теми. Класи з префіксом ad18: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.ad18{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:30px;align-items:center}'+
+'.ad18-l{display:flex;flex-direction:column;gap:16px;min-width:0}'+
+'.ad18-tag{align-self:flex-start;font:700 24px var(--display);padding:4px 16px;border-radius:999px;background:var(--accent-tint);color:var(--ink)}'+
+'.ad18-cap{font-size:27px;line-height:1.35;margin:0}'+
+'.ad18-box{align-self:flex-start;display:flex;align-items:center;gap:12px}'+
+'.ad18-box b{font:700 19px var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}'+
+'.ad18-adr{min-width:150px;font:800 40px var(--mono);padding:4px 18px;border:3px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink)}'+
+'.ad18-g{border-collapse:collapse;font:600 22px var(--body);background:var(--paper)}'+
+'.ad18-g td,.ad18-g th{width:64px;height:40px;border:2px solid var(--line);text-align:center;padding:0;transition:background .25s,box-shadow .25s}'+
+'.ad18-g th{background:var(--line-soft,var(--paper));color:var(--muted);font-weight:700}'+
+'.ad18-g th.c0{width:44px}'+
+'.ad18-g th.on{background:var(--accent-tint);color:var(--ink)}'+
+'.ad18-g td.in{background:var(--accent-tint)}'+
+'.ad18-g td.cur{box-shadow:inset 0 0 0 4px var(--accent)}'+
+'.feed .stage .ad18{grid-template-columns:minmax(0,1fr);gap:16px;justify-items:start}'+
+'.feed .stage .ad18-g td,.feed .stage .ad18-g th{width:40px;height:32px;font-size:18px}'+
+'.feed .stage .ad18-g th.c0{width:30px}'+
+'</style>');
+const B=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const COLS='ABCDEFG',NR=9;
+/* t — підпис, c — пояснення, a — адреса */
+const AD=[
+ {t:'Клітинка',c:'Адреса клітинки — **літера стовпця** і **номер рядка**, на перетині яких вона стоїть.',a:'C3'},
+ {t:'Клітинка',c:'Стовпець **A**, рядок **1** — клітинка **A1**. Спершу літера, потім число.',a:'A1'},
+ {t:'Клітинка',c:'Стовпець **F**, рядок **8** — клітинка **F8**. Заголовки стовпця й рядка поточної клітинки виділено.',a:'F8'},
+ {t:'Діапазон',c:'**Діапазон** — адреси двох протилежних кутів через **двокрапку**: **A1:D4**.',a:'A1:D4'},
+ {t:'Діапазон',c:'Ще один діапазон — **B6:E7**: від B6 до E7.',a:'B6:E7'},
+ {t:'Стовпець',c:'Усі клітинки стовпця **B** — теж діапазон: **B:B**.',a:'B:B'},
+ {t:'Рядок',c:'Усі клітинки рядка **2** — діапазон **2:2**.',a:'2:2'}];
+/* адреса → межі: стовпці 0…6, рядки 1…9 */
+function box(a){
+ const p=a.split(':'),one=s=>{const m=/^([A-Z]*)(\d*)$/.exec(s);return{c:m[1]?COLS.indexOf(m[1]):-1,r:m[2]?+m[2]:0}};
+ const x=one(p[0]),y=one(p[1]||p[0]);
+ return{c1:x.c<0?0:x.c,c2:y.c<0?COLS.length-1:y.c,r1:x.r||1,r2:y.r||NR,cur:{c:x.c<0?0:x.c,r:x.r||1}}}
+
+W.adresa618={html:()=>'<div class="ad18"><div class="ad18-l"><span class="ad18-tag" id="ad18T"></span>'+
+  '<div class="ad18-box"><b>Адреса</b><span class="ad18-adr" id="ad18A"></span></div><p class="ad18-cap" id="ad18C"></p></div>'+
+  '<table class="ad18-g"><tr><th class="c0"></th>'+[...COLS].map((l,k)=>'<th data-c="'+k+'">'+l+'</th>').join('')+'</tr>'+
+  Array.from({length:NR},(_,i)=>'<tr><th class="c0" data-r="'+(i+1)+'">'+(i+1)+'</th>'+
+   [...COLS].map((l,k)=>'<td data-c="'+k+'" data-r="'+(i+1)+'"></td>').join('')+'</tr>').join('')+
+  '</table></div>',
+ mount(r){
+  const TD=[...r.querySelectorAll('td')],HC=[...r.querySelectorAll('th[data-c]')],HR=[...r.querySelectorAll('th[data-r]')];
+  return{count:AD.length-1,step(i){const s=AD[i],b=box(s.a);
+   r.querySelector('#ad18T').textContent=s.t;r.querySelector('#ad18C').innerHTML=B(s.c);r.querySelector('#ad18A').textContent=s.a;
+   TD.forEach(e=>{const c=+e.dataset.c,n=+e.dataset.r,inr=c>=b.c1&&c<=b.c2&&n>=b.r1&&n<=b.r2;
+    e.classList.toggle('in',inr&&s.a.includes(':'));e.classList.toggle('cur',c===b.cur.c&&n===b.cur.r)});
+   HC.forEach(e=>{const c=+e.dataset.c;e.classList.toggle('on',c>=b.c1&&c<=b.c2)});
+   HR.forEach(e=>{const n=+e.dataset.r;e.classList.toggle('on',n>=b.r1&&n<=b.r2)})}}}};
+})();
+}
+{
+/* sections/6-r5/widgets/avtozap.js */
+/* ===== 6 клас, урок 6-19 «Редагування та форматування електронних таблиць» (§ 6.2): демонстрація, якою керує вчитель =====
+   W.avtozap619 — автозаповнення на сітці, схожій на аркуш Excel: перші значення → виділення й маркер заповнення →
+     числа з різницею 1 → текст без числа → текст з числом → числа з різницею 5 → дні тижня.
+     Полів у YAML немає: кроки — у масиві AZ нижче. Пробіл або клік — далі.
+   Кольори — лише токени теми. Класи з префіксом az19: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.az19{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:center}'+
+'.az19-l{display:flex;flex-direction:column;gap:16px;min-width:0}'+
+'.az19-tag{align-self:flex-start;font:700 24px var(--display);padding:4px 16px;border-radius:999px;background:var(--accent-tint);color:var(--ink)}'+
+'.az19-cap{font-size:27px;line-height:1.35;margin:0}'+
+'.az19-g{border-collapse:collapse;font:600 22px var(--body);background:var(--paper)}'+
+'.az19-g td,.az19-g th{height:40px;border:2px solid var(--line);padding:0 8px;white-space:nowrap;position:relative;transition:background .25s,box-shadow .25s}'+
+'.az19-g th{background:var(--line-soft,var(--paper));color:var(--muted);font-weight:700;text-align:center}'+
+'.az19-g th.c0{width:40px;padding:0}'+
+'.az19-g td.n{text-align:right}'+
+'.az19-g td.h{font-weight:800}'+
+'.az19-g td.in{background:var(--accent-tint)}'+
+'.az19-g td.mk::after{content:"";position:absolute;right:-6px;bottom:-6px;width:11px;height:11px;background:var(--accent);border:2px solid var(--paper);z-index:2}'+
+'.az19-g td.new{animation:az19 .35s both}'+
+'@keyframes az19{from{opacity:0;transform:translateY(-8px)}}'+
+'.feed .stage .az19{grid-template-columns:minmax(0,1fr);gap:14px;justify-items:start}'+
+'.feed .stage .az19-g{font-size:13px}'+
+'.feed .stage .az19-g td,.feed .stage .az19-g th{height:26px;padding:0 6px}'+
+'.feed .stage .az19-g th.c0{width:24px}'+
+'</style>');
+const B=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const COLS='ABCDE',NR=9;
+/* стовпці: заголовок, перші значення (скільки вводимо самі), увесь ряд; n — числа праворуч */
+const C=[
+ {h:'№',first:2,v:[1,2,3,4,5,6,7,8],n:1},
+ {h:'Предмет',first:1,v:Array(8).fill('Інформатика')},
+ {h:'Учень',first:1,v:[1,2,3,4,5,6,7,8].map(k=>'Учень '+k)},
+ {h:'Кратні 5',first:2,v:[5,10,15,20,25,30,35,40],n:1},
+ {h:'День',first:1,v:['понеділок','вівторок','середа','четвер','пʼятниця','субота','неділя']}];
+/* t — підпис, c — пояснення, sel — виділений стовпець (-1 — нічого), done — скільки стовпців уже заповнено */
+const AZ=[
+ {t:'Перші значення',c:'Уводимо **перше** значення ряду, а для чисел з кроком — **два перші**.',sel:-1,done:0},
+ {t:'Маркер заповнення',c:'Виділяємо 1 і 2. Квадратик у правому нижньому куті рамки — **маркер заповнення**.',sel:0,done:0},
+ {t:'Числа',c:'Тягнемо маркер униз. Різниця 2 − 1 = **1**, тому далі 3, 4, 5…',sel:0,done:1},
+ {t:'Текст',c:'Текст **без числа** просто копіюється в кожну клітинку.',sel:1,done:2},
+ {t:'Текст з числом',c:'Якщо в тексті є число, воно **збільшується на 1**: Учень 2, Учень 3…',sel:2,done:3},
+ {t:'Інший крок',c:'5 і 10: різниця **5** — далі 15, 20, 25… Так само можна ввести парні числа: 2 і 4.',sel:3,done:4},
+ {t:'Списки',c:'Дні тижня й місяці Excel **знає сам** — продовжує список.',sel:4,done:5}];
+
+W.avtozap619={html:()=>'<div class="az19"><div class="az19-l"><span class="az19-tag" id="az19T"></span><p class="az19-cap" id="az19C"></p></div>'+
+  '<table class="az19-g"><tr><th class="c0"></th>'+[...COLS].map(l=>'<th>'+l+'</th>').join('')+'</tr>'+
+  Array.from({length:NR},(_,i)=>'<tr><th class="c0">'+(i+1)+'</th>'+
+   C.map((c,k)=>'<td data-c="'+k+'" data-r="'+(i+1)+'" class="'+(i===0?'h':(c.n?'n':''))+'"></td>').join('')+'</tr>').join('')+
+  '</table></div>',
+ mount(r){
+  const TD=[...r.querySelectorAll('td')];
+  let prev=-1;
+  return{count:AZ.length-1,step(i){const s=AZ[i],fwd=i>prev;prev=i;
+   r.querySelector('#az19T').textContent=s.t;r.querySelector('#az19C').innerHTML=B(s.c);
+   TD.forEach(e=>{const k=+e.dataset.c,n=+e.dataset.r,c=C[k],j=n-2;
+    let v='';
+    if(n===1)v=c.h;
+    else if(j<c.v.length&&(k<s.done||j<c.first))v=c.v[j];
+    const fresh=fwd&&k===s.done-1&&j>=c.first&&j<c.v.length;
+    e.textContent=v;
+    e.classList.toggle('new',fresh);e.style.animationDelay=fresh?((j-c.first)*0.15)+'s':'';
+    const last=k===s.sel?(k<s.done?c.v.length+1:c.first+1):-1;
+    const inr=k===s.sel&&n>=2&&n<=last;
+    e.classList.toggle('in',inr&&n>2);e.classList.toggle('mk',inr&&n===last);
+    /* рамка виділення навколо всього діапазону: ліва й права сторони + верх першої й низ останньої клітинки */
+    const sh=inr?['inset 4px 0 0 var(--accent)','inset -4px 0 0 var(--accent)']:[];
+    if(inr&&n===2)sh.push('inset 0 4px 0 var(--accent)');if(inr&&n===last)sh.push('inset 0 -4px 0 var(--accent)');
+    e.style.boxShadow=sh.join(',')});
+   }}}};
+})();
+}
+{
+/* sections/6-r5/widgets/diagramy.js */
+/* ===== 6 клас, урок 6-21 «Стовпчасті та кругові діаграми» (§ 6.4): демонстрація, якою керує вчитель =====
+   W.diagr621 — та сама таблиця (голоси класу за улюблений урок) і дві діаграми поруч: стовпчаста й секторна.
+     Кроки: таблиця й діаграми → змінили число — обидві діаграми змінились самі → число 0 — стовпчика й сектора немає
+     → висновок: стовпчаста порівнює значення, секторна — частку кожного в сумі (разом 100 %).
+     Полів у YAML немає: кроки — у масиві DG нижче. Пробіл або клік — далі.
+   Кольори — лише токени теми. Класи з префіксом dg21: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.dg21{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:center}'+
+'.dg21-t{border-collapse:collapse;font:600 23px var(--body);background:var(--paper)}'+
+'.dg21-t td,.dg21-t th{border:2px solid var(--line);padding:6px 12px;white-space:nowrap}'+
+'.dg21-t th{background:var(--accent-tint);font-weight:700}'+
+'.dg21-t td.n{text-align:center;min-width:56px;transition:background .3s}'+
+'.dg21-t td.ch{background:var(--sun-soft,var(--accent-tint));box-shadow:inset 0 0 0 3px var(--sun)}'+
+'.dg21-t td.sum{color:var(--muted)}'+
+'.dg21-k{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-1px}'+
+'.dg21-box{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}'+
+'.dg21-h{font:700 22px var(--display);color:var(--ink);text-align:center}'+
+'.dg21 svg{width:100%;max-width:330px;height:auto;overflow:visible}'+
+'.dg21 svg text{font:600 17px var(--body);fill:var(--ink)}'+
+'.dg21 .bar{transition:y .6s,height .6s}'+
+'.dg21 .bl{transition:y .6s}'+
+'.dg21 .sec{transition:d .6s;stroke:var(--paper);stroke-width:3}'+
+'.dg21-cap{grid-column:1/-1;font-size:26px;line-height:1.35;margin:0;min-height:72px}'+
+'.feed .stage .dg21{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}'+
+'.feed .stage .dg21-t{grid-column:1/-1;justify-self:center;font-size:14px}'+
+'.feed .stage .dg21-t td,.feed .stage .dg21-t th{padding:3px 7px}'+
+'.feed .stage .dg21-t td.n{min-width:30px}'+
+'.feed .stage .dg21-h{font-size:14px}'+
+'.feed .stage .dg21 svg text{font-size:15px}'+
+'.feed .stage .dg21-cap{font-size:15px;min-height:0}'+
+'</style>');
+const B=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const NM=['Інформатика','Математика','Мистецтво','Фізкультура'];
+const CL=['var(--accent)','var(--coral)','var(--mint)','var(--sun)'];
+/* v — голоси, ch — змінене число, c — пояснення */
+const DG=[
+ {v:[10,6,5,9],c:'Таблиця — голоси класу. Ліворуч — **стовпчаста** діаграма, праворуч — **секторна**. Обидві побудовано за **тими самими** числами.'},
+ {v:[10,12,5,9],ch:1,c:'Математика: **6 → 12**. Стовпчик **виріс**, сектор **розширився** — діаграми змінились **самі**.'},
+ {v:[10,12,0,9],ch:2,c:'Мистецтво: **0**. Стовпчика **немає**, сектора теж — інші сектори **заповнили** коло.'},
+ {v:[10,12,0,9],c:'**Стовпчаста** — щоб **порівняти** значення. **Секторна** — **частка** кожного числа в сумі: разом **100 %**.',pct:1}];
+const BW=300,BH=210,MAXV=14;
+function bars(v){return v.map((x,i)=>{const h=x/MAXV*170,X=22+i*70,Y=190-h;
+ return '<rect class="bar" x="'+X+'" y="'+Y+'" width="46" height="'+h+'" fill="'+CL[i]+'" rx="3"/>'+
+  '<text class="bl" x="'+(X+23)+'" y="'+(Y-8)+'" text-anchor="middle">'+(x||'')+'</text>'}).join('')}
+function arc(a0,a1){const R=95,cx=110,cy=105;
+ if(a1-a0>=Math.PI*2-1e-6)return 'M'+cx+' '+(cy-R)+'A'+R+' '+R+' 0 1 1 '+(cx-0.01)+' '+(cy-R)+'Z';
+ const p=a=>[cx+R*Math.sin(a),cy-R*Math.cos(a)],s=p(a0),e=p(a1);
+ return 'M'+cx+' '+cy+'L'+s[0].toFixed(1)+' '+s[1].toFixed(1)+'A'+R+' '+R+' 0 '+(a1-a0>Math.PI?1:0)+' 1 '+e[0].toFixed(1)+' '+e[1].toFixed(1)+'Z'}
+function pie(v,pct){const S=v.reduce((a,b)=>a+b,0);let a=0,out='',lab='';
+ v.forEach((x,i)=>{if(!x)return;const d=x/S*Math.PI*2,m=a+d/2;
+  out+='<path class="sec" d="'+arc(a,a+d)+'" fill="'+CL[i]+'"/>';
+  lab+='<text x="'+(110+62*Math.sin(m)).toFixed(0)+'" y="'+(111-62*Math.cos(m)).toFixed(0)+'" text-anchor="middle" style="fill:var(--paper)">'+(pct?Math.round(x/S*100)+'%':x)+'</text>';
+  a+=d});
+ return out+lab}
+W.diagr621={html:()=>'<div class="dg21"><table class="dg21-t"><tr><th>Урок</th><th>Голоси</th></tr>'+
+  NM.map((n,i)=>'<tr><td><span class="dg21-k" style="background:'+CL[i]+'"></span>'+n+'</td><td class="n" id="dg21n'+i+'"></td></tr>').join('')+
+  '<tr><td class="sum">Разом</td><td class="n sum" id="dg21s"></td></tr></table>'+
+  '<div class="dg21-box"><div class="dg21-h">Стовпчаста</div><svg viewBox="0 0 '+BW+' '+BH+'" id="dg21b"></svg></div>'+
+  '<div class="dg21-box"><div class="dg21-h">Секторна</div><svg viewBox="0 0 220 210" id="dg21p"></svg></div>'+
+  '<p class="dg21-cap" id="dg21c"></p></div>',
+ mount(r){
+  return{count:DG.length-1,step(i){const s=DG[i];
+   s.v.forEach((x,k)=>{const e=r.querySelector('#dg21n'+k);e.textContent=x;e.classList.toggle('ch',s.ch===k)});
+   r.querySelector('#dg21s').textContent=s.v.reduce((a,b)=>a+b,0);
+   r.querySelector('#dg21b').innerHTML='<line x1="10" y1="190" x2="295" y2="190" stroke="var(--muted)" stroke-width="2"/>'+bars(s.v);
+   r.querySelector('#dg21p').innerHTML=pie(s.v,s.pct);
+   r.querySelector('#dg21c').innerHTML=B(s.c)}}}};
+})();
+}
+{
+/* sections/6-r5/widgets/hipoteza.js */
+/* ===== 6 клас, урок 6-17 «Гіпотеза. Перевірка гіпотези з використанням моделі. Експеримент» (§ 5.2): демонстрація, якою керує вчитель (пробіл або клік — далі) =====
+   W.pysanky617 — перевірка гіпотези майстра писанок математичною моделлю (с. 149–150 підручника):
+     гіпотеза → вхідні дані → вихідні → проміжні → співвідношення → застосування → висновок → ще раз з іншою тривалістю.
+     Полів у YAML немає: дані задачі — з підручника, кроки — у масиві PS нижче.
+   Кольори — лише токени теми. Класи з префіксом ps17: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.ps17{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:26px;align-items:center}'+
+'.ps17-l{display:flex;flex-direction:column;gap:14px;min-width:0}'+
+'.ps17-tag{align-self:flex-start;font:700 24px var(--display);padding:4px 16px;border-radius:999px;background:var(--accent-tint);color:var(--ink)}'+
+'.ps17-cap{font-size:26px;line-height:1.35;margin:0}'+
+'.ps17-hyp{border:3px solid var(--ink);border-radius:12px;background:var(--paper);padding:10px 16px;display:flex;flex-direction:column;gap:8px}'+
+'.ps17-hyp b.k{font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}'+
+'.ps17-hyp p{margin:0;font-size:24px;line-height:1.3}'+
+'.ps17-vd{align-self:flex-start;font:800 23px var(--body);padding:4px 14px;border-radius:999px;border:3px solid var(--ink);transition:opacity .3s}'+
+'.ps17-vd.no{background:var(--coral);color:var(--ink)}'+
+'.ps17-vd.yes{background:var(--mint-soft);color:var(--ink)}'+
+'.ps17-r{display:flex;flex-direction:column;gap:7px;min-width:0}'+
+'.ps17-h{font:700 18px var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:4px 0 0}'+
+'.ps17-g{display:grid;grid-template-columns:1fr 1fr;gap:7px}'+
+'.ps17-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:600 23px/1.25 var(--body);padding:6px 12px;border:3px solid var(--line);border-radius:12px;background:var(--paper);transition:border-color .3s,background .3s,opacity .3s}'+
+'.ps17-row.on{border-color:var(--ink);background:var(--accent-tint)}'+
+'.ps17-row.off{opacity:.3}'+
+'.ps17-row b{font-weight:800}'+
+'.ps17-fm{color:var(--muted);font-weight:600;transition:opacity .3s}'+
+'.ps17-fl{flex-basis:100%;font-size:21px}'+
+'.ps17-v{min-width:46px;text-align:center;font:800 24px var(--mono);border-bottom:3px solid var(--ink);padding:0 6px}'+
+'.feed .stage .ps17{grid-template-columns:minmax(0,1fr);gap:16px}'+
+'.feed .stage .ps17-g{grid-template-columns:minmax(0,1fr)}'+
+'</style>');
+const B=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* рядки праворуч: 0–3 вхідні, 4–5 проміжні, 6 вихідні */
+const ROWS=[
+ ['час','','3 год'],['кількість_м','','9'],['кількість_у','','6'],['тривалість','','2 год'],
+ ['продуктивність_м','= кількість_м : час',''],['продуктивність_у','= кількість_у : час',''],
+ ['кількість','кількість = (продуктивність_м + 2 · продуктивність_у) · тривалість','']];
+/* t — підпис, c — пояснення, on/off — рядки, fm — показати формули, v — значення рядків 4–6, h — гіпотеза, vd — висновок */
+const H1='Разом за **2 год** майстер і **дві** учениці розпишуть **не менше ніж 15** писанок.';
+const PS=[
+ {t:'Гіпотеза',c:'Майстер висловив припущення. Перевіримо його **математичною моделлю**.',on:[],off:[0,1,2,3,4,5,6]},
+ {t:'Вхідні дані',c:'Що відомо: майстер за **3 год** розписує **9** писанок, кожна учениця — **6**. Працюватимуть разом **2 год**.',on:[0,1,2,3],off:[4,5,6]},
+ {t:'Вихідні дані',c:'Що хочемо дізнатися: **скільки** писанок розпишуть разом за 2 год.',on:[6],off:[4,5]},
+ {t:'Проміжні результати',c:'Спершу дізнаємося, скільки писанок кожен розписує **за 1 год** — це продуктивність.',on:[4,5],off:[]},
+ {t:'Співвідношення',c:'Ділимо кількість на час — маємо продуктивність. Учениць **дві**, тому їхню продуктивність множимо на 2.',on:[4,5,6],off:[],fm:1},
+ {t:'Застосуємо модель',c:'Майстер: 9 : 3 = **3** писанки за годину. Учениця: 6 : 3 = **2**.',on:[4,5],off:[],fm:1,v:['3','2','?']},
+ {t:'Результат',c:'Разом за 2 год: (3 + 2 · 2) · 2 = **14** писанок.',on:[6],off:[],fm:1,v:['3','2','14']},
+ {t:'Висновок',c:'**14 менше, ніж 15.** Працюючи з такою продуктивністю, за 2 год вони не встигнуть.',on:[6],off:[],fm:1,v:['3','2','14'],vd:'no'},
+ {t:'Ще раз',c:'Нова гіпотеза: за **3 год** — не менше ніж 15. (3 + 2 · 2) · 3 = **21** — підтверджується.',on:[3,6],off:[],fm:1,v:['3','2','21'],vd:'yes',h:'Разом за **3 год** майстер і **дві** учениці розпишуть **не менше ніж 15** писанок.',d3:'3 год'}];
+
+W.pysanky617={html:()=>'<div class="ps17"><div class="ps17-l"><span class="ps17-tag" id="ps17T"></span><p class="ps17-cap" id="ps17C"></p>'+
+  '<div class="ps17-hyp"><b class="k">Гіпотеза</b><p id="ps17H"></p><span class="ps17-vd" id="ps17V"></span></div></div>'+
+  '<div class="ps17-r"><p class="ps17-h">Вхідні дані</p><div class="ps17-g">'+
+  ROWS.slice(0,4).map((r,k)=>'<div class="ps17-row" data-r="'+k+'"><b>'+r[0]+'</b> = <span class="ps17-v" id="ps17d'+k+'">'+r[2]+'</span></div>').join('')+
+  '</div><p class="ps17-h">Проміжні результати</p>'+
+  ROWS.slice(4,6).map((r,k)=>'<div class="ps17-row" data-r="'+(k+4)+'"><b>'+r[0]+'</b><span class="ps17-fm">'+B(r[1])+'</span> = <span class="ps17-v" id="ps17v'+k+'">?</span></div>').join('')+
+  '<p class="ps17-h">Вихідні дані</p>'+
+  '<div class="ps17-row" data-r="6"><b>'+ROWS[6][0]+'</b> = <span class="ps17-v" id="ps17v2">?</span><span class="ps17-fm ps17-fl">'+B(ROWS[6][1])+'</span></div>'+
+  '</div></div>',
+ mount(r){
+  const R=[...r.querySelectorAll('.ps17-row')],FM=[...r.querySelectorAll('.ps17-fm')];
+  return{count:PS.length-1,step(i){const s=PS[i];
+   r.querySelector('#ps17T').textContent=s.t;r.querySelector('#ps17C').innerHTML=B(s.c);
+   r.querySelector('#ps17H').innerHTML=B(s.h||H1);
+   const V=r.querySelector('#ps17V');V.className='ps17-vd'+(s.vd?' '+s.vd:'');
+   V.textContent=s.vd==='no'?'Не підтверджується':s.vd==='yes'?'Підтверджується':'Перевіряємо…';
+   R.forEach((e,k)=>{e.classList.toggle('on',s.on.includes(k));e.classList.toggle('off',s.off.includes(k))});
+   FM.forEach(e=>e.style.display=s.fm?'':'none');
+   r.querySelector('#ps17d3').textContent=s.d3||'2 год';
+   (s.v||['?','?','?']).forEach((x,k)=>r.querySelector('#ps17v'+k).textContent=x)}}}};
+})();
+}
+{
+/* sections/6-r5/widgets/komunalka.js */
+/* ===== 6 клас, урок 6-22 «Практична робота № 4. Підсумковий урок з теми» : демонстрація, якою керує вчитель =====
+   W.komun622 — уся тема «Електронні таблиці» на одній задачі Практичної роботи № 4 (оплата комунальних послуг,
+   файл учителя «Практична 4_виконано.xlsx»): вхідні дані → формула =B3*C3 → копіювання маркером (формула змінюється)
+   → =SUM(D3:D5) → секторна діаграма (Макет 2: відсотки) → змінили спожито — Excel перерахував і формули, і діаграму.
+   Полів у YAML немає: кроки — у масиві KS нижче. Пробіл або клік — далі.
+   Кольори — лише токени теми. Класи з префіксом km22: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.km22{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:center}'+
+'.km22-fx{grid-column:1/-1;display:flex;gap:0;font:600 22px var(--body);border:2px solid var(--line);background:var(--paper);border-radius:6px;align-items:center}'+
+'.km22-fx span{padding:4px 14px;line-height:1.4}'+
+'.km22-fx .a{min-width:70px;border-right:2px solid var(--line);color:var(--muted)}'+
+'.km22-fx .f{font-family:var(--mono,monospace);color:var(--accent)}'+
+'.km22-t{border-collapse:collapse;font:600 21px var(--body);background:var(--paper);width:100%}'+
+'.km22-t td,.km22-t th{border:2px solid var(--line);padding:5px 9px;white-space:nowrap}'+
+'.km22-t th{background:var(--accent-tint);font-weight:700}'+
+'.km22-t th.c{color:var(--muted);font-weight:600;background:transparent;border-color:transparent;padding:0 9px 2px}'+
+'.km22-t td.n{text-align:right;min-width:74px;transition:background .3s}'+
+'.km22-t td.ch{background:var(--sun-soft,var(--accent-tint));box-shadow:inset 0 0 0 3px var(--sun)}'+
+'.km22-t td.cur{box-shadow:inset 0 0 0 3px var(--accent)}'+
+'.km22-t td.sum{color:var(--coral)}'+
+'.km22-k{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:7px;vertical-align:-1px}'+
+'.km22-box{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}'+
+'.km22-h{font:700 21px var(--display);color:var(--ink);text-align:center;min-height:28px}'+
+'.km22 svg{width:100%;max-width:290px;height:auto;overflow:visible}'+
+'.km22 svg text{font:700 19px var(--body)}'+
+'.km22 .sec{stroke:var(--paper);stroke-width:3}'+
+'.km22-cap{grid-column:1/-1;font-size:25px;line-height:1.35;margin:0;min-height:68px}'+
+'.feed .stage .km22{grid-template-columns:minmax(0,1fr);gap:8px}'+
+'.feed .stage .km22-fx{font-size:14px}.feed .stage .km22-fx span{padding:3px 8px}.feed .stage .km22-fx .a{min-width:40px}'+
+'.feed .stage .km22-t{font-size:12px}'+
+'.feed .stage .km22-t td,.feed .stage .km22-t th{padding:2px 4px}'+
+'.feed .stage .km22-t td.n{min-width:0}'+
+'.feed .stage .km22-h{font-size:14px;min-height:0}'+
+'.feed .stage .km22 svg{max-width:170px}'+
+'.feed .stage .km22 svg text{font-size:17px}'+
+'.feed .stage .km22-cap{font-size:15px;min-height:0}'+
+'</style>');
+const B=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const NM=['електроенергія','газ','вода'];
+const PR=[1.44,7.96,65.55];
+const CL=['var(--accent)','var(--coral)','var(--sun)'];
+const F=v=>v.toFixed(2).replace('.',',');
+/* c — спожито (рядки 3–5), d — скільки формул у D уже є (0–3), s — чи є SUM у D6, pie — діаграма,
+   a/f — адреса й вміст рядка формул, cur — виділена клітинка, ch — змінена клітинка, t — пояснення */
+const KS=[
+ {c:[212,89,17],d:0,a:'B3',f:'1,44',cur:'B3',t:'**Вхідні дані**: ціна й спожито за місяць для сім’ї з 5 осіб. Скільки треба заплатити за кожну послугу й разом?'},
+ {c:[212,89,17],d:1,a:'D3',f:'=B3*C3',cur:'D3',t:'У **D3** — формула **оплата = ціна × спожито**: адреси клітинок, а не числа.'},
+ {c:[212,89,17],d:3,a:'D5',f:'=B5*C5',cur:'D5',t:'Скопіювали **маркером** донизу — формула **змінилась**: номер рядка збільшився на 1, 2.'},
+ {c:[212,89,17],d:3,s:1,a:'D6',f:'=SUM(D3:D5)',cur:'D6',t:'**D6** — функція **SUM** через **Автосуму**: сума діапазону **D3:D5**.'},
+ {c:[212,89,17],d:3,s:1,pie:1,a:'D6',f:'=SUM(D3:D5)',t:'**Секторна** діаграма за **A3:A5** і **D3:D5**: яка **частка** кожної послуги в сумі.'},
+ {c:[212,89,10],d:3,s:1,pie:1,a:'C5',f:'10',ch:'C5',cur:'C5',t:'Води спожили **10 м³** замість 17 — Excel **сам** перерахував **D5**, **D6** і **діаграму**.'}];
+function arc(a0,a1){const R=100,cx=120,cy=110;
+ const p=a=>[cx+R*Math.sin(a),cy-R*Math.cos(a)],s=p(a0),e=p(a1);
+ return 'M'+cx+' '+cy+'L'+s[0].toFixed(1)+' '+s[1].toFixed(1)+'A'+R+' '+R+' 0 '+(a1-a0>Math.PI?1:0)+' 1 '+e[0].toFixed(1)+' '+e[1].toFixed(1)+'Z'}
+/* відсотки — як у підписах Excel: округлення, за якого сума рівно 100 % (зайвий відсоток — найбільшій дробовій частині) */
+function pct(v){const S=v.reduce((a,b)=>a+b,0),q=v.map(x=>x/S*100),f=q.map(Math.floor);
+ let k=100-f.reduce((a,b)=>a+b,0);q.map((x,i)=>[x-f[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(k>0){f[i]++;k--}});return f}
+function pie(v){const S=v.reduce((a,b)=>a+b,0),P=pct(v);let a=0,out='',lab='';
+ v.forEach((x,i)=>{const d=x/S*Math.PI*2,m=a+d/2;
+  out+='<path class="sec" d="'+arc(a,a+d)+'" fill="'+CL[i]+'"/>';
+  lab+='<text x="'+(120+64*Math.sin(m)).toFixed(0)+'" y="'+(117-64*Math.cos(m)).toFixed(0)+'" text-anchor="middle" style="fill:'+(i==2?'var(--ink)':'var(--paper)')+'">'+P[i]+'%</text>';
+  a+=d});
+ return out+lab}
+W.komun622={html:()=>'<div class="km22"><div class="km22-fx"><span class="a" id="km22a"></span><span class="f" id="km22f"></span></div>'+
+  '<table class="km22-t"><tr><th class="c"></th><th class="c">A</th><th class="c">B</th><th class="c">C</th><th class="c">D</th></tr>'+
+  '<tr><th class="c">2</th><th>Вид</th><th>ціна, грн</th><th>спожито</th><th>оплата, грн</th></tr>'+
+  NM.map((n,i)=>'<tr><th class="c">'+(i+3)+'</th><td><span class="km22-k" style="background:'+CL[i]+'"></span>'+n+'</td><td class="n" id="km22B'+(i+3)+'">'+F(PR[i])+'</td><td class="n" id="km22C'+(i+3)+'"></td><td class="n" id="km22D'+(i+3)+'"></td></tr>').join('')+
+  '<tr><th class="c">6</th><td class="sum">Разом</td><td></td><td></td><td class="n sum" id="km22D6"></td></tr></table>'+
+  '<div class="km22-box"><div class="km22-h" id="km22h"></div><svg viewBox="0 0 240 220" id="km22p"></svg></div>'+
+  '<p class="km22-cap" id="km22c"></p></div>',
+ mount(r){
+  const $=id=>r.querySelector('#km22'+id);
+  return{count:KS.length-1,step(i){const s=KS[i],pay=s.c.map((c,k)=>c*PR[k]);
+   r.querySelectorAll('.km22-t td.n').forEach(e=>e.classList.remove('cur','ch'));
+   s.c.forEach((c,k)=>{$('C'+(k+3)).textContent=c;$('D'+(k+3)).textContent=k<s.d?F(pay[k]):''});
+   $('D6').textContent=s.s?F(pay.reduce((a,b)=>a+b,0)):'';
+   if(s.cur)$(s.cur).classList.add('cur');
+   if(s.ch)$(s.ch).classList.add('ch');
+   $('a').textContent=s.a;$('f').textContent=s.f;
+   $('h').textContent=s.pie?'Витрати за місяць':'';
+   $('p').innerHTML=s.pie?pie(pay):'';
+   $('c').innerHTML=B(s.t)}}}};
+})();
+}
+{
+/* sections/6-r5/widgets/modeli.js */
+/* ===== 6 клас, урок 6-16 «Поняття моделі. Види моделей. Інформаційні моделі. Математичні моделі» (§ 5.1): демонстрації, якими керує вчитель (пробіл або клік — далі) =====
+   W.vydy616 — куди віднести модель: матеріальні й інформаційні (словесні, графічні, структурні, математичні, спеціальні).
+     groups: [{t, bins: [{id, t}]}]; items: [{t, to, why}]; intro — підпис першого кроку.
+     Кроки: 0 — порожні «кошики»; далі для кожної моделі два кроки: «Яка це модель?» і «Відповідь».
+   W.krok616 — математична модель «відстань кроками»: вхідні й вихідні дані, співвідношення, два застосування моделі.
+   Кольори — лише токени теми. Класи з префіксом md16 і kr16: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.md16{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0;justify-content:center}'+
+'.md16-top{display:flex;align-items:center;gap:16px;min-height:58px}'+
+'.md16-top small{font:700 18px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}'+
+'.md16-new{display:flex;align-items:center;gap:12px;min-height:52px}'+
+'.md16-g{display:grid;grid-template-columns:1fr 5fr;gap:14px}'+
+'.md16-gr{display:flex;flex-direction:column;gap:8px;min-width:0}'+
+'.md16-gh{font:800 22px var(--display);color:var(--ink);text-align:center;border-bottom:3px solid var(--ink);padding-bottom:4px}'+
+'.md16-bs{display:grid;gap:8px;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column}'+
+'.md16-bin{border:3px solid var(--line);background:var(--paper);padding:8px;min-height:230px;display:flex;flex-direction:column;gap:8px;transition:background .3s,border-color .3s}'+
+'.md16-bin h4{margin:0;font:800 21px/1.15 var(--body);color:var(--ink);text-align:center}'+
+'.md16-bin.md16-c{border-color:var(--ink);background:var(--accent-tint)}'+
+'.md16-chip{display:inline-block;font:600 21px/1.2 var(--body);padding:6px 10px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink)}'+
+'.md16-new .md16-chip{font-size:26px;padding:8px 16px;background:var(--sun-soft,var(--paper))}'+
+'.md16-chip.md16-n{background:var(--sun-soft,var(--accent-tint))}'+
+'.md16-cap{border:3px solid var(--ink);background:var(--paper-alt,var(--paper));padding:8px 18px}'+
+'.md16-cap b.k{display:block;font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}'+
+'.md16-cap.md16-ask b.k{color:var(--coral)}'+
+'.md16-cap p{font-size:25px;line-height:1.28;margin:0}'+
+'.kr16{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center}'+
+'.kr16-l{display:flex;flex-direction:column;gap:14px;min-width:0}'+
+'.kr16svg{width:100%;height:auto;aspect-ratio:560/250;border:2px solid var(--line);border-radius:12px;background:var(--paper);display:block}'+
+'.kr16svg .ln{stroke:var(--ink);stroke-width:4}'+
+'.kr16svg .tk{stroke:var(--ink);stroke-width:2}'+
+'.kr16svg .ft{fill:var(--ink);transition:opacity .25s}'+
+'.kr16svg .lb{font:700 22px var(--display);fill:var(--ink);text-anchor:middle}'+
+'.kr16svg .pin{fill:var(--coral);stroke:var(--ink);stroke-width:2}'+
+'.kr16svg .br{fill:none;stroke:var(--accent);stroke-width:3;transition:opacity .4s}'+
+'.kr16-tag{align-self:flex-start;font:700 24px var(--display);padding:4px 16px;border-radius:999px;background:var(--accent-tint);color:var(--ink)}'+
+'.kr16-cap{font-size:27px;line-height:1.35;margin:0}'+
+'.kr16-r{display:flex;flex-direction:column;gap:10px;min-width:0}'+
+'.kr16-h{font:700 20px var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:6px 0 0}'+
+'.kr16-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:600 27px/1.25 var(--body);padding:8px 14px;border:3px solid var(--line);border-radius:12px;background:var(--paper);transition:border-color .3s,background .3s,opacity .3s}'+
+'.kr16-row[data-r="2"]{font-size:23px}'+
+'.kr16-row.on{border-color:var(--ink);background:var(--accent-tint)}'+
+'.kr16-row.off{opacity:.35}'+
+'.kr16-row b{font-family:var(--mono);font-weight:700}'+
+'.kr16-v{min-width:64px;text-align:center;font:800 27px var(--mono);border-bottom:3px solid var(--ink);padding:0 6px}'+
+'.feed .stage .md16-g{grid-template-columns:minmax(0,1fr)!important}'+
+'.feed .stage .md16-bs{grid-auto-flow:row;grid-template-columns:1fr 1fr}'+
+'.feed .stage .md16-bin{min-height:90px}'+
+'.feed .stage .kr16{grid-template-columns:minmax(0,1fr);gap:16px}'+
+'</style>');
+const H=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const B=t=>H(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* ---------- W.vydy616: куди віднести модель ---------- */
+W.vydy616={html:d=>{const gs=d.groups||[];
+  const n=gs.map(g=>(g.bins||[]).length);
+  return '<div class="md16"><div class="md16-top"><small>Модель</small><div class="md16-new"></div></div>'+
+   '<div class="md16-g" style="grid-template-columns:'+n.map(k=>k+'fr').join(' ')+'">'+gs.map(g=>'<div class="md16-gr"><div class="md16-gh">'+H(g.t)+'</div><div class="md16-bs">'+
+   (g.bins||[]).map(b=>'<div class="md16-bin" data-id="'+H(b.id)+'"><h4>'+H(b.t)+'</h4></div>').join('')+'</div></div>').join('')+'</div>'+
+   '<div class="md16-cap"><b class="k"></b><p></p></div></div>'},
+ mount(r,d){
+  const items=d.items||[],name={};
+  (d.groups||[]).forEach(g=>(g.bins||[]).forEach(b=>name[b.id]=b.v||b.t));
+  const BN=[...r.querySelectorAll('.md16-bin')],NW=r.querySelector('.md16-new'),C=r.querySelector('.md16-cap');
+  function step(i){
+   const k=Math.ceil(i/2)-1,placed=i%2===0?k+1:k;
+   BN.forEach(b=>{b.querySelectorAll('.md16-chip').forEach(c=>c.remove());b.classList.remove('md16-c')});
+   items.slice(0,placed).forEach((it,j)=>{const b=BN.find(x=>x.dataset.id===it.to);if(!b)return;
+    const now=j===k&&i%2===0;
+    b.insertAdjacentHTML('beforeend','<span class="md16-chip'+(now?' md16-n':'')+'">'+H(it.t)+'</span>');
+    if(now)b.classList.add('md16-c')});
+   NW.innerHTML='';
+   let s;
+   if(i===0)s={k:'Види моделей',say:d.intro||'Куди віднести кожну модель?'};
+   else{const it=items[k]||{};
+    if(i%2){NW.innerHTML='<span class="md16-chip">'+H(it.t)+'</span>';s={k:'Яка це модель?',ask:true,say:'Куди віднести модель **'+H(it.t)+'**?'}}
+    else s={k:'Відповідь',say:'**'+H(it.t)+'** — '+H(name[it.to]||'')+': '+B(it.why||'')}}
+   C.classList.toggle('md16-ask',!!s.ask);
+   C.querySelector('.k').textContent=s.k;C.querySelector('p').innerHTML=s.say.indexOf('<b>')>=0?s.say:B(s.say)}
+  return{count:items.length*2,step}}};
+
+/* ---------- W.krok616: відстань кроками ---------- */
+// шлях від x=40 до x=520 на висоті y=150; сліди з’являються зліва направо
+const NF=12,X0=40,X1=520,Y=150;
+const KS=[
+ {t:'Завдання',c:'Як виміряти пройдену відстань, **не маючи рулетки**?',on:[],off:[0,1,2,3],f:0},
+ {t:'Вхідні дані',c:'**крок** — довжина кроку в сантиметрах (міряємо лінійкою), **кількість** — скільки кроків (рахуємо).',on:[0,1],off:[2,3],f:2},
+ {t:'Вихідні дані',c:'**відстань** — довжина шляху в **метрах**. Її й треба обчислити.',on:[3],off:[2],f:2},
+ {t:'Співвідношення',c:'Множимо крок на кількість — маємо сантиметри. Ділимо на **100**, бо 1 м = 100 см.',on:[2],off:[],f:2},
+ {t:'Застосуємо модель',c:'Крок — **50 см**, пройшли **300 кроків**: 50 · 300 : 100 = **150 м**.',on:[3],off:[],f:NF,v:['50','300','150']},
+ {t:'Ще раз',c:'Ширина класу: крок — **60 см**, **15 кроків**. 60 · 15 : 100 = **9 м**.',on:[3],off:[],f:NF,v:['60','15','9']},
+ {t:'Висновок',c:'Модель та сама — дані різні. Щоб зробити висновок, модель застосовують **кілька разів**.',on:[2],off:[],f:NF,v:['60','15','9']}];
+function feet(){let s='';const w=(X1-X0-20)/NF;
+  for(let k=0;k<NF;k++){const x=X0+14+k*w,y=Y-(k%2?12:26);
+   s+='<g class="ft" data-k="'+k+'" style="opacity:0"><ellipse cx="'+(x+9)+'" cy="'+y+'" rx="11" ry="6"/><circle cx="'+(x+24)+'" cy="'+(y-1)+'" r="3"/></g>'}
+  return s}
+W.krok616={html:()=>'<div class="kr16"><div class="kr16-l"><span class="kr16-tag" id="kr16T"></span><p class="kr16-cap" id="kr16C"></p>'+
+  '<svg class="kr16svg" viewBox="0 0 560 250">'+feet()+
+  '<line class="ln" x1="'+X0+'" y1="'+(Y+20)+'" x2="'+X1+'" y2="'+(Y+20)+'"/>'+
+  Array.from({length:NF+1},(_,k)=>{const x=X0+k*(X1-X0)/NF;return '<line class="tk" x1="'+x+'" y1="'+(Y+12)+'" x2="'+x+'" y2="'+(Y+28)+'"/>'}).join('')+
+  '<path class="pin" d="M'+X1+' '+(Y+10)+' l-14 -26 a16 16 0 1 1 28 0 z"/>'+
+  '<g id="kr16S"><path class="br" d="M'+X0+' '+(Y+44)+' v10 h'+((X1-X0)/NF)+' v-10"/><text class="lb" x="'+(X0+(X1-X0)/NF/2)+'" y="'+(Y+80)+'">крок</text></g>'+
+  '<g id="kr16D"><path class="br" d="M'+X0+' 40 v-10 H'+X1+' v10"/><text class="lb" x="'+((X0+X1)/2)+'" y="22">відстань</text></g>'+
+  '</svg></div><div class="kr16-r">'+
+  '<p class="kr16-h">Вхідні дані</p>'+
+  '<div class="kr16-row" data-r="0"><b>крок</b> = <span class="kr16-v" id="kr16v0">?</span> см</div>'+
+  '<div class="kr16-row" data-r="1"><b>кількість</b> = <span class="kr16-v" id="kr16v1">?</span></div>'+
+  '<p class="kr16-h">Модель</p>'+
+  '<div class="kr16-row" data-r="2"><b>відстань = крок · кількість : 100</b></div>'+
+  '<p class="kr16-h">Вихідні дані</p>'+
+  '<div class="kr16-row" data-r="3"><b>відстань</b> = <span class="kr16-v" id="kr16v2">?</span> м</div>'+
+  '</div></div>',
+ mount(r){
+  const R=[...r.querySelectorAll('.kr16-row')],F=[...r.querySelectorAll('.ft')];
+  return{count:KS.length-1,step(i){const s=KS[i];
+   r.querySelector('#kr16T').textContent=s.t;r.querySelector('#kr16C').innerHTML=B(s.c);
+   R.forEach((e,k)=>{e.classList.toggle('on',s.on.includes(k));e.classList.toggle('off',s.off.includes(k))});
+   F.forEach((e,k)=>{e.style.opacity=k<s.f?1:0;e.style.transitionDelay=(s.f===NF?k*0.08:0)+'s'});
+   r.querySelector('#kr16S').style.opacity=i>=1?1:0;r.querySelector('#kr16D').style.opacity=i>=2?1:0;
+   const v=s.v||['?','?','?'];v.forEach((x,k)=>r.querySelector('#kr16v'+k).textContent=x)}}}};
+})();
+}
+{
+/* sections/6-r5/widgets/modyf.js */
+/* ===== 6 клас, урок 6-20 «Арифметичні обчислення» (§ 6.3): демонстрація, якою керує вчитель =====
+   W.modyf620 — модифікація формули під час копіювання на сітці, схожій на аркуш Excel: формула =B5+C5 у E5 →
+     униз, угору (змінюються номери рядків) → праворуч, ліворуч (змінюються літери стовпців) → переміщення (не змінюється)
+     → копіювання туди, де стовпців бракує (#ПОСИЛАННЯ!). Адреси у формулі й рамки клітинок — різними кольорами, як в Excel.
+     Полів у YAML немає: кроки — у масиві MF нижче. Пробіл або клік — далі.
+   Кольори — лише токени теми. Класи з префіксом mf20: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.mf20{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:center}'+
+'.mf20-l{display:flex;flex-direction:column;gap:16px;min-width:0}'+
+'.mf20-tag{align-self:flex-start;font:700 24px var(--display);padding:4px 16px;border-radius:999px;background:var(--accent-tint);color:var(--ink)}'+
+'.mf20-cap{font-size:27px;line-height:1.35;margin:0}'+
+'.mf20-r{display:flex;flex-direction:column;gap:10px}'+
+'.mf20-bar{display:flex;align-items:center;gap:10px;font:600 24px var(--body);border:2px solid var(--line);background:var(--paper);padding:4px 10px}'+
+'.mf20-nm{min-width:64px;padding-right:10px;border-right:2px solid var(--line);color:var(--muted)}'+
+'.mf20-fx{font-style:italic;color:var(--muted)}'+
+'.mf20-f{white-space:nowrap}'+
+'.mf20-g{border-collapse:collapse;font:600 22px var(--body);background:var(--paper)}'+
+'.mf20-g td,.mf20-g th{height:40px;min-width:74px;border:2px solid var(--line);padding:0 8px;white-space:nowrap;position:relative;text-align:right;transition:background .25s,box-shadow .25s}'+
+'.mf20-g th{background:var(--line-soft,var(--paper));color:var(--muted);font-weight:700;text-align:center}'+
+'.mf20-g th.c0{min-width:40px;width:40px;padding:0}'+
+'.mf20-g td.h{text-align:center;color:var(--muted)}'+
+'.mf20-g td.fm{background:var(--accent-tint)}'+
+'.mf20-g td.act{box-shadow:inset 0 0 0 4px var(--ink)}'+
+'.mf20-g td.src{outline:3px dashed var(--muted);outline-offset:-6px}'+
+'.mf20-g td.err{color:var(--coral);font-size:17px}'+
+'.mf20-g td.new{animation:mf20 .4s both}'+
+'@keyframes mf20{from{opacity:0;transform:translateY(-8px)}}'+
+'.mf20 .k0{color:var(--accent)}.mf20 .k1{color:var(--coral)}'+
+'.mf20-g td.r0{box-shadow:inset 0 0 0 4px var(--accent)}.mf20-g td.r1{box-shadow:inset 0 0 0 4px var(--coral)}'+
+'.feed .stage .mf20{grid-template-columns:minmax(0,1fr);gap:14px;justify-items:start}'+
+'.feed .stage .mf20-bar{font-size:14px}'+
+'.feed .stage .mf20-g{font-size:13px}'+
+'.feed .stage .mf20-g td,.feed .stage .mf20-g th{height:26px;min-width:44px;padding:0 5px}'+
+'.feed .stage .mf20-g th.c0{min-width:24px;width:24px}'+
+'.feed .stage .mf20-g td.err{font-size:10px}'+
+'</style>');
+const B=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const COLS='ABCDEF',NR=7,REF='#ПОСИЛАННЯ!';
+/* числа на аркуші (B — a, C — b), заголовки рядка 2 */
+const DATA={B2:'a',C2:'b',E2:'a + b',B3:2,C3:1,B4:4,C4:3,B5:6,C5:5,B6:8,C6:7,B7:10,C7:9};
+/* t — підпис, c — пояснення, act — поточна клітинка, src — звідки копіювали, F — формули на аркуші на цьому кроці */
+const MF=[
+ {t:'Формула',c:'У **E5** — формула **=B5+C5**. Адреси у формулі й рамки клітинок Excel показує **кольорами**.',act:'E5',F:{E5:'=B5+C5'}},
+ {t:'Униз',c:'Копіюємо в **E6** — на 1 рядок **униз**: номери рядків **+1**.',act:'E6',src:'E5',F:{E5:'=B5+C5',E6:'=B6+C6'}},
+ {t:'Угору',c:'Копіюємо в **E4** — на 1 рядок **угору**: номери рядків **−1**.',act:'E4',src:'E5',F:{E5:'=B5+C5',E6:'=B6+C6',E4:'=B4+C4'}},
+ {t:'Праворуч',c:'Копіюємо в **F5** — на 1 стовпець **праворуч**: B → C, C → D. Номер рядка **той самий**.',act:'F5',src:'E5',F:{E5:'=B5+C5',E6:'=B6+C6',E4:'=B4+C4',F5:'=C5+D5'}},
+ {t:'Ліворуч',c:'Копіюємо в **D5** — на 1 стовпець **ліворуч**: B → A, C → B. А F5 **перерахувалась** сама.',act:'D5',src:'E5',F:{E5:'=B5+C5',E6:'=B6+C6',E4:'=B4+C4',F5:'=C5+D5',D5:'=A5+B5'}},
+ {t:'Переміщення',c:'**Перемістимо** E5 у **E7** (вирізати й вставити): формула **не змінюється**.',act:'E7',src:'E5',F:{E7:'=B5+C5'}},
+ {t:'Помилка',c:'Скопіюємо E5 в **A5**: на 4 стовпці лівіше за B стовпця **немає** — помилка **#ПОСИЛАННЯ!**',act:'A5',src:'E5',F:{E5:'=B5+C5',A5:'='+REF+'+'+REF}}];
+
+const col=a=>COLS.indexOf(a[0]),row=a=>+a.slice(1);
+function val(a,F,seen){
+ if(F[a]!=null){
+  if(F[a].indexOf(REF)>=0)return REF;
+  if(seen[a])return 0;seen[a]=1;
+  return (F[a].match(/[A-F]\d+/g)||[]).reduce((s,r)=>{const v=val(r,F,seen);return typeof v==='number'?s+v:s},0);
+ }
+ const d=DATA[a];return typeof d==='number'?d:(a in DATA?d:0);
+}
+/* формула з кольоровими адресами (як в Excel під час уведення) */
+const colorF=f=>{let k=0;return B(f).replace(/[A-F]\d+/g,m=>'<span class="k'+(k++%2)+'">'+m+'</span>')};
+
+W.modyf620={html:()=>'<div class="mf20"><div class="mf20-l"><span class="mf20-tag" id="mf20T"></span><p class="mf20-cap" id="mf20C"></p></div>'+
+  '<div class="mf20-r"><div class="mf20-bar"><span class="mf20-nm" id="mf20N"></span><span class="mf20-fx">fx</span><span class="mf20-f" id="mf20F"></span></div>'+
+  '<table class="mf20-g"><tr><th class="c0"></th>'+[...COLS].map(l=>'<th>'+l+'</th>').join('')+'</tr>'+
+  Array.from({length:NR},(_,i)=>'<tr><th class="c0">'+(i+1)+'</th>'+
+   [...COLS].map(l=>'<td data-a="'+l+(i+1)+'"></td>').join('')+'</tr>').join('')+
+  '</table></div></div>',
+ mount(r){
+  const TD=[...r.querySelectorAll('td')];
+  let prev=-1;
+  return{count:MF.length-1,step(i){const s=MF[i],fwd=i>prev;prev=i;
+   r.querySelector('#mf20T').textContent=s.t;r.querySelector('#mf20C').innerHTML=B(s.c);
+   r.querySelector('#mf20N').textContent=s.act;
+   const f=s.F[s.act]||'';r.querySelector('#mf20F').innerHTML=colorF(f);
+   const refs=(f.match(/[A-F]\d+/g)||[]);
+   TD.forEach(e=>{const a=e.dataset.a,isF=s.F[a]!=null;
+    let v='';
+    if(isF)v=val(a,s.F,{});else if(a in DATA)v=DATA[a];
+    e.textContent=v;
+    e.classList.toggle('h',typeof DATA[a]==='string');
+    e.classList.toggle('fm',isF);e.classList.toggle('act',a===s.act);
+    e.classList.toggle('src',a===s.src&&a!==s.act);
+    e.classList.toggle('err',v===REF);
+    e.classList.toggle('new',fwd&&a===s.act);
+    const k=refs.indexOf(a);e.classList.toggle('r0',k===0&&a!==s.act);e.classList.toggle('r1',k===1&&a!==s.act)});
+  }}}};
+})();
+}
+{
+/* sections/6-r6/widgets/krok.js */
+/* ===== Покрокове виконання програми Python (7–9 класи): код + «коробки» змінних + екран =====
+   W.krok — універсальна демонстрація, код і кроки задає YAML слайда:
+     code:  [рядки програми]
+     names: {змінна: підпис}            — необов'язково, підпис під коробкою («ціна булочки»)
+     steps: [{line, k, say, vars, out, inp, ask}]
+       line — номер рядка, що виконується (1…; 0 — жоден);  k — короткий заголовок кроку;  say — пояснення (**жирний** можна);
+       vars — {змінна: 'значення як показати'} — стан пам'яті ПІСЛЯ кроку (накопичувати не треба: пишіть усі змінні, що вже є);
+       out  — увесь текст екрана після кроку (рядки через \n);  inp — що «набирає» користувач (показується в рядку екрана);
+       ask  — true: крок-питання «Передбачте!» (значення нової змінної ще приховано знаком ?).
+   Учитель: пробіл або клік — далі. Кольори — лише змінними теми. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.kr{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;flex:1;min-height:0;align-content:start}'+
+'.kr-p{border:3px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;min-height:0}'+
+'.kr-h{padding:6px 12px;border-bottom:3px solid var(--ink);font:700 20px var(--body);display:flex;justify-content:space-between;gap:8px}'+
+'.kr-h small{font:600 17px var(--body);color:var(--muted)}'+
+'.kr-code{padding:8px 0;display:flex;flex-direction:column}'+
+'.kr-l{display:grid;grid-template-columns:34px 26px minmax(0,1fr);align-items:center;font:600 22px/1.45 var(--mono);padding:1px 6px;transition:background .3s;white-space:pre}'+
+'.kr-l i{font-style:normal;color:var(--muted);font-size:19px;text-align:right;padding-right:8px}'+
+'.kr-l b{color:var(--accent);font:800 24px var(--body);visibility:hidden}'+
+'.kr-l.cur{background:var(--accent-tint)}.kr-l.cur b{visibility:visible}'+
+'.kr-l.done{opacity:.55}'+
+'.kr-l span{overflow:hidden;text-overflow:ellipsis}'+
+'.kr-r{display:flex;flex-direction:column;gap:14px;min-height:0}'+
+'.kr-mem{display:flex;flex-wrap:wrap;gap:10px;padding:10px 12px;min-height:118px;align-content:flex-start}'+
+'.kr-mem .em{color:var(--muted);font:500 19px var(--body)}'+
+/* коробки гнучкі: до 5 змінних в один рядок, без переносу за рамку панелі */
+'.kr-box{border:3px solid var(--ink);flex:1 1 0;min-width:72px;max-width:140px;text-align:center;background:var(--paper)}'+
+'.kr-box .v,.kr-box .d{overflow-wrap:anywhere}'+
+'.kr-box .n{font:700 19px var(--mono);border-bottom:2px solid var(--ink);padding:2px 8px;background:var(--paper-alt)}'+
+'.kr-box .v{font:800 28px var(--mono);padding:4px 10px;min-height:1.4em}'+
+'.kr-box .d{font:500 15px var(--body);color:var(--muted);padding:0 6px 4px}'+
+'.kr-box.new{animation:krf 1.4s}.kr-box.q .v{color:var(--coral)}'+
+'@keyframes krf{0%{background:var(--sun)}100%{background:var(--paper)}}'+
+'.kr-scr{background:var(--ink);color:var(--paper);font:600 23px/1.35 var(--mono);padding:10px 14px;min-height:118px;white-space:pre-wrap}'+
+'.kr-scr .in{color:var(--sun)}.kr-scr .cur{display:inline-block;width:12px;height:1.05em;background:var(--paper);vertical-align:-3px;animation:krb 1s steps(1) infinite}'+
+'@keyframes krb{50%{opacity:0}}'+
+'.kr-cap{grid-column:1/-1;border:3px solid var(--ink);background:var(--paper-alt);padding:10px 16px}'+
+'.kr-cap b.k{display:block;font:700 19px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}'+
+'.kr-cap.ask b.k{color:var(--coral)}'+
+'.kr-cap p{font-size:24px;line-height:1.3;margin:0}'+
+/* учнівська стрічка (телефон вертикально): одне під одним */
+'.feed .stage .kr{grid-template-columns:minmax(0,1fr)}.feed .stage .kr-l{font-size:20px}'+
+/* учнівська сторінка горизонтально: нижче, бо під слайдом кнопки */
+'html.student:not(.feed) .kr,html.student:not(.feed) .kr-p{min-height:auto}'+
+'html.student:not(.feed) .kr{gap:10px}html.student:not(.feed) .kr-h{padding:3px 12px}html.student:not(.feed) .kr-code{padding:3px 0}'+
+'html.student:not(.feed) .kr-l{font-size:19px;line-height:1.08}html.student:not(.feed) .kr-mem{min-height:0;padding:6px 10px}'+
+'html.student:not(.feed) .kr-box .v{font-size:22px}html.student:not(.feed) .kr-scr{min-height:0;font-size:19px;padding:6px 12px}'+
+'html.student:not(.feed) .kr-cap{padding:6px 12px}html.student:not(.feed) .kr-cap p{font-size:20px}'+
+'</style>');
+
+/* збірка вже екранує рядки YAML (&gt;) — спершу повертаємо символи, потім екрануємо один раз */
+const U=s=>{const t=document.createElement('textarea');t.innerHTML=String(s);return t.value};
+const H=s=>U(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+/* say приходить зі збірки вже з <b> замість **…**; якщо ні — перетворюємо самі */
+const B=s=>/<b>/.test(s)?s:H(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+W.krok={html:()=>'<div class="kr">'+
+  '<div class="kr-p"><div class="kr-h">Програма<small>виконується згори вниз</small></div><div class="kr-code"></div></div>'+
+  '<div class="kr-r"><div class="kr-p"><div class="kr-h">Пам’ять<small>змінні — «коробки» з іменами</small></div><div class="kr-mem"></div></div>'+
+  '<div class="kr-p"><div class="kr-h">Екран<small>що бачить користувач</small></div><div class="kr-scr"></div></div></div>'+
+  '<div class="kr-cap"><b class="k"></b><p></p></div></div>',
+ mount(r,d,api){
+  const code=d.code||[],steps=d.steps||[{line:0,k:'',say:''}],names=d.names||{};
+  const CO=r.querySelector('.kr-code'),ME=r.querySelector('.kr-mem'),SC=r.querySelector('.kr-scr'),CAP=r.querySelector('.kr-cap');
+  CO.innerHTML=code.map((t,j)=>'<div class="kr-l"><i>'+(j+1)+'</i><b>➜</b><span>'+H(t)+'</span></div>').join('');
+  const LS=[...CO.children];
+  function step(i){const s=steps[i]||{},prev=steps[i-1]||{},pv=prev.vars||{},v=s.vars||{};
+   LS.forEach((l,j)=>{l.classList.toggle('cur',s.line===j+1);l.classList.toggle('done',!!s.line&&j+1<s.line)});
+   const ks=Object.keys(v);
+   ME.innerHTML=ks.length?ks.map(n=>{const val=String(v[n]),q=s.ask&&!(n in pv);
+     return '<div class="kr-box'+(q?' q':'')+(!q&&pv[n]!==v[n]?' new':'')+'"><div class="n">'+H(n)+'</div><div class="v">'+(q?'?':H(val))+'</div>'+
+      (names[n]?'<div class="d">'+H(names[n])+'</div>':'')+'</div>'}).join(''):'<span class="em">поки що порожньо</span>';
+   let o=H(s.out||'');
+   if(s.inp!=null)o+='<span class="in">'+H(s.inp)+'</span>';
+   if(s.wait)o+='<span class="cur"></span>';
+   SC.innerHTML=o;
+   CAP.classList.toggle('ask',!!s.ask);
+   CAP.querySelector('.k').textContent=s.k||'';CAP.querySelector('p').innerHTML=B(s.say||'')}
+  return{count:steps.length-1,step}}};
+})();
+}
+{
+/* sections/6-r7/widgets/cross35.js */
+/* ===== 6 клас, урок 6-35 «Повторення та узагальнення вивченого»: кросворд року =====
+   W.cross35 — кросворд з 8 слів з усіх тем року; виділений стовпець складає ключове слово КАНІКУЛИ.
+     Крок 0: порожня сітка, що робимо.
+     Кроки 1, 3, 5…: питання до слова (рядок підсвічено) — клас відповідає.
+     Кроки 2, 4, 6…: слово з’являється в клітинках.
+     Останній крок: ключове слово.
+   Клік по рядку на кроці-питанні — як пробіл (слово з’являється).
+   Слова — з тем року (кросворди й ребуси папки №52 — ті самі терміни), полів у YAML немає.
+   Класи — з префіксом x635- (CSS віджетів спільний на весь сайт). Кольори — лише змінні теми. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.x635{display:flex;gap:26px;flex:1;min-height:0;align-items:center;justify-content:center;--c:46px}'+
+'.x635-g{display:grid;grid-template-columns:repeat(14,var(--c));grid-auto-rows:var(--c);gap:4px;flex:none}'+
+'.x635-c{position:relative;border:2px solid var(--ink);background:var(--paper);display:flex;align-items:center;justify-content:center;'+
+ 'font:800 calc(var(--c)*.56)/1 var(--display);color:var(--ink);cursor:pointer;user-select:none}'+
+'.x635-c.k{background:var(--sun-soft);border-width:3px}'+
+'.x635-c sup{position:absolute;left:2px;top:1px;font:700 calc(var(--c)*.27)/1 var(--body);color:var(--muted)}'+
+'.x635-c.on{background:var(--topic-soft)}.x635-c.k.on{background:var(--sun)}'+
+'.x635-c.cur{outline:3px solid var(--accent);outline-offset:0}'+
+'.x635-c.new{animation:x635f .7s}'+
+'@keyframes x635f{0%{transform:scale(1.25)}100%{}}'+
+'.x635-p{flex:1;max-width:470px;display:flex;flex-direction:column;gap:14px}'+
+'.x635-q{border:3px solid var(--ink);background:var(--paper);padding:12px 18px;min-height:150px}'+
+'.x635-q b.t{display:block;font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}'+
+'.x635-q p{font-size:27px;line-height:1.28;margin:0}'+
+'.x635-key{display:flex;gap:6px;justify-content:center}'+
+'.x635-key span{width:44px;height:50px;border:3px solid var(--ink);background:var(--sun-soft);display:flex;align-items:center;justify-content:center;font:800 28px var(--display)}'+
+'.x635-key.done span{background:var(--sun)}'+
+/* учнівська версія (телефон горизонтально) і стрічка (телефон вертикально) */
+'.student .stage .x635{--c:38px;gap:16px}.student .stage .x635-q{min-height:0}'+
+'.feed .stage .x635{flex-direction:column;--c:35px;gap:12px}.feed .stage .x635-g{gap:3px}.feed .stage .x635-c{border-width:1px}'+
+'.feed .stage .x635-p{max-width:100%;width:100%}.feed .stage .x635-q{min-height:0;padding:8px 10px}.feed .stage .x635-q p{font-size:19px}'+
+'.feed .stage .x635-key span{width:40px;height:46px;font-size:26px}'+
+'</style>');
+
+const K635=6;   // стовпець ключового слова
+// [слово, номер букви ключового слова в слові (з 1), питання, тема]
+const W635=[
+ ['КЛІТИНКА',1,'Перетин рядка і стовпця в електронній таблиці.','Електронні таблиці'],
+ ['АНІМАЦІЯ',1,'Ефект, з яким об’єкт з’являється чи рухається на слайді.','Презентації'],
+ ['ВЕКТОРНА',7,'Графіка, у якій зображення складається з фігур і не розмивається при збільшенні.','Графіка'],
+ ['ГІПОТЕЗА',2,'Припущення, яке перевіряють експериментом з моделлю.','Моделі'],
+ ['СКРЕТЧ',2,'Середовище програмування, де команди виконує кіт-спрайт.','Алгоритми і програми'],
+ ['УМОВА',1,'Від неї залежить, яку гілку розгалуження буде виконано.','Алгоритми і програми'],
+ ['ТАБЛИЦЯ',4,'Об’єкт текстового документа з рядків і стовпців.','Текстові документи'],
+ ['ПРИНТЕР',3,'Пристрій для друку на папері.','Цифрові пристрої']];
+
+W.cross35={
+ html(){
+  let g='';
+  W635.forEach((w,r)=>{const s=K635-(w[1]-1);
+   for(let c=0;c<14;c++){
+    if(c<s||c>=s+w[0].length){g+='<i></i>';continue}
+    g+='<div class="x635-c'+(c===K635?' k':'')+'" data-r="'+r+'" data-i="'+(c-s)+'">'+(c===s?'<sup>'+(r+1)+'</sup>':'')+'<span></span></div>'}});
+  return '<div class="x635"><div class="x635-g">'+g+'</div><div class="x635-p">'+
+   '<div class="x635-q"><b class="t"></b><p></p></div>'+
+   '<div class="x635-key">'+W635.map(()=>'<span></span>').join('')+'</div></div></div>'},
+ mount(r,d,api){
+  const C=[...r.querySelectorAll('.x635-c')],q=r.querySelector('.x635-q'),key=r.querySelector('.x635-key'),KS=[...key.children];
+  const N=W635.length;let cur=0;
+  function step(i){
+   cur=i;
+   const done=Math.floor(i/2), ask=(i%2===1&&i<=2*N)?(i-1)/2:-1;
+   C.forEach(c=>{const rr=+c.dataset.r,w=W635[rr];const open=rr<done;
+    c.querySelector('span').textContent=open?w[0][+c.dataset.i]:'';
+    c.classList.toggle('on',open);c.classList.toggle('cur',rr===ask);
+    c.classList.toggle('new',open&&rr===done-1&&i%2===0&&i<=2*N)});
+   KS.forEach((s,k)=>s.textContent=k<done?W635[k][0][W635[k][1]-1]:'');
+   key.classList.toggle('done',i>2*N);
+   let t,p;
+   if(i===0){t='Кросворд року';p='Вісім слів — з усіх тем року. Жовтий стовпець складе ключове слово. Спершу клас відповідає, потім — пробіл або клік.'}
+   else if(i>2*N){t='Ключове слово';p='<b>КАНІКУЛИ</b> — заслужений відпочинок після року інформатики!'}
+   else if(ask>=0){t=(ask+1)+'. '+W635[ask][3];p=W635[ask][2]+' <i>('+W635[ask][0].length+' букв)</i>'}
+   else{const w=W635[done-1];t=done+'. '+w[3];p='<b>'+w[0]+'</b> — '+w[2].charAt(0).toLowerCase()+w[2].slice(1)}
+   q.querySelector('.t').textContent=t;q.querySelector('p').innerHTML=p}
+  C.forEach(c=>c.addEventListener('click',e=>{e.stopPropagation();
+   if(cur%2===1&&cur<=2*N&&+c.dataset.r===(cur-1)/2&&api&&api.setStep)api.setStep(cur+1)}));
+  return{count:2*N+1,step}}};
+})();
+}
+{
+/* sections/6-r7/widgets/projects634.js */
+/* ===== 6 клас, урок 6-34 «Практикум з використання інформаційних технологій» (§ 8.1): види навчальних проєктів =====
+   W.types634 — угорі чотири «кошики» (дослідницький, інформаційний, творчий, ігровий), посередині — картка з темою проєкту.
+     Крок 0: що робимо.
+     Кроки 1, 3, 5…: нова тема — «Який це проєкт?» (клас відповідає).
+     Кроки 2, 4, 6…: тема лягає у свій кошик, у рамці внизу — чому саме так.
+   Клік по кошику на кроці-питанні: правильний — як пробіл, неправильний — хитається.
+   Теми — з § 8.1 (вправи 1, 6, 10 і «Приклади проєктів»), полів у YAML немає.
+   Класи — з префіксом t634- (CSS віджетів спільний на весь сайт). Кольори — лише змінні теми. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.t634{display:flex;flex-direction:column;gap:16px;flex:1;min-height:0;justify-content:center}'+
+'.t634-bins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}'+
+'.t634-b{border:3px solid var(--ink);background:var(--paper);min-height:190px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;cursor:pointer;user-select:none}'+
+'.t634-b>b{font:800 25px/1.1 var(--display);color:var(--ink);text-align:center;padding-bottom:6px;border-bottom:3px solid var(--line)}'+
+'.t634-b>i{font:400 18px/1.2 var(--body);font-style:normal;color:var(--muted);text-align:center}'+
+'.t634-b span{display:block;font:600 19px/1.2 var(--body);background:var(--topic-soft);border-left:5px solid var(--accent);padding:3px 8px}'+
+'.t634-b span.t634-new{animation:t634f .9s}'+
+'@keyframes t634f{0%{background:var(--sun);transform:scale(1.06)}100%{}}'+
+'.t634-b.t634-no{animation:t634n .45s}'+
+'@keyframes t634n{0%,100%{transform:none}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}'+
+'.t634-card{align-self:center;font:800 27px/1.2 var(--display);border:3px solid var(--ink);background:var(--sun-soft);padding:10px 26px;text-align:center;min-height:52px;max-width:90%}'+
+'.t634-card.t634-gone{visibility:hidden}'+
+'.t634-cap{border:3px solid var(--ink);background:var(--paper-alt,var(--paper));padding:8px 18px;min-height:86px}'+
+'.t634-cap b.k{display:block;font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}'+
+'.t634-cap p{font-size:24px;line-height:1.28;margin:0}'+
+/* учнівська версія (телефон горизонтально) і стрічка (телефон вертикально) */
+'.student .stage .t634{gap:8px}.student .stage .t634-b{min-height:120px}.student .stage .t634-cap{min-height:0}'+
+'.feed .stage .t634-bins{grid-template-columns:1fr 1fr;gap:8px}'+
+'.feed .stage .t634-b{min-height:0;padding:5px 6px}.feed .stage .t634-b>b{font-size:19px;padding-bottom:3px}.feed .stage .t634-b>i{display:none}'+
+'.feed .stage .t634-b span{font-size:16px;padding:2px 5px}'+
+'.feed .stage .t634-card{font-size:20px;padding:6px 12px;max-width:100%}'+
+'.feed .stage .t634-cap p{font-size:20px}'+
+'</style>');
+
+const BIN634=[['Дослідницький','перевіряємо гіпотезу'],['Інформаційний','збираємо відомості'],['Творчий','створюємо твір, виріб'],['Ігровий','граємо ролі']];
+// [тема, кошик, чому]
+const T634=[
+ ['«Які тварини та рослини побували в космосі»',1,'<b>Інформаційний</b>: збираємо й узагальнюємо <b>відомості</b> про тварин і рослини та подаємо їх.'],
+ ['«Збірка календарно-обрядових пісень мого краю»',2,'<b>Творчий</b>: створюємо новий <b>творчий об’єкт</b> — збірку з ілюстраціями.'],
+ ['«Як працює навігатор»',0,'<b>Дослідницький</b>: <b>досліджуємо</b>, за якими математичними правилами навігатор знаходить шлях.'],
+ ['«Засідання ради міста: де посадити алею троянд»',3,'<b>Ігровий</b>: кожен <b>грає роль</b> — голова міста, садівник, мешканці — і разом ухвалюють рішення.'],
+ ['«Пам’ятки античної цивілізації мого краю»',1,'<b>Інформаційний</b>: шукаємо й подаємо <b>відомості</b> про пам’ятки.'],
+ ['«Чи справді квасоля росте швидше на світлі?»',0,'<b>Дослідницький</b>: висуваємо <b>гіпотезу</b> й перевіряємо її дослідом — дві квасолини, на вікні й у шафі.']];
+
+W.types634={
+ html:()=>'<div class="t634"><div class="t634-bins">'+
+   BIN634.map((b,k)=>'<div class="t634-b" data-k="'+k+'"><b>'+b[0]+'</b><i>'+b[1]+'</i></div>').join('')+
+   '</div><div class="t634-card"></div><div class="t634-cap"><b class="k"></b><p></p></div></div>',
+ mount(r,d,api){
+  const B=[...r.querySelectorAll('.t634-b')],card=r.querySelector('.t634-card'),cap=r.querySelector('.t634-cap');
+  let cur=0;
+  function step(i){
+   cur=i;
+   const done=Math.floor(i/2);           // скільки тем уже в кошиках
+   B.forEach(b=>b.querySelectorAll('span').forEach(s=>s.remove()));
+   T634.slice(0,done).forEach((t,k)=>{const s=document.createElement('span');s.textContent=t[0].replace(/[«»]/g,'');
+     if(k===done-1&&i%2===0)s.className='t634-new';B[t[1]].appendChild(s)});
+   let k,t;
+   if(i===0){card.classList.add('t634-gone');card.textContent='';k='Який це проєкт?';
+     t='Зараз з’являтимуться теми проєктів. Спершу клас каже, до якого виду належить тема, потім — пробіл або клік по кошику.'}
+   else if(i%2===1){const q=T634[(i-1)/2];card.classList.remove('t634-gone');card.textContent=q[0];
+     k='Тема '+((i+1)/2)+' — який вид?';t='До якого виду належить цей проєкт? Чому?'}
+   else{const q=T634[i/2-1];card.classList.add('t634-gone');k='Відповідь';t=q[2]}
+   cap.querySelector('.k').textContent=k;cap.querySelector('p').innerHTML=t}
+  B.forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();
+   if(cur%2!==1)return;
+   const q=T634[(cur-1)/2];
+   if(+b.dataset.k===q[1]&&api&&api.setStep)api.setStep(cur+1);
+   else{b.classList.remove('t634-no');void b.offsetWidth;b.classList.add('t634-no')}}));
+  return{count:T634.length*2,step}}};
+})();
+}
+{
 /* sections/7-r1/widgets/bezpeka4.js */
 /* ===== Етикет і безпека електронного спілкування (урок 7-4) =====
    W.lyst74 — «Що не так з цим листом?» (етикет) і W.fish74 — «Ознаки фішингу»: той самий лист-розбір.
@@ -4022,6 +4890,1562 @@ W.vikno={html:()=>'<div class="vk">'+
 })();
 }
 {
+/* sections/7-r3/widgets/pereim20.js */
+/* ===== 7 клас, урок 7-20: W.pereim20 — перейменування об'єктів в області виділення «Вибірка» =====
+   Слайд «Види трикутників» (вправа 3.2) і область «Вибірка» з іменами, як у PowerPoint. Пробіл або клік — кроки:
+   0 імена за замовчуванням (Полілінія: фігура 5/6/7, TextBox 2/3/4, Заголовок 1); 1 клацнули зелений трикутник —
+   у Вибірці підсвітився його рядок; 2 клацнули рядок ще раз — поле імені, увели «Прямокутний трикутник»;
+   3 так само перейменовано решту трикутників; 4 Анімація → Тригер → Після клацання: у списку — зрозумілі імена.
+   Кольори — лише змінні теми; у стрічці учня (телефон) — слайд над Вибіркою, дрібніший шрифт. */
+const PR20_CSS='<style>'+
+ '.pr20{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}'+
+ '.pr20-row{display:flex;gap:18px;flex:1;min-height:0}'+
+ '.pr20-st{flex:1.45;min-width:0;border:3px solid var(--ink);background:var(--paper);position:relative}'+
+ '.pr20-st svg{width:100%;height:100%;display:block}'+
+ '.pr20-t{font-size:30px;font-weight:700;fill:var(--ink)}'+
+ '.pr20-h{font-size:40px;fill:var(--ink)}'+
+ '.pr20-f{stroke:var(--ink);stroke-width:2}'+
+ '.pr20-sel{fill:none;stroke:var(--ink);stroke-width:3;stroke-dasharray:8 6;opacity:0;transition:opacity .3s}'+
+ '.pr20-sel.on{opacity:1}'+
+ '.pr20-p{flex:1;min-width:0;border:3px solid var(--ink);background:var(--paper);padding:10px 14px;display:flex;flex-direction:column;gap:4px}'+
+ '.pr20-ph{font-size:26px;font-weight:700;margin-bottom:6px;color:var(--ink)}'+
+ '.pr20-i{font-size:23px;line-height:1.25;padding:4px 10px;border:2px solid transparent;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .3s}'+
+ '.pr20-i.on{border-color:var(--ink);background:var(--accent-soft)}'+
+ '.pr20-i.ed{border-color:var(--accent);background:var(--paper);box-shadow:inset 0 0 0 2px var(--accent)}'+
+ '.pr20-i.nw{font-weight:700;color:var(--accent)}'+
+ '.pr20-i.ck::before{content:"\\2713  "}'+
+ '.pr20-x{border-left:6px solid var(--accent);padding:6px 14px;font-size:26px;line-height:1.3;min-height:72px}'+
+ '.feed .stage .pr20-row{flex-direction:column;gap:10px}.feed .stage .pr20-st{flex:none;border-width:2px}'+
+ '.feed .stage .pr20-i{font-size:15px;padding:2px 8px}.feed .stage .pr20-ph{font-size:17px}'+
+ '.feed .stage .pr20-x{font-size:18px;min-height:0}'+
+'</style>';
+
+/* трикутники: [точки, колір, рамка виділення x,y,ш,в]; написи ліворуч */
+const PR20_T={7:['300,420 440,420 440,205','var(--mint)',292,197,156,231],
+ 5:['520,70 585,200 750,200','var(--coral)',512,62,246,146],
+ 6:['770,420 910,420 855,210','var(--accent)',762,202,156,226]};
+const PR20_L=[['Прямокутний',170],['Гострокутний',270],['Тупокутний',370]];
+/* рядки Вибірки (згори — об'єкт, що лежить вище): [ключ, ім'я за замовчуванням, нове ім'я] */
+const PR20_R=[[5,'Полілінія: фігура 5','Тупокутний трикутник'],[6,'Полілінія: фігура 6','Гострокутний трикутник'],
+ [7,'Полілінія: фігура 7','Прямокутний трикутник'],['t2','TextBox 2'],['t3','TextBox 3'],['t4','TextBox 4'],['h','Заголовок 1']];
+/* крок: [виділений трикутник, перейменовані, рядок у полі редагування, вигляд списку, підпис] */
+const PR20_S=[
+ [0,[],0,'pane','Імена дав PowerPoint: <b>тип + номер</b>. Котра «Полілінія» — прямокутний трикутник?'],
+ [7,[],0,'pane','Клацнули зелений трикутник — у Вибірці <b>підсвітився його рядок</b>: «Полілінія: фігура 7».'],
+ [7,[7],7,'pane','Клацнули рядок ще раз, увели <b>нове ім’я</b> і натиснули <b>Enter</b>.'],
+ [6,[7,6,5],0,'pane','Так само перейменували інші трикутники. Тепер одразу видно, де який.'],
+ [0,[7,6,5],0,'menu','<b>Анімація → Тригер → Після клацання</b>: у списку зрозумілі імена — перемикач не переплутаєш.']];
+
+W.pereim20={html:()=>{
+  const tri=Object.keys(PR20_T).map(k=>{const t=PR20_T[k];
+   return '<polygon class="pr20-f" points="'+t[0]+'" style="fill:'+t[1]+'"/>'+
+    '<rect class="pr20-sel" data-k="'+k+'" x="'+t[2]+'" y="'+t[3]+'" width="'+t[4]+'" height="'+t[5]+'"/>'}).join('');
+  const lab=PR20_L.map(l=>'<text class="pr20-t" x="24" y="'+l[1]+'">'+l[0]+'</text>').join('');
+  return PR20_CSS+'<div class="pr20"><div class="pr20-row">'+
+   '<div class="pr20-st"><svg viewBox="0 0 960 470" preserveAspectRatio="xMidYMid meet">'+
+   '<text class="pr20-h" x="24" y="70">Види трикутників</text>'+tri+lab+'</svg></div>'+
+   '<div class="pr20-p"><div class="pr20-ph"></div><div class="pr20-ls"></div></div></div>'+
+   '<div class="pr20-x"></div></div>';},
+ mount(r,d,api){
+  function step(k){
+   const s=PR20_S[k];
+   r.querySelectorAll('.pr20-sel').forEach(e=>e.classList.toggle('on',+e.dataset.k===s[0]));
+   let h;
+   if(s[3]==='menu'){
+    r.querySelector('.pr20-ph').textContent='Тригер → Після клацання';
+    h=['Заголовок 1','TextBox 4','TextBox 3','TextBox 2','Прямокутний трикутник','Гострокутний трикутник','Тупокутний трикутник']
+     .map((n,i)=>'<div class="pr20-i'+(i===4?' on ck':'')+(i>3?' nw':'')+'">'+n+'</div>').join('');
+   } else {
+    r.querySelector('.pr20-ph').textContent='Вибірка';
+    h=PR20_R.map(w=>{const nw=s[1].includes(w[0]);
+     const c=(w[0]===s[2]?' ed':(w[0]===s[0]?' on':''))+(nw?' nw':'');
+     return '<div class="pr20-i'+c+'">'+(nw?w[2]:w[1])+'</div>'}).join('');
+   }
+   r.querySelector('.pr20-ls').innerHTML=h;
+   r.querySelector('.pr20-x').innerHTML=s[4];
+  }
+  return{count:PR20_S.length-1,step}}};
+}
+{
+/* sections/7-r3/widgets/pokaz18.js */
+/* ===== 7 клас, урок 7-18: W.pokaz18 — одна презентація, різні довільні (користувацькі) покази =====
+   Презентація «Рослинний світ України» (8 слайдів, приклад § 3.1). Пробіл або клік — кроки:
+   0 звичайний показ — усі слайди по черзі; 1–3 покази «Лікарські рослини», «Червона книга України»,
+   «Рослинні символи України»; 4 показ зі своїм порядком. Файл презентації при цьому не змінюється.
+   Кольори — лише змінні теми; у стрічці учня (телефон) — дрібніші плитки. */
+const PK18_CSS='<style>'+
+ '.pk18{display:flex;flex-direction:column;gap:16px;flex:1;min-height:0}'+
+ '.pk18-h{font-size:22px;color:var(--muted);font-weight:600}'+
+ '.pk18-row{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}'+
+ '.pk18-s{flex:1 1 0;min-width:0;border:3px solid var(--ink);background:var(--paper);padding:6px 6px;text-align:center;transition:all .3s;position:relative}'+
+ '.pk18-s b{display:block;font-size:30px;line-height:1.1}'+
+ '.pk18-s span{display:block;font-size:17px;line-height:1.2}'+
+ '.pk18-row .off{opacity:.18}'+
+ '.pk18-row .on{background:var(--sun-soft);border-color:var(--sun)}'+
+ '.pk18-show{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;min-height:96px}'+
+ '.pk18-show .pk18-s{flex:1 1 0;max-width:150px}'+
+ '.pk18-a{font-size:26px;color:var(--muted)}'+
+ '.pk18-name{font-size:26px;font-weight:700;color:var(--accent)}'+
+ '.pk18-x{border-left:6px solid var(--accent);padding:6px 14px;font-size:26px;line-height:1.3;min-height:72px}'+
+ '.feed .stage .pk18-s b{font-size:18px}.feed .stage .pk18-s span{font-size:12px;overflow-wrap:anywhere}'+
+ '.feed .stage .pk18-row{gap:4px}.feed .stage .pk18-row .pk18-s span{display:none}.feed .stage .pk18-s{padding:3px 2px;border-width:2px}'+
+ '.feed .stage .pk18-show{gap:4px;min-height:0;flex-wrap:wrap}.feed .stage .pk18-show .pk18-s{flex:0 0 calc(25% - 3px)}'+
+ '.feed .stage .pk18-a{display:none}.feed .stage .pk18-name,.feed .stage .pk18-h{font-size:16px}'+
+ '.feed .stage .pk18-x{font-size:18px;min-height:0}'+
+'</style>';
+
+const PK18_S=['Рослинний світ України','Ромашка лікарська','М’ята перцева','Едельвейс альпійський','Сон-трава','Калина','Соняшник','Дякуємо за увагу!'];
+const PK18_P=[
+ ['Звичайний показ',[1,2,3,4,5,6,7,8],'Звичайний показ: усі <b>8 слайдів</b> по черзі — так, як вони лежать у файлі.'],
+ ['Лікарські рослини',[1,2,3,8],'Урок біології: показуємо лише <b>лікарські рослини</b>. Інші слайди пропускаємо.'],
+ ['Червона книга України',[1,4,5,8],'Класна година: лише рослини з <b>Червоної книги</b>.'],
+ ['Рослинні символи України',[1,6,7,8],'Свято: лише <b>рослинні символи</b>. Слайди 1 і 8 входять у кожен показ.'],
+ ['Свято (інший порядок)',[1,7,6,8],'Порядок у показі можна змінити: соняшник раніше за калину. <b>У файлі</b> порядок слайдів <b>не змінився</b>.']];
+
+W.pokaz18={html:()=>{
+  const S=(n,cls)=>'<div class="pk18-s '+(cls||'')+'" data-n="'+n+'"><b>'+n+'</b><span>'+PK18_S[n-1]+'</span></div>';
+  return PK18_CSS+'<div class="pk18">'+
+   '<div class="pk18-h">Файл презентації «Рослинний світ України»</div>'+
+   '<div class="pk18-row">'+[1,2,3,4,5,6,7,8].map(n=>S(n)).join('')+'</div>'+
+   '<div class="pk18-h">Що побачать глядачі: <span class="pk18-name"></span></div>'+
+   '<div class="pk18-show"></div>'+
+   '<div class="pk18-x"></div></div>';},
+ mount(r,d,api){
+  const q=s=>[...r.querySelectorAll(s)];
+  function step(k){
+   const p=PK18_P[k], set=p[1];
+   q('.pk18-row .pk18-s').forEach(e=>{const n=+e.dataset.n, on=set.includes(n);
+    e.classList.toggle('off',!on);e.classList.toggle('on',on&&k>0)});
+   r.querySelector('.pk18-name').textContent=p[0];
+   r.querySelector('.pk18-show').innerHTML=set.map((n,i)=>(i?'<span class="pk18-a">→</span>':'')+
+    '<div class="pk18-s'+(k>0?' on':'')+'"><b>'+n+'</b><span>'+PK18_S[n-1]+'</span></div>').join('');
+   r.querySelector('.pk18-x').innerHTML=p[2];
+  }
+  r.querySelector('.pk18-row').onclick=()=>api.setStep(0);
+  return{count:PK18_P.length-1,step}}};
+}
+{
+/* sections/7-r3/widgets/rozgal17.js */
+/* ===== 7 клас, урок 7-17: W.rozgal17 — звичайна й розгалужена презентація (структура «Відкриття нових земель», мал. 3.1) =====
+   Пробіл або клік — кроки: 0 слайди по черзі; 1 слайд-меню і внутрішні посилання; 2 зовнішні посилання;
+   3 кнопки дій повертають до меню. Кольори — лише змінні теми; у стрічці учня (телефон) — вужчі колонки. */
+const RZ17_CSS='<style>'+
+ '.rz17{display:flex;flex-direction:column;gap:18px;flex:1;min-height:0}'+
+ '.rz17-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;transition:opacity .3s}'+
+ '.rz17-s{border:3px solid var(--ink);background:var(--paper);padding:6px 12px;font-size:25px;line-height:1.2;text-align:center;transition:all .3s}'+
+ '.rz17-s b{display:block;font-size:18px;color:var(--muted);font-weight:600}'+
+ '.rz17-a{font-size:26px;color:var(--muted)}'+
+ '.rz17-map{display:grid;grid-template-columns:1fr 34px 1.1fr 62px 1.25fr 62px 1.35fr;align-items:center;gap:0 6px;transition:opacity .3s}'+
+ '.rz17-col{display:flex;flex-direction:column;gap:14px}'+
+ '.rz17-arr{display:flex;flex-direction:column;gap:14px;align-items:center}'+
+ '.rz17-arr span{font-size:30px;line-height:84px;color:var(--muted);transition:all .3s}'+
+ '.rz17-ext{border:3px dashed var(--ink);background:var(--paper);padding:8px 10px;font-size:22px;line-height:1.2;transition:all .3s}'+
+ '.rz17-back{display:inline-block;margin-top:4px;font-size:19px;padding:1px 8px;border:2px solid var(--ink);transition:all .3s}'+
+ '.rz17 .on{background:var(--sun-soft);border-color:var(--sun)}'+
+ '.rz17 .arr-on{color:var(--accent);font-weight:700}'+
+ '.rz17 .off{opacity:.12}'+
+ '.rz17 .gone{display:none}'+
+ '.rz17-line .rz17-s{font-size:19px;padding:4px 8px}'+
+ '.rz17-x{border-left:6px solid var(--accent);padding:6px 14px;font-size:26px;line-height:1.3;min-height:72px}'+
+ '.feed .stage .rz17-map{grid-template-columns:1fr 20px 1.2fr 30px 1.2fr;gap:0 2px}'+
+ '.feed .stage .rz17-map>.rz17-a4{display:none}'+
+ '.feed .stage .rz17-map>.rz17-c4{flex-direction:row;grid-column:1/-1;margin-top:12px;gap:6px}'+
+ '.feed .stage .rz17-ext{flex:1;font-size:15px;padding:4px 6px}'+
+ '.feed .stage .rz17-s{font-size:17px;padding:4px 6px}.feed .stage .rz17-s b{font-size:14px}'+
+ '.feed .stage .rz17-arr span{font-size:20px;line-height:56px}'+
+ '.feed .stage .rz17-back{font-size:14px}'+
+ '.feed .stage .rz17-x{font-size:20px;min-height:0}'+
+'</style>';
+
+W.rozgal17={html:()=>{
+  const S=(n,t,cls)=>'<div class="rz17-s '+(cls||'')+'"><b>Слайд '+n+'</b>'+t+'</div>';
+  const T=['Марко Поло','Христофор Колумб','Фернан Магеллан'];
+  const E=['Вікіпедія: «Книга чудес світу»','Інтерактивна карта подорожі Колумба','YouTube: відео про подорож Магеллана'];
+  return RZ17_CSS+'<div class="rz17">'+
+   '<div class="rz17-line">'+['Відкриття нових земель','Визначні мандрівники'].concat(T).map((t,i)=>(i?'<span class="rz17-a">→</span>':'')+S(i+1,t)).join('')+'</div>'+
+   '<div class="rz17-map">'+
+    '<div class="rz17-col">'+S(1,'Відкриття нових земель')+'</div>'+
+    '<div class="rz17-arr"><span>→</span></div>'+
+    '<div class="rz17-col">'+S(2,'Визначні мандрівники','rz17-menu')+'</div>'+
+    '<div class="rz17-arr rz17-in">'+T.map(()=>'<span>→</span>').join('')+'</div>'+
+    '<div class="rz17-col">'+T.map((t,i)=>'<div class="rz17-s rz17-t"><b>Слайд '+(i+3)+'</b>'+t+'<br><span class="rz17-back">⌂ до меню</span></div>').join('')+'</div>'+
+    '<div class="rz17-arr rz17-out rz17-a4">'+T.map(()=>'<span>⇢</span>').join('')+'</div>'+
+    '<div class="rz17-col rz17-c4">'+E.map(t=>'<div class="rz17-ext">'+t+'</div>').join('')+'</div>'+
+   '</div>'+
+   '<div class="rz17-x"></div></div>';},
+ mount(r,d,api){
+  const q=s=>[...r.querySelectorAll(s)];
+  const X=['Звичайна презентація: слайди показуються <b>по черзі</b>, один за одним.',
+   'Слайд 2 — <b>меню</b>. Клацнули ім’я мандрівника — <b>внутрішнє посилання</b> веде до його слайда.',
+   'З деяких слайдів — <b>зовнішні посилання</b>: сторінка в Інтернеті, карта, відео. Закрили — показ триває з того самого слайда.',
+   '<b>Кнопка дії</b> «⌂ до меню» повертає на слайд 2. Шлях показу вибирає доповідач — це <b>розгалуження</b>.'];
+  function step(k){
+   q('.rz17-line').forEach(e=>e.classList.toggle('gone',k>0));
+   q('.rz17-map').forEach(e=>e.classList.toggle('gone',k===0));
+   q('.rz17-menu').forEach(e=>e.classList.toggle('on',k===1));
+   q('.rz17-in span').forEach(e=>e.classList.toggle('arr-on',k===1));
+   q('.rz17-out span').forEach(e=>e.classList.toggle('arr-on',k===2));
+   q('.rz17-ext').forEach(e=>{e.classList.toggle('on',k===2);e.classList.toggle('off',k<2)});
+   q('.rz17-out').forEach(e=>e.classList.toggle('off',k<2));
+   q('.rz17-back').forEach(e=>{e.classList.toggle('on',k===3);e.classList.toggle('off',k<3)});
+   r.querySelector('.rz17-x').innerHTML=X[k];
+  }
+  r.querySelector('.rz17-line').onclick=()=>api.setStep(0);
+  return{count:3,step}}};
+}
+{
+/* sections/7-r3/widgets/tryger19.js */
+/* ===== 7 клас, урок 7-19: W.tryger19 — тригери: клацнули об'єкт-перемикач — почалася анімація =====
+   Слайд «Види трикутників» (вправа 3.2, § 3.2). Пробіл або клік — кроки:
+   0 показ почався, написи ліворуч; 1 клацнули тупокутний трикутник — до нього їде напис «Тупокутний»;
+   2 клацнули прямокутний — їде «Прямокутний»; 3 ще раз клацнули прямокутний — другий ефект того самого
+   перемикача: змінюється колір; 4 клацнули гострокутний — їде «Гострокутний». Порядок вибирає той, хто клацає.
+   Кольори — лише змінні теми; у стрічці учня (телефон) — дрібніший підпис. */
+const TR19_CSS='<style>'+
+ '.tr19{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}'+
+ '.tr19-st{flex:1;min-height:0;border:3px solid var(--ink);background:var(--paper);position:relative}'+
+ '.tr19-st svg{width:100%;height:100%;display:block}'+
+ '.tr19-t{font-size:34px;font-weight:700;fill:var(--ink)}'+
+ '.tr19-h{font-size:40px;fill:var(--ink)}'+
+ '.tr19-l{transition:transform .9s ease}'+
+ '.tr19-f{transition:fill .6s;stroke:var(--ink);stroke-width:2}'+
+ '.tr19-ring{fill:none;stroke:var(--ink);stroke-width:5;opacity:0;transition:opacity .3s}'+
+ '.tr19-ring.on{opacity:1}'+
+ '.tr19-x{border-left:6px solid var(--accent);padding:6px 14px;font-size:26px;line-height:1.3;min-height:72px}'+
+ '.feed .stage .tr19-x{font-size:18px;min-height:0}.feed .stage .tr19-st{border-width:2px;flex:none}'+
+'</style>';
+
+/* написи: [текст, початок x,y, ціль x,y]; трикутники: [точки, колір]; кільце «клацання» — центр трикутника */
+const TR19_L=[['Прямокутний',24,170,318,452],['Тупокутний',24,270,600,240],['Гострокутний',24,370,724,452]];
+const TR19_T=[['330,405 470,405 470,190','var(--mint)',430,330],['560,60 625,190 790,190','var(--coral)',650,155],['800,405 940,405 885,195','var(--accent)',875,335]];
+/* крок: які написи вже переїхали, колір прямокутного, де кільце, підпис */
+const TR19_S=[
+ [[],0,-1,'Показ почався. Написи стоять ліворуч. Клацнемо <b>тупокутний</b> трикутник.'],
+ [[1],0,1,'Клацнули тупокутний трикутник — це <b>перемикач анімації</b>. До нього поїхав напис «Тупокутний».'],
+ [[1,0],0,0,'Клацнули прямокутний трикутник — поїхав напис «Прямокутний». Порядок вибирає той, хто клацає.'],
+ [[1,0],1,0,'Ще раз клацнули прямокутний — його <b>другий ефект</b>: змінився колір. Один перемикач — кілька ефектів.'],
+ [[1,0,2],1,2,'Клацнули гострокутний — поїхав останній напис. На слайді <b>три перемикачі</b> анімації.']];
+
+W.tryger19={html:()=>{
+  const tri=TR19_T.map((t,i)=>'<polygon class="tr19-f" data-i="'+i+'" points="'+t[0]+'" style="fill:'+t[1]+'"/>').join('');
+  const lab=TR19_L.map((l,i)=>'<g class="tr19-l" data-i="'+i+'" style="transform:translate('+l[1]+'px,'+l[2]+'px)"><text class="tr19-t" x="0" y="0">'+l[0]+'</text></g>').join('');
+  return TR19_CSS+'<div class="tr19">'+
+   '<div class="tr19-st"><svg viewBox="0 0 960 480" preserveAspectRatio="xMidYMid meet">'+
+   '<text class="tr19-h" x="24" y="72">Види трикутників</text>'+tri+lab+
+   '<circle class="tr19-ring" r="34" cx="0" cy="0"/></svg></div>'+
+   '<div class="tr19-x"></div></div>';},
+ mount(r,d,api){
+  const q=s=>[...r.querySelectorAll(s)];
+  function step(k){
+   const s=TR19_S[k];
+   q('.tr19-l').forEach(g=>{const i=+g.dataset.i, l=TR19_L[i], m=s[0].includes(i);
+    g.style.transform='translate('+(m?l[3]:l[1])+'px,'+(m?l[4]:l[2])+'px)'});
+   r.querySelector('.tr19-f[data-i="0"]').style.fill=s[1]?'var(--sun)':TR19_T[0][1];
+   const ring=r.querySelector('.tr19-ring');
+   if(s[2]<0) ring.classList.remove('on');
+   else {ring.setAttribute('cx',TR19_T[s[2]][2]);ring.setAttribute('cy',TR19_T[s[2]][3]);ring.classList.add('on')}
+   r.querySelector('.tr19-x').innerHTML=s[3];
+  }
+  return{count:TR19_S.length-1,step}}};
+}
+{
+/* sections/7-r4/widgets/dorizhky24.js */
+/* ===== 7 клас, урок 7-24: W.dorizhky24 — від сценарію до доріжок відеоредактора =====
+   Приклад-розкадровка «Осінь у місті» (5 кадрів, 30 с; свій приклад уроку, не з підручника).
+   Пробіл або клік — кроки: 0 порожня шкала часу; 1…5 — кадр зі сценарію (рядок таблиці підсвічується)
+   стає на доріжку «Кадри», його звук — на «Голос» або «Музика»; 6 — підсумок: тривалість фільму = сума секунд.
+   Кольори — лише змінні теми. Учнівська сторінка (.student): під віджетом кнопки «Назад / Далі» — щільніше;
+   у стрічці учня (телефон вертикально, .feed) — свої розміри шрифтів. */
+const DR24_CSS='<style>'+
+ '.dr24{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}'+
+ '.dr24-t{width:100%;border-collapse:collapse;font-size:24px;line-height:1.2}'+
+ '.dr24-t th,.dr24-t td{border:2px solid var(--line);padding:4px 10px;text-align:left}'+
+ '.dr24-t th{background:var(--accent-soft)}'+
+ '.dr24-t td.n,.dr24-t th.n{text-align:center;width:52px}.dr24-t td.s,.dr24-t th.s{text-align:center;width:90px}'+
+ '.dr24-t tr.off td{color:var(--muted)}'+
+ '.dr24-t tr.on td{background:var(--sun-soft)}'+
+ '.dr24-tl{display:grid;grid-template-columns:120px 1fr;gap:4px 10px;padding-right:22px;align-items:center}'+
+ '.dr24-l{font-size:23px;font-weight:700;text-align:right}'+
+ '.dr24-tr{position:relative;height:48px;border:2px solid var(--line);background:var(--paper)}'+
+ '.dr24-ru{position:relative;height:26px}'+
+ '.dr24-ru span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;font-size:20px;color:var(--muted)}'+
+ '.dr24-b{position:absolute;top:3px;bottom:3px;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1.1;overflow:hidden;white-space:nowrap;opacity:0;transition:opacity .35s}'+
+ '.dr24-b.vis{opacity:1}'+
+ '.dr24-k{background:var(--accent-soft)}.dr24-g{background:var(--coral-soft)}.dr24-m{background:var(--mint-soft)}'+
+ '.dr24-b.on{background:var(--sun-soft);border-color:var(--sun)}'+
+ '.dr24-x{border-left:6px solid var(--accent);padding:6px 14px;font-size:25px;line-height:1.3;min-height:66px}'+
+ '.student .stage .dr24{gap:6px}.student .stage .dr24-t th,.student .stage .dr24-t td{padding:1px 10px}'+
+ '.student .stage .dr24-tr{height:36px}.student .stage .dr24-ru{height:22px}.student .stage .dr24-x{min-height:0}'+
+ '.feed .stage .dr24-t{font-size:19px}.feed .stage .dr24-t th,.feed .stage .dr24-t td{padding:2px 5px}'+
+ '.feed .stage .dr24-t td.n,.feed .stage .dr24-t th.n{width:26px}.feed .stage .dr24-t td.s,.feed .stage .dr24-t th.s{width:44px}'+
+ '.feed .stage .dr24-t th.s{font-size:0}.feed .stage .dr24-t th.s:after{content:"с";font-size:19px}'+
+ '.feed .stage .dr24-tl{grid-template-columns:76px 1fr;gap:5px 6px;padding-right:14px}'+
+ '.feed .stage .dr24-l{font-size:18px}.feed .stage .dr24-tr{height:38px}'+
+ '.feed .stage .dr24-b{font-size:14px;top:2px;bottom:2px;white-space:normal;text-align:center}.feed .stage .dr24-ru{height:22px}'+
+ '.feed .stage .dr24-ru span{font-size:15px}.feed .stage .dr24-x{font-size:21px;min-height:0}'+
+'</style>';
+
+const DR24_T=30;
+/* кадр: [що бачимо, що чуємо, секунд, підпис на доріжці, пояснення] */
+const DR24_F=[
+ ['Титри «Осінь у місті»','музика',4,'Титри','<b>Кадр 1</b> — титри з назвою, 4 с. Звучить музика.'],
+ ['Фото: парк у жовтому листі','голос диктора, тихо музика',6,'Фото парку','<b>Кадр 2</b> — фото, 6 с. Диктор розповідає, музика стає тихішою.'],
+ ['Відео: падає листя','звук з відео',8,'Відео','<b>Кадр 3</b> — відео, 8 с. Звучить сам відеофрагмент: шелест листя.'],
+ ['Фото: каштани на лавці','голос диктора, тихо музика',6,'Фото каштанів','<b>Кадр 4</b> — фото, 6 с. Знову голос диктора.'],
+ ['Кінцеві титри: автори, джерела','музика',6,'Кінцеві титри','<b>Кадр 5</b> — кінцеві титри, 6 с: хто робив фільм і звідки фото й музика.']];
+/* звукові блоки: [доріжка 0 голос / 1 музика, початок, тривалість, кадр 1–5, підпис];
+   кадри стоять 0–4, 4–10, 10–18, 18–24, 24–30 с; під відео (кадр 3) — лише його власний звук */
+const DR24_S=[[1,0,4,1,'музика'],[0,4,6,2,'диктор'],[1,4,6,2,'тихо'],[0,18,6,4,'диктор'],[1,18,6,4,'тихо'],[1,24,6,5,'музика']];
+
+W.dorizhky24={html:()=>{
+  const pc=s=>(s/DR24_T*100).toFixed(3)+'%';
+  let t='<table class="dr24-t"><tr><th class="n">№</th><th>Що бачимо</th><th>Що чуємо</th><th class="s">Секунд</th></tr>'+
+   DR24_F.map((f,i)=>'<tr data-i="'+i+'"><td class="n">'+(i+1)+'</td><td>'+f[0]+'</td><td>'+f[1]+'</td><td class="s">'+f[2]+'</td></tr>').join('')+'</table>';
+  let st=0,kad='';
+  DR24_F.forEach((f,i)=>{kad+='<div class="dr24-b dr24-k" data-k="'+(i+1)+'" style="left:'+pc(st)+';width:'+pc(f[2])+'">'+f[3]+'</div>';st+=f[2];});
+  const snd=[[],[]];
+  DR24_S.forEach(s=>snd[s[0]].push('<div class="dr24-b '+(s[0]?'dr24-m':'dr24-g')+'" data-k="'+s[3]+'" style="left:'+pc(s[1])+';width:'+pc(s[2])+'">'+s[4]+'</div>'));
+  let ru='';for(let s=0;s<=DR24_T;s+=5) ru+='<span style="left:'+pc(s)+'">'+s+' с</span>';
+  return DR24_CSS+'<div class="dr24">'+t+
+   '<div class="dr24-tl">'+
+    '<div></div><div class="dr24-ru">'+ru+'</div>'+
+    '<div class="dr24-l">Кадри</div><div class="dr24-tr">'+kad+'</div>'+
+    '<div class="dr24-l">Голос</div><div class="dr24-tr">'+snd[0].join('')+'</div>'+
+    '<div class="dr24-l">Музика</div><div class="dr24-tr">'+snd[1].join('')+'</div>'+
+   '</div><div class="dr24-x"></div></div>';},
+ mount(r,d,api){
+  const rows=[...r.querySelectorAll('.dr24-t tr[data-i]')];
+  const blocks=[...r.querySelectorAll('.dr24-b')];
+  const x=r.querySelector('.dr24-x');
+  function step(k){
+   const last=Math.min(k,DR24_F.length);
+   rows.forEach((e,i)=>{e.classList.toggle('on',k<=DR24_F.length&&i===k-1);e.classList.toggle('off',k>0&&k<=DR24_F.length&&i>=k)});
+   blocks.forEach(b=>{const n=+b.dataset.k;b.classList.toggle('vis',n<=last);b.classList.toggle('on',k<=DR24_F.length&&n===k)});
+   let sum=0;DR24_F.slice(0,last).forEach(f=>sum+=f[2]);
+   if(k===0) x.innerHTML='Сценарій — у таблиці. Перенесемо його кадр за кадром на шкалу часу відеоредактора.';
+   else if(k<=DR24_F.length) x.innerHTML=DR24_F[k-1][4]+' Уже: <b>'+sum+' с</b>.';
+   else x.innerHTML='Фільм триває <b>4 + 6 + 8 + 6 + 6 = 30 с</b> — сума секунд усіх кадрів. Сценарій уже каже, що на якій доріжці лежатиме.';
+  }
+  return{count:DR24_F.length+1,step}}};
+}
+{
+/* sections/7-r4/widgets/formaty21.js */
+/* ===== 7 клас, урок 7-21: W.formaty21 — аудіо, відео чи ні? Розкладаємо файли за розширенням імені =====
+   Пробіл або клік — кроки: 0 усі файли в купці; 1…8 — по одному файлу переходить у свій стовпчик
+   («Аудіо», «Відео», «Не аудіо й не відео»), унизу — чому. Розширення й описи — таблиця 4.1 підручника.
+   Кольори — лише змінні теми; у стрічці учня (телефон) — дрібніші картки. */
+const FM21_CSS='<style>'+
+ '.fm21{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}'+
+ '.fm21-pool{display:flex;flex-wrap:wrap;gap:10px;min-height:64px;align-content:flex-start}'+
+ '.fm21-cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;flex:1;min-height:0}'+
+ '.fm21-col{border:3px solid var(--ink);background:var(--paper);padding:8px 10px;display:flex;flex-direction:column;gap:8px}'+
+ '.fm21-col h4{margin:0;font-size:25px;line-height:1.2}'+
+ '.fm21-f{border:2px solid var(--ink);background:var(--paper);padding:4px 12px;font-size:24px;line-height:1.25;white-space:nowrap;transition:background .3s}'+
+ '.fm21-f b{font-family:Consolas,monospace}'+
+ '.fm21-f.on{background:var(--sun-soft);border-color:var(--sun)}'+
+ '.fm21-a{border-color:var(--accent)}.fm21-v{border-color:var(--coral)}'+
+ '.fm21-x{border-left:6px solid var(--accent);padding:6px 14px;font-size:25px;line-height:1.3;min-height:70px}'+
+ '.feed .stage .fm21-cols{grid-template-columns:1fr;gap:6px}'+
+ '.feed .stage .fm21-col{flex-direction:row;flex-wrap:wrap;align-items:center;padding:4px 6px;gap:5px}'+
+ '.feed .stage .fm21-col h4{font-size:16px;width:100%}'+
+ '.feed .stage .fm21-f{font-size:15px;padding:2px 6px}'+
+ '.feed .stage .fm21-pool{min-height:0;gap:5px}'+
+ '.feed .stage .fm21-x{font-size:17px;min-height:0}'+
+'</style>';
+
+/* [ім’я, розширення, стовпчик 0 аудіо / 1 відео / 2 інше, пояснення] */
+const FM21_F=[
+ ['пісня','mp3',0,'<b>mp3</b> — аудіо. Стиснення з частковою втратою даних, найпоширеніший формат звуку.'],
+ ['фільм','mp4',1,'<b>mp4</b> — відео. Цифрове телебачення, фільми, записи камери телефона.'],
+ ['вірш','docx',2,'<b>docx</b> — текстовий документ Word. Не аудіо й не відео.'],
+ ['запис','wav',0,'<b>wav</b> — аудіо без стиснення (Windows). Звук якісний, але файл великий.'],
+ ['кліп','mov',1,'<b>mov</b> — відео QuickTime, технологія Apple.'],
+ ['мелодія','mid',0,'<b>mid</b> — MIDI: не сам звук, а <b>команди</b> для синтезатора — які ноти зіграти.'],
+ ['фото','jpg',2,'<b>jpg</b> — графічний файл, малюнок. Не аудіо й не відео.'],
+ ['урок','wmv',1,'<b>wmv</b> — відео Microsoft. Його «брат» для звуку — <b>wma</b>.']];
+
+W.formaty21={html:()=>{
+  const card=(f,i)=>'<span class="fm21-f '+(f[2]===0?'fm21-a':f[2]===1?'fm21-v':'')+'" data-i="'+i+'">'+f[0]+'.<b>'+f[1]+'</b></span>';
+  return FM21_CSS+'<div class="fm21">'+
+   '<div class="fm21-pool">'+FM21_F.map(card).join('')+'</div>'+
+   '<div class="fm21-cols">'+['Аудіо','Відео','Не аудіо й не відео'].map((h,c)=>'<div class="fm21-col" data-c="'+c+'"><h4>'+h+'</h4></div>').join('')+'</div>'+
+   '<div class="fm21-x"></div></div>';},
+ mount(r,d,api){
+  const pool=r.querySelector('.fm21-pool');
+  const cards=[...r.querySelectorAll('.fm21-f')];
+  const cols=[...r.querySelectorAll('.fm21-col')];
+  function step(k){
+   cards.forEach((e,i)=>{
+    const dst=i<k?cols[FM21_F[i][2]]:pool;
+    if(e.parentNode!==dst) dst.appendChild(e);
+    e.classList.toggle('on',i===k-1);
+   });
+   /* порядок у купці — як на початку */
+   cards.forEach((e,i)=>{if(i>=k) pool.appendChild(e)});
+   r.querySelector('.fm21-x').innerHTML=k?FM21_F[k-1][3]:'Аудіо, відео чи ні? Дивимося на <b>розширення</b> — частину імені після крапки.';
+  }
+  return{count:FM21_F.length,step}}};
+}
+{
+/* sections/7-r5/widgets/animation26.js */
+/* ===== 7 клас, урок 7-26: два віджети про анімацію (свої приклади уроку, не з підручника) =====
+   W.kadry26 — ілюзія руху: 16 кадрів м’ячика, що підстрибує; пробіл або клік — швидкість показу
+     0 — плівка з 16 кадрів; 1 — 1 кадр/с; 2 — 4 кадри/с; 3 — 12 кадрів/с; 4 — 24 кадри/с (як у кіно).
+   W.morf26 — морфінг: 0 — лише два ключові кадри (квадрат і круг); 1 — програма обчислює 7 проміжних;
+     2 — показ усіх 9 кадрів туди й назад.
+   Кольори — лише змінні теми (проміжні — color-mix між --accent і --coral).
+   Показ іде таймером; новий крок зупиняє попередній. Учнівська стрічка (.feed) — екран під плівкою. */
+const AN26_CSS='<style>'+
+ '.kd26,.mf26{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}'+
+ '.kd26-strip,.mf26-strip{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap}'+
+ '.kd26-th{flex:1 1 0;max-width:70px;border:2px solid var(--line);background:var(--paper);transition:border-color .1s,background .1s}'+
+ '.kd26-th.on{border-color:var(--sun);background:var(--sun-soft)}'+
+ '.kd26-th svg,.mf26-c svg{display:block;width:100%;height:auto}'+
+ '.kd26-row,.mf26-row{display:flex;gap:24px;align-items:stretch;flex:1;min-height:0}'+
+ '.kd26-scr,.mf26-scr{flex:0 0 auto;width:300px;border:3px solid var(--ink);background:var(--paper);display:flex;align-items:center;justify-content:center}'+
+ '.kd26-scr svg,.mf26-scr svg{width:100%;height:auto;max-height:100%}'+
+ '.kd26-info{flex:1;display:flex;flex-direction:column;gap:12px;justify-content:center}'+
+ '.kd26-fps{font-size:44px;font-weight:800;color:var(--accent)}'+
+ '.kd26-x,.mf26-x{border-left:6px solid var(--accent);padding:6px 14px;font-size:27px;line-height:1.3}'+
+ '.mf26-x{flex:1;align-self:center}'+
+ '.mf26-c{flex:1 1 0;max-width:118px;display:flex;flex-direction:column;align-items:center;gap:4px}'+
+ '.mf26-b{width:100%;border:2px solid var(--line);background:var(--paper);position:relative}'+
+ '.mf26-c.key .mf26-b{border:3px solid var(--ink)}'+
+ '.mf26-c .q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--muted);border:2px dashed var(--line);background:var(--paper)}'+
+ '.mf26-c.vis .q{display:none}'+
+ '.mf26-c.on .mf26-b{border-color:var(--sun);background:var(--sun-soft)}'+
+ '.mf26-l{font-size:21px;color:var(--muted);white-space:nowrap}'+
+ '.mf26-c.key .mf26-l{color:var(--ink);font-weight:700}'+
+ '.feed .stage .kd26-row,.feed .stage .mf26-row{flex-direction:column;gap:10px;align-items:center}'+
+ '.feed .stage .kd26-scr,.feed .stage .mf26-scr{width:200px}'+
+ '.feed .stage .kd26-strip,.feed .stage .mf26-strip{flex-wrap:wrap;gap:3px}'+
+ '.feed .stage .kd26-th{flex:0 0 calc(12.5% - 3px)}'+
+ '.feed .stage .mf26-c{flex:0 0 calc(20% - 3px)}.feed .stage .mf26-l{font-size:14px}'+
+ '.feed .stage .kd26-fps{font-size:30px}.feed .stage .kd26-x,.feed .stage .mf26-x{font-size:20px}'+
+ '.student .stage .kd26,.student .stage .mf26{gap:8px}'+
+'</style>';
+
+/* ---------- W.kadry26 ---------- */
+const KD26_N=16;
+function kd26Ball(i){
+  const t=i/KD26_N, h=4*t*(1-t);                 // висота: парабола, на 0 і 1 — земля
+  const r=12, g=110, cy=g-r-h*82;
+  const sq=(i===0)?1:0;                          // у кадрі 0 м’ячик торкається землі — сплющений
+  const rx=r*(sq?1.3:1), ry=r*(sq?0.72:1), y=sq?g-ry:cy;
+  return '<svg viewBox="0 0 100 120"><line x1="6" y1="'+g+'" x2="94" y2="'+g+'" stroke="var(--ink)" stroke-width="3"/>'+
+    '<ellipse cx="50" cy="'+(g+3)+'" rx="'+(14-8*h).toFixed(1)+'" ry="2.5" fill="var(--line)"/>'+
+    '<ellipse cx="50" cy="'+y.toFixed(1)+'" rx="'+rx.toFixed(1)+'" ry="'+ry.toFixed(1)+'" fill="var(--accent)" stroke="var(--ink)" stroke-width="2"/></svg>';
+}
+const KD26_S=[
+ ['16 кадрів','16 малюнків м’ячика. Кожен трохи відрізняється від попереднього.'],
+ ['1 кадр за секунду','Бачимо окремі малюнки — руху ще немає.'],
+ ['4 кадри за секунду','М’ячик уже стрибає, але рух смикається.'],
+ ['12 кадрів за секунду','Рух плавний. З такою швидкістю часто роблять мультфільми.'],
+ ['24 кадри за секунду','Як у кіно: око не помічає зміни кадрів. Це <b>ілюзія руху</b>.']];
+const KD26_FPS=[0,1,4,12,24];
+
+W.kadry26={html:()=>{
+  let s='';for(let i=0;i<KD26_N;i++) s+='<div class="kd26-th" data-i="'+i+'">'+kd26Ball(i)+'</div>';
+  return AN26_CSS+'<div class="kd26"><div class="kd26-strip">'+s+'</div>'+
+   '<div class="kd26-row"><div class="kd26-scr"></div>'+
+   '<div class="kd26-info"><div class="kd26-fps"></div><div class="kd26-x"></div></div></div></div>';},
+ mount(r,d,api){
+  const th=[...r.querySelectorAll('.kd26-th')], scr=r.querySelector('.kd26-scr'),
+        fps=r.querySelector('.kd26-fps'), x=r.querySelector('.kd26-x');
+  const pics=[];for(let i=0;i<KD26_N;i++) pics.push(kd26Ball(i));
+  let timer=null, cur=0;
+  function show(i){cur=i;scr.innerHTML=pics[i];th.forEach((e,k)=>e.classList.toggle('on',k===i));}
+  function step(k){
+   if(timer){clearInterval(timer);timer=null;}
+   fps.textContent=KD26_S[k][0];x.innerHTML=KD26_S[k][1];
+   show(0);
+   if(KD26_FPS[k]) timer=setInterval(()=>{ if(!r.isConnected){clearInterval(timer);timer=null;return;} show((cur+1)%KD26_N); },1000/KD26_FPS[k]);
+  }
+  return{count:KD26_S.length-1,step}}};
+
+/* ---------- W.morf26 ---------- */
+const MF26_N=9;
+function mf26Shape(k){
+  const p=k/(MF26_N-1), pc=Math.round(p*100);
+  return '<svg viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="'+(38*p).toFixed(1)+'" '+
+    'style="fill:color-mix(in srgb, var(--coral) '+pc+'%, var(--accent))" stroke="var(--ink)" stroke-width="2"/></svg>';
+}
+const MF26_X=[
+ 'Художник малює лише <b>два ключові кадри</b>: квадрат і круг іншого кольору.',
+ 'Програма сама обчислює <b>7 проміжних кадрів</b>: кути все кругліші, колір поступово змінюється.',
+ 'Кадри один за одним — квадрат плавно перетворюється на круг. Це <b>морфінг</b>.'];
+
+W.morf26={html:()=>{
+  let s='';
+  for(let k=0;k<MF26_N;k++){
+   const key=(k===0||k===MF26_N-1);
+   s+='<div class="mf26-c'+(key?' key vis':'')+'" data-k="'+k+'"><div class="mf26-b">'+mf26Shape(k)+(key?'':'<div class="q">?</div>')+'</div>'+
+      '<div class="mf26-l">'+(key?'ключовий':'кадр '+(k+1))+'</div></div>';
+  }
+  return AN26_CSS+'<div class="mf26"><div class="mf26-strip">'+s+'</div>'+
+   '<div class="mf26-row"><div class="mf26-scr"></div><div class="mf26-x"></div></div></div>';},
+ mount(r,d,api){
+  const cells=[...r.querySelectorAll('.mf26-c')], scr=r.querySelector('.mf26-scr'), x=r.querySelector('.mf26-x');
+  const pics=[];for(let k=0;k<MF26_N;k++) pics.push(mf26Shape(k));
+  const seq=[];for(let k=0;k<MF26_N;k++) seq.push(k);for(let k=MF26_N-2;k>0;k--) seq.push(k);
+  let timer=null, pos=0;
+  function show(k){scr.innerHTML=pics[k];cells.forEach((c,i)=>c.classList.toggle('on',i===k));}
+  function step(n){
+   if(timer){clearInterval(timer);timer=null;}
+   cells.forEach((c,i)=>{if(i>0&&i<MF26_N-1) c.classList.toggle('vis',n>=1);});
+   x.innerHTML=MF26_X[n];
+   show(n===0?0:(n===1?0:0));
+   if(n===2){pos=0;timer=setInterval(()=>{ if(!r.isConnected){clearInterval(timer);timer=null;return;} pos=(pos+1)%seq.length; show(seq[pos]); },180);}
+   else if(n===0) cells.forEach(c=>c.classList.remove('on'));
+  }
+  return{count:MF26_X.length-1,step}}};
+}
+{
+/* sections/7-r5/widgets/gif27.js */
+/* ===== 7 клас, урок 7-27: віджет про налаштування GIF-анімації (свій приклад уроку) =====
+   W.zatrymka27 — 8 кадрів кольорового круга, що обертається (як у завданні 1 підручника); під кожним кадром — Delay,
+     як у сервісі ezgif.com. Пробіл або клік:
+     0 — Delay time 50 (0,5 с, 2 кадри/с); 1 — 20 (0,2 с, 5 кадрів/с — так ставить сервіс);
+     2 — 5 (0,05 с, 20 кадрів/с); 3 — кадр 8: Delay 100 — пауза 1 с після кожного оберту;
+     4 — Loop count 2: анімація програється двічі й зупиняється.
+   Затримка в GIF — у сотих частках секунди. Кольори — лише змінні теми. Показ іде таймером; новий крок зупиняє попередній. */
+const ZT27_CSS='<style>'+
+ '.zt27{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}'+
+ '.zt27-strip{display:flex;gap:8px;justify-content:center}'+
+ '.zt27-c{flex:1 1 0;max-width:118px;display:flex;flex-direction:column;align-items:center;gap:4px}'+
+ '.zt27-b{width:100%;border:2px solid var(--line);background:var(--paper);transition:border-color .1s,background .1s}'+
+ '.zt27-c.on .zt27-b{border-color:var(--sun);background:var(--sun-soft)}'+
+ '.zt27-b svg,.zt27-scr svg{display:block;width:100%;height:auto}'+
+ '.zt27-d{font-size:21px;color:var(--muted);white-space:nowrap}'+
+ '.zt27-d b{color:var(--ink)}.zt27-c.long .zt27-d b{color:var(--coral)}'+
+ '.zt27-row{display:flex;gap:24px;align-items:stretch;flex:1;min-height:0}'+
+ '.zt27-scr{flex:0 0 auto;width:250px;border:3px solid var(--ink);background:var(--paper);display:flex;align-items:center;justify-content:center;position:relative}'+
+ '.zt27-loop{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:21px;color:var(--muted)}'+
+ '.zt27-info{flex:1;display:flex;flex-direction:column;gap:10px;justify-content:center}'+
+ '.zt27-set{font-size:36px;font-weight:800;color:var(--accent)}'+
+ '.zt27-calc{font-size:27px;font-weight:700}'+
+ '.zt27-x{border-left:6px solid var(--accent);padding:6px 14px;font-size:27px;line-height:1.3}'+
+ '.feed .stage .zt27-row{flex-direction:column;gap:10px;align-items:center}'+
+ '.feed .stage .zt27-scr{width:170px}'+
+ '.feed .stage .zt27-strip{flex-wrap:wrap;gap:3px}'+
+ '.feed .stage .zt27-c{flex:0 0 calc(25% - 3px)}.feed .stage .zt27-d{font-size:14px}'+
+ '.feed .stage .zt27-set{font-size:26px}.feed .stage .zt27-calc{font-size:20px}.feed .stage .zt27-x{font-size:20px}'+
+ '.student .stage .zt27{gap:8px}'+
+'</style>';
+
+const ZT27_N=8;
+function zt27Wheel(i){
+  const col=['var(--coral)','var(--sun)','var(--mint)','var(--accent)'];
+  let s='<svg viewBox="0 0 100 100"><g transform="rotate('+(i*360/ZT27_N)+' 50 50)">';
+  for(let k=0;k<4;k++){
+   const a0=(k*90-90)*Math.PI/180, a1=((k+1)*90-90)*Math.PI/180;
+   const x0=50+40*Math.cos(a0), y0=50+40*Math.sin(a0), x1=50+40*Math.cos(a1), y1=50+40*Math.sin(a1);
+   // вигнута межа сектора — «вихор», як на малюнку круга з підручника
+   const mx=50+24*Math.cos(a0+0.75), my=50+24*Math.sin(a0+0.75);
+   s+='<path d="M50 50 Q'+mx.toFixed(1)+' '+my.toFixed(1)+' '+x0.toFixed(1)+' '+y0.toFixed(1)+
+      ' A40 40 0 0 1 '+x1.toFixed(1)+' '+y1.toFixed(1)+' Q'+(50+24*Math.cos(a1+0.75)).toFixed(1)+' '+(50+24*Math.sin(a1+0.75)).toFixed(1)+
+      ' 50 50Z" fill="'+col[k]+'"/>';
+  }
+  return s+'</g><circle cx="50" cy="50" r="40" fill="none" stroke="var(--ink)" stroke-width="2.5"/></svg>';
+}
+// [налаштування, обчислення, пояснення, затримки кадрів (сотих секунди), кількість циклів (0 — без кінця)]
+const ZT27_S=[
+ ['Delay time: 50','50 сотих = 0,5 с → 2 кадри за секунду','Повільно: видно окремі кадри, круг «смикається».',[50,50,50,50,50,50,50,50],0],
+ ['Delay time: 20','20 сотих = 0,2 с → 5 кадрів за секунду','Так сервіс ставить сам. Круг уже обертається.',[20,20,20,20,20,20,20,20],0],
+ ['Delay time: 5','5 сотих = 0,05 с → 20 кадрів за секунду','Менша затримка — швидша й плавніша анімація.',[5,5,5,5,5,5,5,5],0],
+ ['Кадр 8: Delay 100','100 сотих = 1 с','Кожен кадр може мати свою тривалість: після оберту — пауза.',[5,5,5,5,5,5,5,100],0],
+ ['Loop count: 2','2 цикли — і стоп','Порожнє поле — повторювати без кінця. Число — стільки разів.',[5,5,5,5,5,5,5,5],2]];
+
+W.zatrymka27={html:()=>{
+  let s='';
+  for(let i=0;i<ZT27_N;i++) s+='<div class="zt27-c" data-i="'+i+'"><div class="zt27-b">'+zt27Wheel(i)+'</div>'+
+    '<div class="zt27-d">Delay: <b>50</b></div></div>';
+  return ZT27_CSS+'<div class="zt27"><div class="zt27-strip">'+s+'</div>'+
+   '<div class="zt27-row"><div class="zt27-scr"><div class="zt27-pic"></div><div class="zt27-loop"></div></div>'+
+   '<div class="zt27-info"><div class="zt27-set"></div><div class="zt27-calc"></div><div class="zt27-x"></div></div></div></div>';},
+ mount(r,d,api){
+  const cells=[...r.querySelectorAll('.zt27-c')], pic=r.querySelector('.zt27-pic'), loop=r.querySelector('.zt27-loop'),
+        set=r.querySelector('.zt27-set'), calc=r.querySelector('.zt27-calc'), x=r.querySelector('.zt27-x');
+  const pics=[];for(let i=0;i<ZT27_N;i++) pics.push(zt27Wheel(i));
+  let timer=null, run=0;
+  function show(i){pic.innerHTML=pics[i];cells.forEach((c,k)=>c.classList.toggle('on',k===i));}
+  function step(n){
+   if(timer){clearTimeout(timer);timer=null;}
+   const S=ZT27_S[n], dl=S[3], loops=S[4], my=++run;
+   set.textContent=S[0];calc.textContent=S[1];x.textContent=S[2];
+   cells.forEach((c,k)=>{c.querySelector('b').textContent=dl[k];c.classList.toggle('long',dl[k]>=100&&n===3);});
+   let i=0, cyc=1;
+   loop.textContent=loops?('цикл 1 з '+loops):'';
+   show(0);
+   const tick=()=>{
+    if(my!==run||!r.isConnected){timer=null;return;}
+    if(i===ZT27_N-1){
+     if(loops&&cyc>=loops){loop.textContent='зупинилась після '+loops+' циклів';timer=null;return;}
+     cyc++; if(loops) loop.textContent='цикл '+cyc+' з '+loops;
+    }
+    i=(i+1)%ZT27_N; show(i);
+    timer=setTimeout(tick,dl[i]*10);
+   };
+   timer=setTimeout(tick,dl[0]*10);
+  }
+  return{count:ZT27_S.length-1,step}}};
+}
+{
+/* sections/7-r5/widgets/krita28.js */
+/* ===== 7 клас, урок 7-28: віджет «Шари анімації — прозорі плівки» (свій приклад уроку, як сцена в Krita) =====
+   W.plivky28 — праворуч «екран» (те, що бачить глядач), ліворуч — три плівки-шари (Тло, М'яч, Пташка),
+     унизу — монтажний стіл 3 × 8 кадрів, як у Krita. Пробіл або клік:
+     0 — шар Тло: нерухомий фон, один кадр на весь мультфільм;
+     1 — шар М'яч: прозора плівка, 8 кадрів (м'яч щоразу в іншому місці);
+     2 — шар Пташка: своя плівка, лише 4 кадри;
+     3 — відтворення: плівки накладаються; на кадрах 4–7 пташки немає — кадрів не вистачило;
+     4 — кадри затримки: кожен кадр пташки триває 2 кадри — тепер вона летить усі 8;
+     5 — воскова калька (кадр 4 м'яча): попередні кадри червоним, наступні — зеленим.
+   Кольори — лише змінні теми. Показ іде таймером; новий крок зупиняє попередній. */
+const PL28_CSS='<style>'+
+ '.pl28{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}'+
+ '.pl28-top{display:flex;gap:22px;align-items:flex-start;justify-content:center;min-height:0}'+
+ '.pl28-stack{flex:0 0 250px;display:flex;flex-direction:column;gap:8px}'+
+ '.pl28-sh{display:flex;align-items:center;gap:10px;opacity:.22;transition:opacity .3s}'+
+ '.pl28-sh.on{opacity:1}'+
+ '.pl28-sh span{flex:0 0 96px;font-size:22px;font-weight:700;text-align:right}'+
+ '.pl28-sh .pl28-pic{flex:0 0 140px;border:2px solid var(--line);background:repeating-conic-gradient(var(--line) 0 25%,var(--paper) 0 50%) 0 0/14px 14px}'+
+ '.pl28-sh.cur .pl28-pic{border-color:var(--accent)}'+
+ '.pl28 svg{display:block;width:100%;height:auto}'+
+ '.pl28-scr{flex:0 0 auto;width:500px;border:3px solid var(--ink);background:var(--paper);position:relative}'+
+ '.pl28-no{position:absolute;right:8px;top:6px;font-size:21px;font-weight:700;background:var(--paper);padding:0 8px;border:2px solid var(--line)}'+
+ '.pl28-tl{display:grid;grid-template-columns:110px repeat(8,1fr);gap:3px;font-size:21px}'+
+ '.pl28-tl div{height:30px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--paper)}'+
+ '.pl28-tl .h{justify-content:flex-end;padding-right:8px;border:none;font-weight:700;background:none}'+
+ '.pl28-tl .n{border:none;background:none;color:var(--muted);height:24px}'+
+ '.pl28-tl .k{background:var(--accent-soft)}.pl28-tl .k::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--accent)}'+
+ '.pl28-tl .z{background:var(--accent-soft);opacity:.55}'+
+ '.pl28-tl .cur{outline:3px solid var(--sun);outline-offset:-3px}'+
+ '.pl28-x{border-left:6px solid var(--accent);padding:6px 14px;font-size:26px;line-height:1.3;min-height:2.6em}'+
+ '.student .stage .pl28{gap:6px}.student .stage .pl28-scr{width:330px}.student .stage .pl28-sh .pl28-pic{flex:0 0 92px}.student .stage .pl28-sh span{font-size:17px;flex:0 0 70px}.student .stage .pl28-stack{flex:0 0 170px;gap:4px}.student .stage .pl28-tl div{height:24px}.student .stage .pl28-x{font-size:20px;min-height:0}'+
+ '.feed .stage .pl28-top{flex-direction:column;gap:8px;align-items:stretch}.feed .stage .pl28-scr{width:auto}.feed .stage .pl28-sh .pl28-pic{flex:0 0 auto;width:100%}'+
+ '.feed .stage .pl28-stack{flex:0 0 auto;flex-direction:row;gap:4px}'+
+ '.feed .stage .pl28-sh{flex-direction:column;gap:2px;flex:1}.feed .stage .pl28-sh span{flex:0 0 auto;font-size:15px;text-align:center}'+
+ '.feed .stage .pl28-tl{grid-template-columns:62px repeat(8,1fr);font-size:14px}.feed .stage .pl28-tl div{height:22px}'+
+ '.feed .stage .pl28-x{font-size:19px}.feed .stage .pl28-no{font-size:15px}'+
+'</style>';
+
+const PL28_N=8;
+// положення м'яча (8 кадрів, два підскоки) і пташки (4 ключові кадри, справа наліво, крила вгору/вниз)
+const PL28_BALL=[[34,138],[70,82],[106,58],[142,82],[178,138],[214,104],[250,92],[286,138]];
+const PL28_BIRD=[[282,44],[218,52],[154,44],[90,52]];
+function pl28Bg(){
+  return '<rect width="320" height="180" fill="var(--paper)"/><rect y="150" width="320" height="30" fill="var(--mint)"/>'+
+   '<circle cx="286" cy="28" r="16" fill="var(--sun)"/>';
+}
+function pl28Ball(i,fill,op){const p=PL28_BALL[i];return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="12" fill="'+fill+'" opacity="'+op+'"'+(op===1?' stroke="var(--ink)" stroke-width="1.5"':'')+'/>';}
+function pl28Bird(k){
+  const p=PL28_BIRD[k], x=p[0], y=p[1], up=k%2===0;
+  return '<g fill="var(--accent)"><ellipse cx="'+x+'" cy="'+y+'" rx="14" ry="7"/><circle cx="'+(x-14)+'" cy="'+(y-4)+'" r="6"/>'+
+   '<polygon points="'+(x+12)+','+(y-1)+' '+(x+24)+','+(y-8)+' '+(x+24)+','+(y+5)+'"/>'+
+   '<polygon points="'+(x-4)+','+y+' '+(x+10)+','+y+' '+(x+14)+','+(up?y-22:y+20)+'"/></g>'+
+   '<polygon points="'+(x-20)+','+(y-5)+' '+(x-27)+','+(y-2)+' '+(x-20)+','+(y)+'" fill="var(--sun)"/>';
+}
+function pl28Svg(inner){return '<svg viewBox="0 0 320 180">'+inner+'</svg>';}
+// [текст, шарів видно, грає?, затримки пташки?, калька?]
+const PL28_S=[
+ ['Шар <b>Тло</b> — нерухомий фон. Один кадр на весь мультфільм.',1,false,false,false],
+ ['Шар <b>М’яч</b> — прозора плівка: 8 кадрів, у кожному м’яч в іншому місці.',2,false,false,false],
+ ['Шар <b>Пташка</b> — своя плівка, лише 4 кадри.',3,false,false,false],
+ ['Відтворення: плівки накладаються. На кадрах 4–7 пташки немає — кадрів не вистачило!',3,true,false,false],
+ ['<b>Кадри затримки</b>: кожен кадр пташки триває 2 кадри — тепер вона летить усі 8.',3,true,true,false],
+ ['<b>Воскова калька</b> на кадрі 4: попередні кадри м’яча — червоні, наступні — зелені.',3,false,true,true]];
+
+W.plivky28={html:()=>{
+  const names=['Тло','М’яч','Пташка'];
+  let st='';
+  for(let k=2;k>=0;k--) st+='<div class="pl28-sh" data-k="'+k+'"><span>'+names[k]+'</span><div class="pl28-pic"></div></div>';
+  let tl='<div class="n"></div>';
+  for(let i=0;i<PL28_N;i++) tl+='<div class="n">'+i+'</div>';
+  [2,1,0].forEach(k=>{tl+='<div class="h">'+names[k]+'</div>';for(let i=0;i<PL28_N;i++) tl+='<div data-r="'+k+'" data-i="'+i+'"></div>';});
+  return PL28_CSS+'<div class="pl28"><div class="pl28-top"><div class="pl28-stack">'+st+'</div>'+
+   '<div class="pl28-scr"><div class="pl28-pic"></div><div class="pl28-no"></div></div></div>'+
+   '<div class="pl28-tl">'+tl+'</div><div class="pl28-x"></div></div>';},
+ mount(r,d,api){
+  const sh=[...r.querySelectorAll('.pl28-sh')], scr=r.querySelector('.pl28-scr .pl28-pic'), no=r.querySelector('.pl28-no'),
+        x=r.querySelector('.pl28-x'), cells=[...r.querySelectorAll('.pl28-tl [data-r]')];
+  sh.forEach(s=>{const k=+s.dataset.k;s.querySelector('.pl28-pic').innerHTML=pl28Svg(k===0?pl28Bg():k===1?pl28Ball(2,'var(--coral)',1):pl28Bird(0));});
+  let timer=null, run=0;
+  // який кадр пташки на кадрі i (−1 — немає): без затримок — кадри 0–3, із затримками — кожен двічі
+  const birdAt=(i,hold)=>hold?Math.floor(i/2):(i<4?i:-1);
+  function draw(i,S){
+   const n=S[1], hold=S[3], onion=S[4];
+   let s=pl28Bg();
+   if(n>=2){
+    if(onion){[2,3].forEach(j=>{s+=pl28Ball(j,'var(--coral)',j===3?.55:.3);});[5,6].forEach(j=>{s+=pl28Ball(j,'var(--mint)',j===5?.7:.4);});}
+    s+=pl28Ball(i,'var(--coral)',1);
+   }
+   if(n>=3){const b=birdAt(i,hold);if(b>=0)s+=pl28Bird(b);}
+   scr.innerHTML=pl28Svg(s);
+   no.textContent='кадр '+i;
+   cells.forEach(c=>{
+    const k=+c.dataset.r, j=+c.dataset.i;
+    let cl='';
+    if(k<n){
+     if(k===0) cl=j===0?'k':'z';
+     else if(k===1) cl='k';
+     else {const b=birdAt(j,hold);cl=b<0?'':(hold&&j%2?'z':'k');}
+    }
+    c.className=cl+(j===i?' cur':'');
+   });
+  }
+  function step(n){
+   if(timer){clearTimeout(timer);timer=null;}
+   const S=PL28_S[n], my=++run;
+   x.innerHTML=S[0];
+   sh.forEach(s=>{const k=+s.dataset.k;s.classList.toggle('on',k<S[1]);s.classList.toggle('cur',k===S[1]-1&&!S[2]&&!S[4]);});
+   let i=S[4]?4:(S[2]?0:(S[1]>=2?2:0));
+   draw(i,S);
+   if(!S[2]) return;
+   const tick=()=>{
+    if(my!==run||!r.isConnected){timer=null;return;}
+    i=(i+1)%PL28_N; draw(i,S);
+    timer=setTimeout(tick,i===0?700:330);
+   };
+   timer=setTimeout(tick,330);
+  }
+  return{count:PL28_S.length-1,step}}};
+}
+{
+/* sections/7-r5/widgets/morph29.js */
+/* ===== 7 клас, урок 7-29: віджет «Базові точки і види морфінгу» (свій приклад уроку, обличчя-смайлики) =====
+   W.morph29 — ліворуч початкове зображення, праворуч кінцеве, посередині «екран» — те, що бачить глядач,
+     унизу — 7 кадрів, які обчислює програма. Пробіл або клік:
+     0 — два ключові кадри: початкове і кінцеве зображення;
+     1 — базові точки 1–6 на обох зображеннях (очі, куточки рота, підборіддя, маківка);
+     2 — Morphing: програма веде кожну точку до її пари — проміжні кадри, перетворення туди й назад;
+     3 — точки переплутано (очі ↔ рот): проміжні кадри «ламаються», результат нереалістичний;
+     4 — Warping: одне зображення, на кінцевому зсунули точки рота й ока — усмішка й підморгування;
+     5 — Panning: рамка на кінцевому кадрі менша — «камера» наближається до ока;
+     6 — Transition: форма не змінюється, кінцеве зображення просто проявляється.
+   Не повторює W.morf26 (7-26: квадрат → круг). Кольори — лише змінні теми (color-mix між --accent і --coral).
+   Показ іде таймером; новий крок зупиняє попередній. */
+const VY29_CSS='<style>'+
+ '.vy29{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}'+
+ '.vy29-row{display:flex;gap:18px;align-items:flex-end;justify-content:center}'+
+ '.vy29-side{flex:0 0 220px;display:flex;flex-direction:column;gap:4px;align-items:center}'+
+ '.vy29-side span,.vy29-mid span{font-size:22px;font-weight:700}'+
+ '.vy29-pic{width:100%;border:2px solid var(--line);background:var(--paper)}'+
+ '.vy29-mid{flex:0 0 300px;display:flex;flex-direction:column;gap:4px;align-items:center}'+
+ '.vy29-scr{width:100%;border:3px solid var(--ink);background:var(--paper)}'+
+ '.vy29 svg{display:block;width:100%;height:auto}'+
+ '.vy29-strip{display:flex;gap:6px;justify-content:center}'+
+ '.vy29-th{flex:0 0 66px;border:2px solid var(--line);background:var(--paper);opacity:.25;transition:opacity .2s}'+
+ '.vy29-th.vis{opacity:1}.vy29-th.on{border-color:var(--sun);outline:3px solid var(--sun)}'+
+ '.vy29-x{border-left:6px solid var(--accent);padding:6px 14px;font-size:26px;line-height:1.3;min-height:2.6em}'+
+ '.student .stage .vy29{gap:6px}.student .stage .vy29-side{flex:0 0 150px}.student .stage .vy29-mid{flex:0 0 200px}'+
+ '.student .stage .vy29-side span,.student .stage .vy29-mid span{font-size:16px}.student .stage .vy29-th{flex:0 0 44px}.student .stage .vy29-x{font-size:20px;min-height:0}'+
+ '.feed .stage .vy29-row{gap:6px}.feed .stage .vy29-side{flex:1 1 0}.feed .stage .vy29-mid{flex:1.3 1 0}'+
+ '.feed .stage .vy29-side span,.feed .stage .vy29-mid span{font-size:14px}.feed .stage .vy29-strip{gap:3px}.feed .stage .vy29-th{flex:1 1 0}'+
+ '.feed .stage .vy29-x{font-size:19px}'+
+'</style>';
+
+// обличчя: маківка t, підборіддя c, ширина w, заокруглення rx, очі L/R (+ відкритість), куточки рота L/R, середина рота m, колір 0–100
+const VY29_A={t:[100,30],c:[100,170],w:136,rx:14,eL:[72,80],eR:[128,80],er:9,oL:1,oR:1,mL:[78,128],mR:[122,128],m:[100,128],col:0};
+const VY29_B={t:[100,22],c:[100,178],w:150,rx:75,eL:[68,85],eR:[132,85],er:12,oL:1,oR:1,mL:[66,125],mR:[134,125],m:[100,146],col:100};
+const VY29_W={t:[100,30],c:[100,170],w:136,rx:14,eL:[72,80],eR:[128,80],er:9,oL:1,oR:.12,mL:[72,114],mR:[128,114],m:[100,132],col:0};
+const VY29_K=['eL','eR','mL','mR','c','t'];          // базові точки 1–6
+function vy29Lerp(a,b,k){
+  const o={};
+  for(const n in a){ o[n]=Array.isArray(a[n])?[a[n][0]+(b[n][0]-a[n][0])*k,a[n][1]+(b[n][1]-a[n][1])*k]:a[n]+(b[n]-a[n])*k; }
+  return o;
+}
+// переплутані точки: очі початкового ведуть до рота кінцевого, рот — до очей
+function vy29Swap(b){const o=Object.assign({},b);o.eL=b.mL;o.eR=b.mR;o.mL=b.eL;o.mR=b.eR;o.m=[100,(b.eL[1]+b.eR[1])/2-14];return o;}
+function vy29Face(f,pts,op){
+  const top=f.t[1], h=f.c[1]-top, x=100-f.w/2, rx=Math.min(f.rx,f.w/2,h/2);
+  const fill='color-mix(in srgb, var(--coral) '+Math.round(f.col)+'%, var(--accent))';
+  const q=(f.mL[0]+f.mR[0])/2, qy=(f.mL[1]+f.mR[1])/2, cx=2*f.m[0]-q, cy=2*f.m[1]-qy;
+  const eye=(p,o)=>o>0.5?'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+f.er.toFixed(1)+'" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>'+
+     '<circle cx="'+p[0].toFixed(1)+'" cy="'+(p[1]+1).toFixed(1)+'" r="'+(f.er*0.45).toFixed(1)+'" fill="var(--ink)"/>':
+    '<path d="M'+(p[0]-f.er).toFixed(1)+' '+p[1].toFixed(1)+' Q'+p[0].toFixed(1)+' '+(p[1]+f.er*0.8).toFixed(1)+' '+(p[0]+f.er).toFixed(1)+' '+p[1].toFixed(1)+'" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>';
+  let s='<g opacity="'+(op===undefined?1:op)+'"><rect x="'+x.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+f.w.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="'+rx.toFixed(1)+'" '+
+   'style="fill:'+fill+'" stroke="var(--ink)" stroke-width="3"/>'+eye(f.eL,f.oL)+eye(f.eR,f.oR)+
+   '<path d="M'+f.mL[0].toFixed(1)+' '+f.mL[1].toFixed(1)+' Q'+cx.toFixed(1)+' '+cy.toFixed(1)+' '+f.mR[0].toFixed(1)+' '+f.mR[1].toFixed(1)+'" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/></g>';
+  if(pts) VY29_K.forEach((n,i)=>{const p=f[n];
+    s+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="9" fill="var(--sun)" stroke="var(--ink)" stroke-width="2"/>'+
+       '<text x="'+p[0].toFixed(1)+'" y="'+(p[1]+5).toFixed(1)+'" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">'+(pts==='swap'&&i<4?[3,4,1,2][i]:i+1)+'</text>';});
+  return s;
+}
+function vy29Svg(inner,vb){return '<svg viewBox="'+(vb||'0 0 200 200')+'">'+inner+'</svg>';}
+function vy29Frame(x,y,w){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+w+'" fill="none" stroke="var(--coral)" stroke-width="5"/>'+
+  '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+w+'" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="8 6"/>';}
+const VY29_PAN=[[0,0,200],[106,60,52]];             // рамка: уся картинка → праве око
+const VY29_N=7;
+// [текст, крок-вид]: key — лише ключові, pts — точки, morph, swap, warp, pan, fade
+const VY29_S=[
+ ['Два <b>ключові кадри</b>: початкове і кінцеве зображення.','key'],
+ ['<b>Базові точки</b>: точка 1 — ліве око на обох зображеннях, 2 — праве око, 3 і 4 — куточки рота, 5 — підборіддя, 6 — маківка.','pts'],
+ ['<b>Morphing</b>: програма веде кожну точку до її пари й сама будує <b>проміжні кадри</b>.','morph'],
+ ['Точки <b>переплутано</b>: очі ведуть до рота. Проміжні кадри «ламаються» — нереалістично!','swap'],
+ ['<b>Warping</b> — викривлення: одне зображення, на кінцевому зсунули точки рота й ока.','warp'],
+ ['<b>Panning</b> — панорамування: рамка на кінцевому кадрі менша, «камера» наближається до ока.','pan'],
+ ['<b>Transition</b> — перехід: форма не змінюється, кінцеве зображення просто проявляється.','fade']];
+
+W.morph29={html:()=>{
+  let th='';for(let k=0;k<VY29_N;k++) th+='<div class="vy29-th" data-k="'+k+'"></div>';
+  return VY29_CSS+'<div class="vy29"><div class="vy29-row">'+
+   '<div class="vy29-side"><span>Початкове</span><div class="vy29-pic" data-p="a"></div></div>'+
+   '<div class="vy29-mid"><span>Екран</span><div class="vy29-scr"></div></div>'+
+   '<div class="vy29-side"><span>Кінцеве</span><div class="vy29-pic" data-p="b"></div></div></div>'+
+   '<div class="vy29-strip">'+th+'</div><div class="vy29-x"></div></div>';},
+ mount(r,d,api){
+  const pa=r.querySelector('[data-p="a"]'), pb=r.querySelector('[data-p="b"]'), scr=r.querySelector('.vy29-scr'),
+        ths=[...r.querySelectorAll('.vy29-th')], x=r.querySelector('.vy29-x');
+  let timer=null, run=0;
+  // кадр k (0…6) виду v
+  function frame(v,k){
+   const t=k/(VY29_N-1);
+   if(v==='morph'||v==='key'||v==='pts') return vy29Svg(vy29Face(vy29Lerp(VY29_A,VY29_B,t)));
+   if(v==='swap') return vy29Svg(vy29Face(vy29Lerp(VY29_A,vy29Swap(VY29_B),t)));
+   if(v==='warp') return vy29Svg(vy29Face(vy29Lerp(VY29_A,VY29_W,t)));
+   if(v==='pan'){const a=VY29_PAN[0],b=VY29_PAN[1],e=t*t*(3-2*t);
+     return vy29Svg(vy29Face(VY29_B),(a[0]+(b[0]-a[0])*e).toFixed(1)+' '+(a[1]+(b[1]-a[1])*e).toFixed(1)+' '+(a[2]+(b[2]-a[2])*e).toFixed(1)+' '+(a[2]+(b[2]-a[2])*e).toFixed(1));}
+   return vy29Svg(vy29Face(VY29_A,false,1-t)+vy29Face(VY29_B,false,t));
+  }
+  function step(n){
+   if(timer){clearTimeout(timer);timer=null;}
+   const S=VY29_S[n], v=S[1], my=++run;
+   x.innerHTML=S[0];
+   const pts=(v==='pts'||v==='morph'||v==='warp')?true:(v==='swap'?'swap':false);
+   pa.innerHTML=vy29Svg(vy29Face(v==='pan'?VY29_B:VY29_A,pts?true:false)+(v==='pan'?vy29Frame.apply(null,VY29_PAN[0]):''));
+   pb.innerHTML=vy29Svg(vy29Face(v==='warp'?VY29_W:VY29_B,pts)+(v==='pan'?vy29Frame.apply(null,VY29_PAN[1]):''));
+   const anim=!(v==='key'||v==='pts');
+   ths.forEach((c,k)=>{c.innerHTML=anim||k===0||k===VY29_N-1?frame(v==='key'||v==='pts'?'morph':v,k):'';c.classList.toggle('vis',anim||k===0||k===VY29_N-1);c.classList.remove('on');});
+   scr.innerHTML=frame(v,0);
+   if(!anim) return;
+   const seq=[];for(let k=0;k<VY29_N;k++) seq.push(k);for(let k=VY29_N-2;k>0;k--) seq.push(k);
+   let i=0;
+   const show=()=>{const k=seq[i];scr.innerHTML=frame(v,k);ths.forEach((c,j)=>c.classList.toggle('on',j===k));};
+   show();
+   const tick=()=>{
+    if(my!==run||!r.isConnected){timer=null;return;}
+    i=(i+1)%seq.length; show();
+    const k=seq[i]; timer=setTimeout(tick,(k===0||k===VY29_N-1)?900:260);
+   };
+   timer=setTimeout(tick,900);
+  }
+  return{count:VY29_S.length-1,step}}};
+}
+{
+/* sections/7-r5/widgets/tween30.js */
+/* ===== 7 клас, урок 7-30: віджет «Покадрова анімація і рух між ключовими кадрами» (як у Wick Editor) =====
+   W.tween30 — угорі «полотно» з хмаринкою, унизу — шкала часу на 12 кадрів (1 с при 12 кадрах/с). Пробіл або клік:
+     0 — покадрова анімація: кожен із 12 кадрів малюємо самі (у кожній клітинці — свій малюнок);
+     1 — ключові кадри: малюємо лише кадр 1 і кадр 12 (ромбики), хмаринка на початку й у кінці;
+     2 — рух між ключовими кадрами (Add Tween): проміжні кадри 2–11 програма обчислює сама — хмаринка пливе;
+     3 — довгий кадр: один кадр тривалістю 12 (Length) — картинка стоїть 1 с;
+     4 — мало кадрів за секунду (4 замість 12): рух «ривками».
+   Не повторює W.plivky28 (7-28: шари-плівки й кадри затримки в Krita). Кольори — лише змінні теми.
+   Показ іде таймером; новий крок зупиняє попередній. */
+const TW30_CSS='<style>'+
+ '.tw30{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0;align-items:center}'+
+ '.tw30-scr{width:620px;border:3px solid var(--ink);background:var(--paper);position:relative}'+
+ '.tw30 svg{display:block;width:100%;height:auto}'+
+ '.tw30-no{position:absolute;right:8px;top:6px;font-size:21px;font-weight:700;background:var(--paper);padding:0 8px;border:2px solid var(--line)}'+
+ '.tw30-tl{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;width:900px;font-size:21px}'+
+ '.tw30-tl div{height:42px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--paper);position:relative}'+
+ '.tw30-tl .n{border:none;background:none;color:var(--muted);height:26px}'+
+ '.tw30-tl .d{background:var(--accent-soft)}.tw30-tl .d::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--accent)}'+
+ '.tw30-tl .k{background:var(--accent-soft)}.tw30-tl .k::after{content:"";width:14px;height:14px;background:var(--accent);transform:rotate(45deg)}'+
+ '.tw30-tl .t{background:var(--mint-soft)}.tw30-tl .t::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:3px dashed var(--mint)}'+
+ '.tw30-tl .h{background:var(--sun-soft);border-color:var(--sun-soft)}'+
+ '.tw30-tl .cur{outline:4px solid var(--sun);outline-offset:-4px}'+
+ '.tw30-x{align-self:stretch;border-left:6px solid var(--accent);padding:6px 14px;font-size:26px;line-height:1.3;min-height:2.6em}'+
+ '.student .stage .tw30{gap:6px}.student .stage .tw30-scr{width:400px}.student .stage .tw30-tl{width:600px;font-size:16px}'+
+ '.student .stage .tw30-tl div{height:28px}.student .stage .tw30-tl .n{height:18px}.student .stage .tw30-x{font-size:20px;min-height:0}'+
+ '.feed .stage .tw30-scr,.feed .stage .tw30-tl{width:100%}.feed .stage .tw30-tl{font-size:13px;gap:2px}'+
+ '.feed .stage .tw30-tl div{height:24px}.feed .stage .tw30-tl .n{height:16px}.feed .stage .tw30-x{font-size:19px}.feed .stage .tw30-no{font-size:15px}'+
+'</style>';
+
+const TW30_N=12;
+// хмаринка: центр x (кадр 1 → кадр 12), y трохи вгору; op — прозорість («привид» ключового кадру)
+function tw30Cloud(x,y,op){
+  return '<g opacity="'+(op===undefined?1:op)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')">'+
+   '<ellipse cx="-34" cy="8" rx="38" ry="24" style="fill:color-mix(in srgb, var(--accent) 30%, var(--paper))" stroke="var(--accent)" stroke-width="3"/>'+
+   '<ellipse cx="34" cy="8" rx="38" ry="24" style="fill:color-mix(in srgb, var(--accent) 30%, var(--paper))" stroke="var(--accent)" stroke-width="3"/>'+
+   '<ellipse cx="0" cy="-10" rx="44" ry="34" style="fill:color-mix(in srgb, var(--accent) 30%, var(--paper))" stroke="var(--accent)" stroke-width="3"/></g>';
+}
+function tw30Pos(k){const t=k/(TW30_N-1);return [90+t*300,122];}
+function tw30Scene(inner){
+  return '<svg viewBox="0 0 480 220"><rect x="0" y="170" width="480" height="50" style="fill:color-mix(in srgb, var(--accent) 55%, var(--paper))"/>'+
+   '<circle cx="430" cy="40" r="22" fill="var(--sun)"/>'+inner+'</svg>';
+}
+// [текст, режим]
+const TW30_S=[
+ ['<b>Покадрова анімація</b>: кожен із 12 кадрів малюємо <b>самі</b>.','frames'],
+ ['<b>Ключові кадри</b>: малюємо лише <b>початок</b> (кадр 1) і <b>кінець</b> (кадр 12).','keys'],
+ ['<b>Add Tween</b>: проміжні кадри 2–11 програма <b>обчислює сама</b>.','tween'],
+ ['<b>Довгий кадр</b>: Length = 12 — картинка стоїть <b>1 секунду</b> (12 кадрів/с).','hold'],
+ ['Лише <b>4 кадри за секунду</b> замість 12 — рух <b>ривками</b>.','fps']];
+
+W.tween30={html:()=>{
+  let n='',c='';
+  for(let k=0;k<TW30_N;k++){n+='<div class="n">'+(k+1)+'</div>';c+='<div class="c" data-k="'+k+'"></div>';}
+  return TW30_CSS+'<div class="tw30"><div class="tw30-scr"><div class="tw30-sv"></div><div class="tw30-no"></div></div>'+
+   '<div class="tw30-tl">'+n+c+'</div><div class="tw30-x"></div></div>';},
+ mount(r,d,api){
+  const sv=r.querySelector('.tw30-sv'), no=r.querySelector('.tw30-no'), x=r.querySelector('.tw30-x'),
+        cells=[...r.querySelectorAll('.tw30-tl .c')];
+  let timer=null, run=0;
+  function cls(m){
+   cells.forEach((e,k)=>{e.className='c';
+    if(m==='frames') e.classList.add('d');
+    else if(m==='keys') {if(k===0||k===TW30_N-1) e.classList.add('k');}
+    else if(m==='tween'||m==='fps') e.classList.add(k===0||k===TW30_N-1?'k':'t');
+    else if(m==='hold') e.classList.add('h');});
+  }
+  function show(m,k){
+   const p=tw30Pos(m==='fps'?Math.floor(k/3)*3:k);
+   if(m==='keys'){const a=tw30Pos(0),b=tw30Pos(TW30_N-1);
+     sv.innerHTML=tw30Scene(tw30Cloud(a[0],a[1])+tw30Cloud(b[0],b[1],.35));no.textContent='кадри 1 і 12';return;}
+   if(m==='hold'){const a=tw30Pos(0);sv.innerHTML=tw30Scene(tw30Cloud(a[0],a[1]));}
+   else sv.innerHTML=tw30Scene(tw30Cloud(p[0],p[1]));
+   no.textContent='кадр '+(k+1);
+   cells.forEach((e,j)=>e.classList.toggle('cur',m==='hold'?true:j===k));
+  }
+  function step(i){
+   if(timer){clearTimeout(timer);timer=null;}
+   const m=TW30_S[i][1], my=++run;
+   x.innerHTML=TW30_S[i][0];
+   cls(m);
+   if(m==='keys'){show(m,0);return;}
+   let k=0; show(m,k);
+   const delay=m==='fps'?83:(m==='frames'?260:110);
+   const tick=()=>{
+    if(my!==run||!r.isConnected){timer=null;return;}
+    k=(k+1)%TW30_N; show(m,k);
+    timer=setTimeout(tick,k===0?900:(k===TW30_N-1?700:delay));
+   };
+   timer=setTimeout(tick,900);
+  }
+  return{count:TW30_S.length-1,step}}};
+}
+{
+/* sections/7-r6/widgets/crossword35.js */
+/* ===== 7 клас, урок 7-35 «Повторення та узагальнення вивченого»: кросворд року =====
+   W.crossword35 — кросворд із 7 слів з усіх тем 7 класу; жовтий стовпець складає ключове слово МОЛОДЦІ.
+   Будова — як W.cross35 (6-35), слова — з уроків 7-3, 7-4, 7-12, 7-18, 7-21, 7-26, 7-29
+   (кросворди й ребуси папки №70 — ті самі терміни).
+     Крок 0: порожня сітка, що робимо.
+     Кроки 1, 3, 5…: питання до слова (рядок підсвічено) — клас відповідає.
+     Кроки 2, 4, 6…: слово з’являється в клітинках.
+     Останній крок: ключове слово.
+   Клік по рядку на кроці-питанні — як пробіл (слово з’являється).
+   Класи — з префіксом x735- (CSS віджетів спільний на весь сайт). Кольори — лише змінні теми. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.x735{display:flex;gap:26px;flex:1;min-height:0;align-items:center;justify-content:center;--c:50px}'+
+'.x735-g{display:grid;grid-template-columns:repeat(14,var(--c));grid-auto-rows:var(--c);gap:4px;flex:none}'+
+'.x735-c{position:relative;border:2px solid var(--ink);background:var(--paper);display:flex;align-items:center;justify-content:center;'+
+ 'font:800 calc(var(--c)*.56)/1 var(--display);color:var(--ink);cursor:pointer;user-select:none}'+
+'.x735-c.k{background:var(--sun-soft);border-width:3px}'+
+'.x735-c sup{position:absolute;left:2px;top:1px;font:700 calc(var(--c)*.27)/1 var(--body);color:var(--muted)}'+
+'.x735-c.on{background:var(--topic-soft)}.x735-c.k.on{background:var(--sun)}'+
+'.x735-c.cur{outline:3px solid var(--accent);outline-offset:0}'+
+'.x735-c.new{animation:x735f .7s}'+
+'@keyframes x735f{0%{transform:scale(1.25)}100%{}}'+
+'.x735-p{flex:1;max-width:440px;display:flex;flex-direction:column;gap:14px}'+
+'.x735-q{border:3px solid var(--ink);background:var(--paper);padding:12px 18px;min-height:160px}'+
+'.x735-q b.t{display:block;font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}'+
+'.x735-q p{font-size:27px;line-height:1.28;margin:0}'+
+'.x735-key{display:flex;gap:6px;justify-content:center}'+
+'.x735-key span{width:46px;height:52px;border:3px solid var(--ink);background:var(--sun-soft);display:flex;align-items:center;justify-content:center;font:800 28px var(--display)}'+
+'.x735-key.done span{background:var(--sun)}'+
+/* учнівська версія (телефон горизонтально) і стрічка (телефон вертикально) */
+'.student .stage .x735{--c:38px;gap:16px}.student .stage .x735-q{min-height:0}'+
+'.feed .stage .x735{flex-direction:column;--c:21px;gap:12px}.feed .stage .x735-g{gap:2px}.feed .stage .x735-c{border-width:1px}'+
+'.feed .stage .x735-c sup{display:none}'+
+'.feed .stage .x735-p{max-width:100%;width:100%}.feed .stage .x735-q{min-height:0;padding:8px 10px}.feed .stage .x735-q p{font-size:19px}'+
+'.feed .stage .x735-key span{width:38px;height:44px;font-size:25px}'+
+'</style>');
+
+const K735=5;   // стовпець ключового слова
+// [слово, номер букви ключового слова в слові (з 1), питання, тема]
+const W735=[
+ ['МОРФІНГ',1,'Плавне перетворення одного зображення на інше: проміжні кадри створює програма.','Комп’ютерна анімація'],
+ ['КОДЕК',2,'Програма, що «розпаковує» стиснуті аудіо- та відеодані, щоб їх відтворити.','Об’єкти мультимедіа'],
+ ['ЛОГІН',1,'Ім’я скриньки в адресі електронної пошти — до знака @.','Електронна пошта'],
+ ['ПРОЦЕДУРА',3,'Підпрограма, яка нічого не повертає.','Алгоритми та програми'],
+ ['ДОВІЛЬНИЙ',1,'Такий показ складається з вибраних слайдів презентації.','Комп’ютерні презентації'],
+ ['АНІМАЦІЯ',6,'Ілюзія руху, яку створює швидка зміна кадрів.','Комп’ютерна анімація'],
+ ['ФІШИНГ',2,'Шахрайство: лист чи сайт-копія виманює ваш пароль.','Безпека в Інтернеті']];
+
+W.crossword35={
+ html(){
+  let g='';
+  W735.forEach((w,r)=>{const s=K735-(w[1]-1);
+   for(let c=0;c<14;c++){
+    if(c<s||c>=s+w[0].length){g+='<i></i>';continue}
+    g+='<div class="x735-c'+(c===K735?' k':'')+'" data-r="'+r+'" data-i="'+(c-s)+'">'+(c===s?'<sup>'+(r+1)+'</sup>':'')+'<span></span></div>'}});
+  return '<div class="x735"><div class="x735-g">'+g+'</div><div class="x735-p">'+
+   '<div class="x735-q"><b class="t"></b><p></p></div>'+
+   '<div class="x735-key">'+W735.map(()=>'<span></span>').join('')+'</div></div></div>'},
+ mount(r,d,api){
+  const C=[...r.querySelectorAll('.x735-c')],q=r.querySelector('.x735-q'),key=r.querySelector('.x735-key'),KS=[...key.children];
+  const N=W735.length;let cur=0;
+  function step(i){
+   cur=i;
+   const done=Math.floor(i/2), ask=(i%2===1&&i<=2*N)?(i-1)/2:-1;
+   C.forEach(c=>{const rr=+c.dataset.r,w=W735[rr];const open=rr<done;
+    c.querySelector('span').textContent=open?w[0][+c.dataset.i]:'';
+    c.classList.toggle('on',open);c.classList.toggle('cur',rr===ask);
+    c.classList.toggle('new',open&&rr===done-1&&i%2===0&&i<=2*N)});
+   KS.forEach((s,k)=>s.textContent=k<done?W735[k][0][W735[k][1]-1]:'');
+   key.classList.toggle('done',i>2*N);
+   let t,p;
+   if(i===0){t='Кросворд року';p='Сім слів — з усіх тем 7 класу. Жовтий стовпець складе ключове слово. Спершу клас відповідає, потім — пробіл або клік.'}
+   else if(i>2*N){t='Ключове слово';p='<b>МОЛОДЦІ</b> — це про вас: рік інформатики в 7 класі пройдено!'}
+   else if(ask>=0){t=(ask+1)+'. '+W735[ask][3];p=W735[ask][2]+' <i>('+W735[ask][0].length+' букв)</i>'}
+   else{const w=W735[done-1];t=done+'. '+w[3];p='<b>'+w[0]+'</b> — '+w[2].charAt(0).toLowerCase()+w[2].slice(1)}
+   q.querySelector('.t').textContent=t;q.querySelector('p').innerHTML=p}
+  C.forEach(c=>c.addEventListener('click',e=>{e.stopPropagation();
+   if(cur%2===1&&cur<=2*N&&+c.dataset.r===(cur-1)/2&&api&&api.setStep)api.setStep(cur+1)}));
+  return{count:2*N+1,step}}};
+})();
+}
+{
+/* sections/7-r6/widgets/feedback34.js */
+/* ===== 7 клас, урок 7-34: «Відгук «3-2-1»» — стратегія з підсумкового проєкту (§ 6.2, с. 248, крок 7) =====
+   W.feedback34 — угорі три колонки: «3 плюси», «2 запитання», «1 ідея» з лічильником «0 з 3»,
+   унизу — картка висловлювання про проєкт іншої групи («Мрійники», «Школа моєї мрії»).
+     Крок 0: перше висловлювання.
+     Кроки 1–6: попереднє висловлювання лягає у свою колонку, з’являється наступне.
+     Крок 7 (останній): підсумок — відгук готовий, його пишуть коментарем до плану іншої групи.
+   Клік по колонці: правильна — висловлювання лягає туди (як пробіл), неправильна — колонка хитається.
+   Класи — з префіксом fb34- (CSS віджетів спільний на весь сайт). Кольори — лише змінні теми. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.fb34{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0;justify-content:center}'+
+'.fb34-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}'+
+'.fb34-col{border:3px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;min-height:300px;cursor:pointer;user-select:none}'+
+'.fb34-col>b{font:800 28px/1.1 var(--display);padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:3px solid var(--ink)}'+
+'.fb34-col>b>span{font:700 21px/1 var(--body);padding:4px 8px;border:2px solid var(--ink);background:var(--paper)}'+
+'.fb34-c0>b{background:var(--mint-soft)}.fb34-c1>b{background:var(--sun-soft)}.fb34-c2>b{background:var(--accent-soft)}'+
+'.fb34-col>i{font:400 21px/1.2 var(--body);font-style:normal;color:var(--muted);padding:6px 12px 0}'+
+'.fb34-col ul{list-style:none;margin:0;padding:8px;display:flex;flex-direction:column;gap:8px}'+
+'.fb34-col li{font:600 22px/1.2 var(--body);background:var(--topic-soft);border:2px solid var(--ink);padding:6px 8px}'+
+'.fb34-col li.fb34-new{animation:fb34f .9s}'+
+'@keyframes fb34f{0%{background:var(--sun);transform:scale(1.06)}100%{}}'+
+'.fb34-col.fb34-no{animation:fb34n .45s}'+
+'@keyframes fb34n{0%,100%{transform:none}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}'+
+'.fb34-q{display:flex;align-items:center;gap:16px;border:3px dashed var(--accent);background:var(--accent-soft);padding:10px 18px;min-height:82px}'+
+'.fb34-q>b{font:800 19px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}'+
+'.fb34-q>p{font:700 27px/1.25 var(--display);margin:0;color:var(--ink)}'+
+'.fb34-q.fb34-done{border-style:solid;border-color:var(--ink);background:var(--topic-soft)}'+
+/* учнівська версія (телефон горизонтально) і стрічка (телефон вертикально) */
+'.student .stage .fb34{gap:8px}.student .stage .fb34-col{min-height:170px}.student .stage .fb34-col>i{display:none}'+
+'.feed .stage .fb34-cols{grid-template-columns:1fr;gap:8px}'+
+'.feed .stage .fb34-col{min-height:0}'+
+'.feed .stage .fb34-col>b{font-size:22px;padding:6px 10px}.feed .stage .fb34-col>i{display:none}'+
+'.feed .stage .fb34-col ul{padding:4px 6px;gap:4px}.feed .stage .fb34-col li{font-size:21px}'+
+'.feed .stage .fb34-q{flex-direction:column;align-items:flex-start;gap:4px;padding:8px 12px}'+
+'.feed .stage .fb34-q>p{font-size:22px}'+
+'</style>');
+
+// колонки: [назва, скільки треба, що пишемо — дрібно]
+const CL34=[['Плюси',3,'що вдалося'],['Запитання',2,'що незрозуміло'],['Ідея',1,'як покращити']];
+// висловлювання: [повністю — у картці, коротко — у колонці, колонка]
+const FB34=[
+ ['У плані кожен етап має строк і відповідального.','строки й відповідальні',0],
+ ['Скільки людей ви плануєте опитати?','скільки респондентів?',1],
+ ['Гарна назва групи і зрозумілий логотип.','назва й логотип',0],
+ ['Додайте в презентацію діаграму з відповідями анкети.','діаграма в презентації',2],
+ ['В анкеті 7 коротких і зрозумілих запитань.','зрозуміла анкета',0],
+ ['Хто у вашій групі робить фоторепортаж?','хто робить фото?',1]];
+
+W.feedback34={
+ html:()=>'<div class="fb34"><div class="fb34-cols">'+
+   CL34.map((c,k)=>'<div class="fb34-col fb34-c'+k+'" data-k="'+k+'"><b>'+c[1]+' '+c[0].toLowerCase()+'<span>0 з '+c[1]+'</span></b><i>'+c[2]+'</i><ul></ul></div>').join('')+
+   '</div><div class="fb34-q"><b></b><p></p></div></div>',
+ mount(r,d,api){
+  const C=[...r.querySelectorAll('.fb34-col')],card=r.querySelector('.fb34-q'),N=FB34.length;
+  let cur=0;
+  function step(i){
+   cur=i;
+   C.forEach((c,k)=>{const ul=c.querySelector('ul');let n=0;
+     ul.innerHTML=FB34.map((q,j)=>j<i&&q[2]===k?(n++,'<li'+(j===i-1?' class="fb34-new"':'')+'>'+q[1]+'</li>'):'').join('');
+     c.querySelector('span').textContent=n+' з '+CL34[k][1]});
+   const done=i>=N;
+   card.classList.toggle('fb34-done',done);
+   card.querySelector('b').textContent=done?'Готово':'Думка '+(i+1)+' з '+N;
+   card.querySelector('p').textContent=done?'Відгук «3-2-1» готовий — керівник групи пише його коментарем до плану іншої групи.':'«'+FB34[i][0]+'»'}
+  C.forEach(c=>c.addEventListener('click',e=>{e.stopPropagation();
+   if(cur>=N)return;
+   if(FB34[cur][2]===+c.dataset.k&&api&&api.setStep)api.setStep(cur+1);
+   else{c.classList.remove('fb34-no');void c.offsetWidth;c.classList.add('fb34-no')}}));
+  return{count:N+1,step}}};
+})();
+}
+{
+/* sections/7-r6/widgets/plan31.js */
+/* ===== 7 клас, урок 7-31: «Один план — різні форми» (§ 6.1, мал. 6.2) =====
+   W.plan31 — план проєкту «Рослини моєї місцевості» (8 етапів, 15–26 травня, з підручника) показано по черзі
+   у п’яти формах, які називає підручник. Пробіл або клік:
+     0 — хронологічна таблиця; 1 — календар; 2 — організаційна схема (як мал. 6.2); 3 — чеклист; 4 — стрічка часу.
+   Дані однакові в усіх формах — змінюється лише вигляд.
+   Класи — з префіксом pl31- (CSS віджетів спільний на весь сайт). Кольори — лише змінні теми. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.pl31{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}'+
+'.pl31-tabs{display:flex;gap:8px;flex-wrap:wrap}'+
+'.pl31-tabs span{font:700 20px var(--body);padding:4px 14px;border:2px solid var(--line);color:var(--muted);background:var(--paper)}'+
+'.pl31-tabs span.on{border-color:var(--ink);color:var(--ink);background:var(--sun-soft)}'+
+'.pl31-v{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}'+
+'.pl31-cap{border-left:6px solid var(--accent);padding:4px 14px;font-size:23px;line-height:1.3;min-height:2.6em}'+
+/* таблиця */
+'.pl31 table{border-collapse:collapse;width:100%;font-size:21px}'+
+'.pl31 th,.pl31 td{border:2px solid var(--line);padding:4px 10px;text-align:left;background:var(--paper)}'+
+'.pl31 th{background:var(--topic-soft);font-weight:800}'+
+'.pl31 td.n{text-align:center;width:44px}.pl31 td.d{white-space:nowrap}'+
+/* календар */
+'.pl31-cal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}'+
+'.pl31-day{border:2px solid var(--line);background:var(--paper);min-height:118px;padding:4px 8px;display:flex;flex-direction:column;gap:4px}'+
+'.pl31-day>b{font:800 24px var(--display)}'+
+'.pl31-day>span{font:600 17px/1.15 var(--body);padding:2px 6px;background:var(--topic-soft);border-left:4px solid var(--accent)}'+
+'.pl31-day>span.alt{background:var(--sun-soft);border-left-color:var(--sun)}'+
+'.pl31-mon{font:800 22px var(--display);margin-bottom:6px}'+
+/* схема */
+'.pl31-sch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 34px}'+
+'.pl31-b{position:relative;border:3px solid var(--ink);background:var(--paper);padding:6px 10px;min-height:112px;display:flex;flex-direction:column;gap:2px}'+
+'.pl31-b>b{font:800 19px/1.15 var(--display)}'+
+'.pl31-b>em{font:700 18px var(--body);font-style:normal;color:var(--accent)}'+
+'.pl31-b>i{font:400 17px/1.15 var(--body);font-style:normal;color:var(--muted);margin-top:auto}'+
+'.pl31-b.ar::after{content:"";position:absolute;right:-29px;top:50%;transform:translateY(-50%);border-top:10px solid transparent;border-bottom:10px solid transparent;border-left:16px solid var(--ink)}'+
+'.pl31-b.al::after{content:"";position:absolute;left:-29px;top:50%;transform:translateY(-50%);border-top:10px solid transparent;border-bottom:10px solid transparent;border-right:16px solid var(--ink)}'+
+'.pl31-b.ad::after{content:"";position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);border-left:10px solid transparent;border-right:10px solid transparent;border-top:14px solid var(--ink)}'+
+/* чеклист */
+'.pl31-chk{display:grid;grid-template-columns:1fr 1fr;gap:10px 30px;font-size:22px}'+
+'.pl31-chk div{display:flex;gap:12px;align-items:center;border-bottom:2px solid var(--line);padding:6px 0}'+
+'.pl31-chk i{flex:none;width:28px;height:28px;border:3px solid var(--ink);background:var(--paper);position:relative}'+
+'.pl31-chk .ok i{background:var(--topic-soft)}'+
+'.pl31-chk .ok i::after{content:"";position:absolute;left:7px;top:1px;width:8px;height:15px;border:solid var(--ink);border-width:0 4px 4px 0;transform:rotate(45deg)}'+
+'.pl31-chk .ok span{color:var(--muted);text-decoration:line-through}'+
+'.pl31-chk small{margin-left:auto;font-size:19px;color:var(--muted);white-space:nowrap}'+
+/* стрічка часу */
+'.pl31-tl{position:relative;height:380px}'+
+'.pl31-tl::before{content:"";position:absolute;left:0;right:14px;top:50%;border-top:5px solid var(--ink)}'+
+'.pl31-tl::after{content:"";position:absolute;right:0;top:50%;transform:translateY(-50%) translateY(2px);border-top:12px solid transparent;border-bottom:12px solid transparent;border-left:18px solid var(--ink)}'+
+'.pl31-p{position:absolute;top:50%;width:0}'+
+'.pl31-p>i{position:absolute;left:-10px;top:-8px;width:20px;height:20px;border-radius:50%;background:var(--accent);border:3px solid var(--ink)}'+
+'.pl31-p>div{position:absolute;left:-75px;width:150px;text-align:center;font:600 18px/1.15 var(--body)}'+
+'.pl31-p>div b{display:block;font:800 20px var(--display);color:var(--accent)}'+
+'.pl31-p.up>div{bottom:26px}.pl31-p.dn>div{top:26px}'+
+'.pl31-p>u{position:absolute;left:-1px;width:3px;background:var(--line);text-decoration:none}'+
+'.pl31-p.up>u{bottom:12px;height:12px}.pl31-p.dn>u{top:12px;height:12px}'+
+/* учнівська версія і стрічка (телефон вертикально) */
+'.student .stage .pl31{gap:6px}.student .stage .pl31 table{font-size:18px}.student .stage .pl31-cap{min-height:0;font-size:20px}'+
+'.student .stage .pl31-day{min-height:96px}.student .stage .pl31-b{min-height:96px}.student .stage .pl31-tl{height:330px}'+
+'.feed .stage .pl31-tabs span{font-size:17px;padding:2px 8px}'+
+'.feed .stage .pl31 table{font-size:19px}.feed .stage .pl31 th,.feed .stage .pl31 td{padding:3px 5px}'+
+'.feed .stage .pl31-cal{grid-template-columns:repeat(3,minmax(0,1fr))}.feed .stage .pl31-day{min-height:0}.feed .stage .pl31-day>span{font-size:16px}'+
+'.feed .stage .pl31-sch{grid-template-columns:1fr;gap:14px}.feed .stage .pl31-b{min-height:0}'+
+'.feed .stage .pl31-b.ar::after,.feed .stage .pl31-b.al::after{display:none}'+
+'.feed .stage .pl31-b:not(:last-child)::before{content:"";position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);border-left:9px solid transparent;border-right:9px solid transparent;border-top:11px solid var(--ink)}'+
+'.feed .stage .pl31-b.ad::after{display:none}'+
+'.feed .stage .pl31-chk{grid-template-columns:1fr;font-size:20px}'+
+'.feed .stage .pl31-tl{height:auto;display:flex;flex-direction:column;gap:12px;border-left:5px solid var(--ink);margin-left:14px;padding-left:22px}'+
+'.feed .stage .pl31-tl::before,.feed .stage .pl31-tl::after{display:none}'+
+'.feed .stage .pl31-p{position:relative;top:auto;left:auto!important;width:auto}'+
+'.feed .stage .pl31-p>i{left:-37px;top:3px}.feed .stage .pl31-p>u{display:none}'+
+'.feed .stage .pl31-p>div{position:static;width:auto;text-align:left;font-size:19px}'+
+'.feed .stage .pl31-cap{font-size:20px}'+
+'</style>');
+
+// [що робимо, коротко, дата, днів від 15 травня (перший, останній), результат]
+const P31=[
+ ['Визначення мети та завдань','Мета й завдання','15.05',[15,15],'обговорення'],
+ ['Планування проєкту','План','15–17.05',[15,17],'схема проєкту'],
+ ['Пошук теоретичних відомостей','Пошук','18.05',[18,18],'спільна папка з документами'],
+ ['Організація туристичних походів','Похід','19.05',[19,19],'вихід на місцевість'],
+ ['Обробка результатів походів','Обробка','21.05',[21,21],'обговорення'],
+ ['Створення продуктів проєкту','Продукти','22–23.05',[22,23],'фотозбірка, відеоролик'],
+ ['Підготовка до презентації','Підготовка','24–25.05',[24,25],'комп’ютерна презентація'],
+ ['Представлення результатів','Захист','26.05',[26,26],'презентація']];
+const F31=[
+ ['Хронологічна таблиця','Етапи по порядку: <b>що</b> робимо, <b>коли</b>, який <b>результат</b>. Можна додати стовпець «Хто відповідає».'],
+ ['Календар','Видно, що робимо <b>кожного дня</b>. У Google Календарі всім учасникам приходять нагадування.'],
+ ['Організаційна схема','Етапи — <b>блоки</b>, стрілки показують <b>порядок</b>. Так план подано в підручнику (мал. 6.2).'],
+ ['Чеклист','Список справ із позначками: зроблене — <b>галочка</b>. Видно, скільки ще лишилось.'],
+ ['Стрічка часу','Етапи на <b>лінії часу</b>: видно, скільки триває проєкт і що за чим.']];
+
+function tbl(){return '<table><tr><th>№</th><th>Що робимо</th><th>Коли</th><th>Результат</th></tr>'+
+  P31.map((p,k)=>'<tr><td class="n">'+(k+1)+'</td><td>'+p[0]+'</td><td class="d">'+p[2]+'</td><td>'+p[4]+'</td></tr>').join('')+'</table>'}
+function cal(){let h='<div class="pl31-mon">Травень</div><div class="pl31-cal">';
+  for(let d=15;d<=26;d++){h+='<div class="pl31-day"><b>'+d+'</b>'+
+    P31.map((p,k)=>d>=p[3][0]&&d<=p[3][1]?'<span'+(k%2?' class="alt"':'')+'>'+p[1]+'</span>':'').join('')+'</div>'}
+  return h+'</div>'}
+function sch(){// змійка: 1→2→3→4, ↓, 8←7←6←5 (у сітці другий рядок — у зворотному порядку)
+  const box=(k,a)=>'<div class="pl31-b '+a+'"><b>'+P31[k][0]+'</b><em>'+P31[k][2]+'</em><i>'+P31[k][4]+'</i></div>';
+  return '<div class="pl31-sch">'+[0,1,2,3].map(k=>box(k,k<3?'ar':'ad')).join('')+[7,6,5,4].map(k=>box(k,k>4?'al':'')).join('')+'</div>'}
+function chk(){return '<div class="pl31-chk">'+P31.map((p,k)=>'<div'+(k<3?' class="ok"':'')+'><i></i><span>'+p[0]+'</span><small>'+p[2]+'</small></div>').join('')+'</div>'}
+function tl(){return '<div class="pl31-tl">'+P31.map((p,k)=>{const x=7+((p[3][0]-15)/(26-15))*84;
+  return '<div class="pl31-p '+(k%2?'dn':'up')+'" style="left:'+x.toFixed(1)+'%"><i></i><u></u><div><b>'+p[2]+'</b>'+p[1]+'</div></div>'}).join('')+'</div>'}
+const V31=[tbl,cal,sch,chk,tl];
+
+W.plan31={
+ html:()=>'<div class="pl31"><div class="pl31-tabs">'+F31.map(f=>'<span>'+f[0]+'</span>').join('')+'</div>'+
+   '<div class="pl31-v"></div><div class="pl31-cap"></div></div>',
+ mount(r){
+  const tabs=[...r.querySelectorAll('.pl31-tabs span')],v=r.querySelector('.pl31-v'),cap=r.querySelector('.pl31-cap');
+  function step(i){tabs.forEach((t,k)=>t.classList.toggle('on',k===i));v.innerHTML=V31[i]();cap.innerHTML=F31[i][1]}
+  return{count:F31.length-1,step}}};
+})();
+}
+{
+/* sections/7-r6/widgets/qtype33.js */
+/* ===== 7 клас, урок 7-33: «Який тип запитання підійде?» — типи запитань Google Форм (§ 6.2, с. 238) =====
+   W.qtype33 — угорі шість колонок-типів (З короткими відповідями, З варіантами відповіді, Прапорці,
+   Спадний список, Лінійна шкала, Дата) з позначкою «відкрите» / «закрите»,
+   унизу — картка запитання анкети «Використання гаджетів удома» (практична с. 242).
+     Крок 0: перше запитання.
+     Кроки 1–7: попереднє запитання лягає в колонку свого типу, з’являється наступне.
+     Крок 8 (останній): підсумок — відкрите одне, решту легко порахувати діаграмою.
+   Клік по колонці: правильна — запитання лягає туди (як пробіл), неправильна — колонка хитається.
+   Запитання «У якому класі?» приймає і спадний список, і варіанти відповіді (обидва підходять).
+   Назви типів — як у меню Google Форм (знімок у презентації «Урок 60», слайд 18).
+   Класи — з префіксом qt33- (CSS віджетів спільний на весь сайт). Кольори — лише змінні теми. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.qt33{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0;justify-content:center}'+
+'.qt33-cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}'+
+'.qt33-col{border:3px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;min-height:250px;cursor:pointer;user-select:none}'+
+'.qt33-col>b{font:800 22px/1.12 var(--display);padding:8px 6px;text-align:center;background:var(--topic-soft);border-bottom:3px solid var(--ink);min-height:3.6em;display:flex;align-items:center;justify-content:center}'+
+'.qt33-col>i{font:400 21px/1.2 var(--body);font-style:normal;color:var(--muted);padding:6px 6px 2px;text-align:center}'+
+'.qt33-col>em{align-self:center;font:700 21px/1 var(--body);font-style:normal;padding:3px 8px;margin:2px 0 4px;border:2px solid var(--ink);background:var(--mint-soft)}'+
+'.qt33-col.qt33-open>em{background:var(--coral-soft)}'+
+'.qt33-col ul{list-style:none;margin:0;padding:6px;display:flex;flex-direction:column;gap:6px}'+
+'.qt33-col li{font:600 21px/1.2 var(--body);background:var(--sun-soft);border:2px solid var(--ink);padding:4px 6px}'+
+'.qt33-col li.qt33-new{animation:qt33f .9s}'+
+'@keyframes qt33f{0%{background:var(--sun);transform:scale(1.08)}100%{}}'+
+'.qt33-col.qt33-no{animation:qt33n .45s}'+
+'@keyframes qt33n{0%,100%{transform:none}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}'+
+'.qt33-q{display:flex;align-items:center;gap:16px;border:3px dashed var(--accent);background:var(--accent-soft);padding:10px 18px;min-height:82px}'+
+'.qt33-q>b{font:800 19px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}'+
+'.qt33-q>p{font:700 27px/1.25 var(--display);margin:0;color:var(--ink)}'+
+'.qt33-q.qt33-done{border-style:solid;border-color:var(--ink);background:var(--topic-soft)}'+
+/* учнівська версія (телефон горизонтально) і стрічка (телефон вертикально) */
+'.student .stage .qt33{gap:8px}.student .stage .qt33-col{min-height:160px}.student .stage .qt33-col>i{display:none}'+
+'.feed .stage .qt33-cols{grid-template-columns:1fr;gap:8px}'+
+'.feed .stage .qt33-col{min-height:0;flex-direction:row;flex-wrap:wrap;align-items:center}'+
+'.feed .stage .qt33-col>b{font-size:21px;min-height:0;border-bottom:0;border-right:3px solid var(--ink);padding:6px 10px;width:8.5em;justify-content:flex-start;text-align:left}'+
+'.feed .stage .qt33-col>i{display:none}.feed .stage .qt33-col>em{margin:0 6px}'+
+'.feed .stage .qt33-col ul{flex:1;padding:4px 6px}.feed .stage .qt33-col li{font-size:21px}'+
+'.feed .stage .qt33-q{flex-direction:column;align-items:flex-start;gap:4px;padding:8px 12px}'+
+'.feed .stage .qt33-q>p{font-size:22px}'+
+'</style>');
+
+// типи: [назва, що робить респондент — дрібно, відкрите?]
+const TP33=[
+ ['З короткими відповідями','пише своїми словами',1],
+ ['З варіантами відповіді','один варіант',0],
+ ['Прапорці','кілька варіантів',0],
+ ['Спадний список','один зі списку',0],
+ ['Лінійна шкала','оцінка на шкалі',0],
+ ['Дата','число, місяць, рік',0]];
+// запитання: [повністю — у картці, коротко — у колонці, правильні типи (перший — для пробілу)]
+const QS33=[
+ ['Якою технікою ви користуєтеся вдома? Можна вибрати кілька.','техніка вдома',[2]],
+ ['Скільки годин на день ви за екраном — від 0 до 10?','години за екраном',[4]],
+ ['Що допомагає вам відволіктися від гаджета?','чим відволіктися',[0]],
+ ['Чи робите ви вправи для очей: завжди, інколи чи ніколи?','вправи для очей',[1]],
+ ['У якому класі ви навчаєтесь: 5, 6, 7, 8 чи 9?','ваш клас',[3,1]],
+ ['Коли вам подарували перший смартфон?','перший смартфон',[5]],
+ ['Як вам шкільна їдальня — оцініть від 1 до 5.','оцінка їдальні',[4]]];
+
+W.qtype33={
+ html:()=>'<div class="qt33"><div class="qt33-cols">'+
+   TP33.map((t,k)=>'<div class="qt33-col'+(t[2]?' qt33-open':'')+'" data-k="'+k+'"><b>'+t[0]+'</b><i>'+t[1]+'</i><em>'+(t[2]?'відкрите':'закрите')+'</em><ul></ul></div>').join('')+
+   '</div><div class="qt33-q"><b></b><p></p></div></div>',
+ mount(r,d,api){
+  const C=[...r.querySelectorAll('.qt33-col')],card=r.querySelector('.qt33-q'),N=QS33.length,put=[];
+  let cur=0;
+  function step(i){
+   cur=i;
+   C.forEach((c,k)=>{const ul=c.querySelector('ul');
+     ul.innerHTML=QS33.map((q,j)=>j<i&&(put[j]??q[2][0])===k?'<li'+(j===i-1?' class="qt33-new"':'')+'>'+q[1]+'</li>':'').join('')});
+   const done=i>=N;
+   card.classList.toggle('qt33-done',done);
+   card.querySelector('b').textContent=done?'Готово':'Запитання '+(i+1)+' з '+N;
+   card.querySelector('p').textContent=done?'Відкрите запитання одне — решту Google Форми самі порахують і покажуть діаграмою.':QS33[i][0]}
+  C.forEach(c=>c.addEventListener('click',e=>{e.stopPropagation();
+   if(cur>=N)return;
+   const k=+c.dataset.k;
+   if(QS33[cur][2].includes(k)&&api&&api.setStep){put[cur]=k;api.setStep(cur+1)}
+   else{c.classList.remove('qt33-no');void c.offsetWidth;c.classList.add('qt33-no')}}));
+  return{count:N+1,step}}};
+})();
+}
+{
+/* sections/7-r6/widgets/review35.js */
+/* ===== 7 клас, урок 7-35 «Повторення та узагальнення вивченого»: вікторина року =====
+   W.review35 — табло «5 тем × 3 питання» (1, 2 і 3 бали) з тем 1–5 7 класу, дві команди.
+     Крок 0: табло, правила.
+     Кроки 1, 3, 5…: питання клітинки (рядок за рядком: усі теми за 1 бал, потім за 2, потім за 3) — команди думають.
+     Кроки 2, 4, 6…: відповідь; клітинка табло стає пройденою.
+     Останній крок: підсумок — рахунок команд.
+   Клік по закритій клітинці табло — одразу її питання (можна йти не по черзі).
+   Клік по команді на кроці-відповіді — бали клітинки цій команді (один раз; клік по іншій — бали переходять до неї).
+   Питання — з quiz уроків 7-1…7-30 (там перевірено). У учнівській версії команд немає — лише табло й питання.
+   Класи — з префіксом rv35- (CSS віджетів спільний на весь сайт). Кольори — лише змінні теми. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.rv35{display:flex;gap:22px;flex:1;min-height:0;align-items:stretch;justify-content:center}'+
+'.rv35-b{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:auto;gap:8px;width:600px;flex:none;align-content:center}'+
+'.rv35-h{font:800 19px/1.1 var(--body);text-align:center;padding:8px 2px;border:3px solid var(--ink);background:var(--topic-soft)}'+
+'.rv35-h i{display:block;font-style:normal;font-size:28px;line-height:1;margin-bottom:4px}'+
+'.rv35-c{height:82px;border:3px solid var(--ink);background:var(--paper);display:flex;align-items:center;justify-content:center;'+
+ 'font:800 40px/1 var(--display);color:var(--ink);cursor:pointer;user-select:none;position:relative}'+
+'.rv35-c.cur{outline:4px solid var(--accent);outline-offset:2px;background:var(--sun-soft)}'+
+'.rv35-c.seen{background:var(--muted);color:var(--paper);opacity:.35}'+
+'.rv35-c.t1{background:var(--mint-soft);color:var(--ink);opacity:1}.rv35-c.t2{background:var(--accent-soft);color:var(--ink);opacity:1}'+
+'.rv35-c.seen.cur{opacity:1}'+
+'.rv35-c b{position:absolute;right:4px;bottom:2px;font:700 15px var(--body)}'+
+'.rv35-p{flex:1;max-width:560px;display:flex;flex-direction:column;gap:14px;justify-content:center}'+
+'.rv35-q{border:3px solid var(--ink);background:var(--paper);padding:14px 20px;min-height:250px;display:flex;flex-direction:column;gap:10px}'+
+'.rv35-q b.t{font:700 18px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}'+
+'.rv35-q p{font:600 29px/1.28 var(--body);margin:0}'+
+'.rv35-q p.a{font:800 30px/1.25 var(--display);color:var(--accent);border-top:3px dashed var(--ink);padding-top:10px}'+
+'.rv35-q p.a.new{animation:rv35f .7s}'+
+'@keyframes rv35f{0%{transform:scale(1.08)}100%{}}'+
+'.rv35-t{display:grid;grid-template-columns:1fr 1fr;gap:12px}'+
+'.rv35-t div{border:3px solid var(--ink);padding:8px 12px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;'+
+ 'font:800 24px var(--body)}'+
+'.rv35-t div span{font:800 34px var(--display)}'+
+'.rv35-t .t1{background:var(--mint-soft)}.rv35-t .t2{background:var(--accent-soft)}'+
+'.rv35-t div.off{opacity:.5;cursor:default}'+
+'.rv35-t div.win{outline:4px solid var(--sun);outline-offset:2px}'+
+/* учнівська версія (телефон горизонтально) і стрічка (телефон вертикально): без команд */
+'.student .stage .rv35-t{display:none}'+
+'.student .stage .rv35{gap:14px}.student .stage .rv35-b{width:380px;gap:5px}.student .stage .rv35-h{font-size:13px;padding:4px 1px;border-width:2px}'+
+'.student .stage .rv35-h i{font-size:20px}.student .stage .rv35-c{height:44px;font-size:24px;border-width:2px}.student .stage .rv35-c b{display:none}'+
+'.student .stage .rv35-q{min-height:0;padding:10px 14px}.student .stage .rv35-q p{font-size:21px}.student .stage .rv35-q p.a{font-size:22px}'+
+'.feed .stage .rv35{flex-direction:column}.feed .stage .rv35-b{width:100%}'+
+'.feed .stage .rv35-h{font-size:12px}.feed .stage .rv35-c{height:40px;font-size:22px}'+
+'.feed .stage .rv35-p{max-width:100%}.feed .stage .rv35-q p{font-size:19px}.feed .stage .rv35-q p.a{font-size:20px}'+
+'</style>');
+
+// теми табло: [значок, коротка назва]
+const T35=[['🌐','Інтернет'],['🐍','Python'],['🖥','Слайди'],['🎬','Медіа'],['🎞','Анімація']];
+// питання: Q35[тема][бали-1] = [питання, відповідь]
+const Q35=[
+ [['Що стоїть в адресі скриньки між логіном і назвою сервера?','Знак @ — «равлик».'],
+  ['Лист просить перейти за посиланням і ввести пароль, щоб «підтвердити акаунт». Як це називається?','Фішинг. Пароль нікуди не вводимо — повідомляємо дорослим.'],
+  ['Що знайде запит: ягуар -автомобіль?','Сторінки про ягуара, де немає слова «автомобіль».']],
+ [['Яке розширення має файл проєкту Python?','.py'],
+  ['Який знак означає «дорівнює» в умові після if?','== (два знаки рівності). Один = — це присвоювання.'],
+  ['def S2(a): return a * a. Що виведе print(S2(4))?','16 — функція повертає 4 · 4.']],
+ [['Куди веде внутрішнє гіперпосилання?','На слайд цієї самої презентації.'],
+  ['Що таке тригер (перемикач анімації)?','Об’єкт, після клацання якого починається анімація.'],
+  ['Що таке довільний показ?','Вибраний набір слайдів презентації; решта слайдів лишається у файлі.']],
+ [['Що таке мультимедіа?','Поєднання різних способів подання: текст, звук, зображення, відео.'],
+  ['Навіщо потрібен конвертор?','Щоб змінити формат файлу, наприклад WMA на MP3.'],
+  ['Кадри фільму тривають 5, 6 і 9 секунд. Скільки триває фільм?','20 секунд: 5 + 6 + 9.']],
+ [['Скільки кадрів за секунду показують у кіно?','24 кадри.'],
+  ['Скільки кольорів може мати картинка GIF?','256 кольорів.'],
+  ['Анімація з 24 кадрів, частота — 12 кадрів за секунду. Скільки вона триває?','2 секунди: 24 : 12.']]];
+const N35=15;   // клітинка k: рядок (бали-1) = floor(k/5), тема = k%5
+const cell=k=>Q35[k%5][Math.floor(k/5)];
+
+W.review35={
+ html:()=>'<div class="rv35"><div class="rv35-b">'+
+   T35.map(t=>'<div class="rv35-h"><i>'+t[0]+'</i>'+t[1]+'</div>').join('')+
+   Array.from({length:N35},(_,k)=>'<div class="rv35-c" data-k="'+k+'">'+(Math.floor(k/5)+1)+'<b></b></div>').join('')+
+   '</div><div class="rv35-p"><div class="rv35-q"><b class="t"></b><p class="q"></p><p class="a"></p></div>'+
+   '<div class="rv35-t"><div class="t1" data-t="1">Команда 1 <span>0</span></div><div class="t2" data-t="2">Команда 2 <span>0</span></div></div></div></div>',
+ mount(r,d,api){
+  const C=[...r.querySelectorAll('.rv35-c')],qb=r.querySelector('.rv35-q'),TM=[...r.querySelectorAll('.rv35-t div')];
+  const seen=new Set(),won={};   // won[k] = 1 чи 2 — якій команді віддано бали клітинки
+  let cur=0;
+  const kOf=i=>(i>=1&&i<=2*N35)?Math.floor((i-1)/2):-1;
+  function score(t){let s=0;for(const k in won)if(won[k]===t)s+=Math.floor(k/5)+1;return s}
+  function draw(){
+   const k=kOf(cur),ans=k>=0&&(cur-1)%2===1,fin=cur>2*N35;
+   C.forEach((c,j)=>{c.classList.toggle('cur',j===k);c.classList.toggle('seen',seen.has(j));
+    c.classList.toggle('t1',won[j]===1);c.classList.toggle('t2',won[j]===2);
+    c.querySelector('b').textContent=won[j]?'К'+won[j]:''});
+   const s1=score(1),s2=score(2);
+   TM.forEach(t=>{const n=+t.dataset.t;t.querySelector('span').textContent=n===1?s1:s2;
+    t.classList.toggle('off',!ans);t.classList.toggle('win',fin&&(n===1?s1>s2:s2>s1))});
+   const T=qb.querySelector('.t'),Q=qb.querySelector('.q'),A=qb.querySelector('.a');
+   if(cur===0){T.textContent='Вікторина року';Q.textContent='П’ять тем — по три питання: за 1, 2 і 3 бали. Команда вибирає клітинку, думає 20 секунд і відповідає.';A.textContent='Пробіл або клік — питання по черзі; клік по клітинці — будь-яке питання.'}
+   else if(fin){T.textContent='Підсумок';Q.textContent='Усі 15 питань пройдено!';
+    A.textContent=s1+s2?('Команда 1 — '+s1+', команда 2 — '+s2+'. '+(s1===s2?'Нічия — молодці обидві!':'Перемогла команда '+(s1>s2?1:2)+'!')):'Рахуйте бали команд на дошці.'}
+   else{const x=cell(k);T.textContent=T35[k%5][1]+' · '+(Math.floor(k/5)+1)+' б.';Q.textContent=x[0];A.textContent=ans?x[1]:''}
+   A.classList.toggle('new',ans);A.style.display=(cur===0||fin||ans)?'':'none'}
+  function step(i){cur=i;const k=kOf(i);if(k>=0&&(i-1)%2===1)seen.add(k);draw()}
+  C.forEach((c,j)=>c.addEventListener('click',e=>{e.stopPropagation();
+   if(j!==kOf(cur)&&api&&api.setStep)api.setStep(2*j+1)}));
+  TM.forEach(t=>t.addEventListener('click',e=>{e.stopPropagation();
+   const k=kOf(cur);if(k<0||(cur-1)%2!==1)return;
+   const n=+t.dataset.t;if(won[k]===n)delete won[k];else won[k]=n;draw()}));
+  return{count:2*N35+2,step}}};
+})();
+}
+{
+/* sections/7-r6/widgets/roles32.js */
+/* ===== 7 клас, урок 7-32: «Хто це зробить?» — розподіл завдань між ролями групи (§ 6.1, с. 232) =====
+   W.roles32 — угорі п’ять колонок-ролей (пошуковець, журналіст, фотограф, дизайнер, керівник групи),
+   унизу — картка поточного завдання групи «Архітектори» (проєкт «Моя країна – Україна!»).
+     Крок 0: «Хто це зробить?» — перше завдання.
+     Кроки 1–6: попереднє завдання лягає в колонку своєї ролі, з’являється наступне.
+     Крок 7 (останній): усі завдання розподілено — у кожного своя частина, мета спільна.
+   Клік по колонці ролі: правильна — завдання лягає туди (як пробіл), неправильна — колонка хитається.
+   Класи — з префіксом rl32- (CSS віджетів спільний на весь сайт). Кольори — лише змінні теми. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.rl32{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0;justify-content:center}'+
+'.rl32-cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}'+
+'.rl32-col{border:3px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;min-height:232px;cursor:pointer;user-select:none}'+
+'.rl32-col>b{font:800 24px/1.1 var(--display);padding:10px 8px;text-align:center;background:var(--topic-soft);border-bottom:3px solid var(--ink)}'+
+'.rl32-col>i{font:400 21px/1.2 var(--body);font-style:normal;color:var(--muted);padding:6px 8px;text-align:center}'+
+'.rl32-col ul{list-style:none;margin:0;padding:6px 8px;display:flex;flex-direction:column;gap:6px}'+
+'.rl32-col li{font:600 21px/1.2 var(--body);background:var(--sun-soft);border:2px solid var(--ink);padding:4px 8px}'+
+'.rl32-col li.rl32-new{animation:rl32f .9s}'+
+'@keyframes rl32f{0%{background:var(--sun);transform:scale(1.08)}100%{}}'+
+'.rl32-col.rl32-no{animation:rl32n .45s}'+
+'@keyframes rl32n{0%,100%{transform:none}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}'+
+'.rl32-task{display:flex;align-items:center;gap:16px;border:3px dashed var(--accent);background:var(--accent-soft);padding:10px 18px;min-height:82px}'+
+'.rl32-task>b{font:800 19px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}'+
+'.rl32-task>p{font:700 27px/1.25 var(--display);margin:0;color:var(--ink)}'+
+'.rl32-task.rl32-done{border-style:solid;border-color:var(--ink);background:var(--topic-soft)}'+
+/* учнівська версія (телефон горизонтально) і стрічка (телефон вертикально) */
+'.student .stage .rl32{gap:8px}.student .stage .rl32-col{min-height:150px}'+
+'.feed .stage .rl32-cols{grid-template-columns:1fr;gap:8px}'+
+'.feed .stage .rl32-col{min-height:0;flex-direction:row;flex-wrap:wrap;align-items:center}'+
+'.feed .stage .rl32-col>b{font-size:21px;border-bottom:0;border-right:3px solid var(--ink);padding:6px 10px;min-width:9em;text-align:left}'+
+'.feed .stage .rl32-col>i{display:none}'+
+'.feed .stage .rl32-col ul{flex:1;padding:4px 8px}.feed .stage .rl32-col li{font-size:21px}'+
+'.feed .stage .rl32-task{flex-direction:column;align-items:flex-start;gap:4px;padding:8px 12px}'+
+'.feed .stage .rl32-task>p{font-size:22px}'+
+'</style>');
+
+// ролі: [назва, що робить — дрібно під назвою]
+const RL32=[
+ ['Пошуковець','шукає відомості, джерела'],
+ ['Журналіст','опитує, пише тексти'],
+ ['Фотограф','фото, ілюстрації'],
+ ['Дизайнер','оформлює продукт'],
+ ['Керівник групи','організовує роботу']];
+// завдання групи «Архітектори»: [повністю — у картці, коротко — у колонці, номер ролі]
+const TK32=[
+ ['Знайти в Інтернеті 5 найвидатніших споруд України','5 видатних споруд',0],
+ ['Опитати однокласників: яку споруду вони хочуть побачити?','опитування класу',1],
+ ['Дібрати фото споруд і зробити власні знімки','фото споруд',2],
+ ['Скласти план роботи і стежити за строками','план і строки',4],
+ ['Обрати шаблон і оформити слайди презентації','оформлення слайдів',3],
+ ['Скласти список використаних джерел','список джерел',0]];
+
+W.roles32={
+ html:()=>'<div class="rl32"><div class="rl32-cols">'+
+   RL32.map((r,k)=>'<div class="rl32-col" data-k="'+k+'"><b>'+r[0]+'</b><i>'+r[1]+'</i><ul></ul></div>').join('')+
+   '</div><div class="rl32-task"><b></b><p></p></div></div>',
+ mount(r,d,api){
+  const C=[...r.querySelectorAll('.rl32-col')],task=r.querySelector('.rl32-task'),N=TK32.length;
+  let cur=0;
+  function step(i){
+   cur=i;
+   C.forEach((c,k)=>{const ul=c.querySelector('ul');
+     ul.innerHTML=TK32.map((t,j)=>j<i&&t[2]===k?'<li'+(j===i-1?' class="rl32-new"':'')+'>'+t[1]+'</li>':'').join('')});
+   const done=i>=N;
+   task.classList.toggle('rl32-done',done);
+   task.querySelector('b').textContent=done?'Готово':'Завдання '+(i+1)+' з '+N;
+   task.querySelector('p').textContent=done?'У кожного — посильна частина роботи, а мета в групи спільна.':TK32[i][0]}
+  C.forEach(c=>c.addEventListener('click',e=>{e.stopPropagation();
+   if(cur>=N)return;
+   if(+c.dataset.k===TK32[cur][2]&&api&&api.setStep)api.setStep(cur+1);
+   else{c.classList.remove('rl32-no');void c.offsetWidth;c.classList.add('rl32-no')}}));
+  return{count:N+1,step}}};
+})();
+}
+{
+/* sections/7-r6/widgets/stages31.js */
+/* ===== 7 клас, урок 7-31: «П’ять П» проєкту (§ 6.1, мал. 6.1) =====
+   W.stages31 — угорі п’ять порожніх клітинок 1…5, унизу — п’ять карток-етапів упереміш.
+     Крок 0: картки впереміш, «У якому порядку?».
+     Кроки 1–5: наступний етап лягає у свою клітинку (Проблема → Планування → Пошук → Продукт → Презентація), під рамкою — що робимо.
+     Крок 6: шосте П — Портфоліо (рамка навколо всіх п’яти: чернетки, плани, звіти).
+   Клік по картці: правильна наступна — лягає на місце (як пробіл), неправильна — хитається.
+   Класи — з префіксом st31- (CSS віджетів спільний на весь сайт). Кольори — лише змінні теми. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.st31{display:flex;flex-direction:column;gap:16px;flex:1;min-height:0;justify-content:center}'+
+'.st31-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:26px;position:relative;padding:12px;border:4px dashed transparent;transition:border-color .4s,background .4s}'+
+'.st31-row.st31-pf{border-color:var(--accent);background:var(--accent-soft)}'+
+'.st31-s{position:relative;min-height:150px;border:3px dashed var(--line);background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 8px;text-align:center;transition:border-color .3s,background .3s}'+
+'.st31-s:not(:last-child)::after{content:"";position:absolute;right:-24px;top:50%;width:0;height:0;border-top:11px solid transparent;border-bottom:11px solid transparent;border-left:16px solid var(--line);transform:translateY(-50%)}'+
+'.st31-s>b{font:800 44px/1 var(--display);color:var(--muted)}'+
+'.st31-s>span{font:800 25px/1.15 var(--display);color:var(--ink);margin-top:6px}'+
+'.st31-s>i{font:400 18px/1.2 var(--body);font-style:normal;color:var(--muted);margin-top:4px}'+
+'.st31-s.st31-on{border-style:solid;border-color:var(--ink);background:var(--topic-soft)}'+
+'.st31-s.st31-on>b{color:var(--ink)}'+
+'.st31-s.st31-new{animation:st31f .9s}'+
+'@keyframes st31f{0%{background:var(--sun);transform:scale(1.08)}100%{}}'+
+'.st31-pile{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;min-height:62px}'+
+'.st31-c{font:800 26px var(--display);border:3px solid var(--ink);background:var(--sun-soft);padding:8px 22px;cursor:pointer;user-select:none}'+
+'.st31-c.st31-gone{visibility:hidden}'+
+'.st31-c.st31-no{animation:st31n .45s}'+
+'@keyframes st31n{0%,100%{transform:none}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}'+
+'.st31-pfl{display:none;text-align:center;font:800 24px var(--display);color:var(--accent)}'+
+'.st31-pf+.st31-pfl{display:block}'+
+'.st31-cap{border:3px solid var(--ink);background:var(--paper-alt,var(--paper));padding:8px 18px;min-height:86px}'+
+'.st31-cap b.k{display:block;font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}'+
+'.st31-cap p{font-size:24px;line-height:1.28;margin:0}'+
+/* учнівська версія (телефон горизонтально) і стрічка (телефон вертикально) */
+'.student .stage .st31{gap:8px}.student .stage .st31-s{min-height:110px}.student .stage .st31-cap{min-height:0}'+
+'.feed .stage .st31-row{grid-template-columns:1fr;gap:12px;padding:6px}'+
+'.feed .stage .st31-s{min-height:0;flex-direction:row;gap:10px;justify-content:flex-start;padding:6px 10px;text-align:left}'+
+'.feed .stage .st31-s:not(:last-child)::after{right:auto;left:50%;top:auto;bottom:-14px;transform:translateX(-50%);border-left:9px solid transparent;border-right:9px solid transparent;border-top:10px solid var(--line);border-bottom:0}'+
+'.feed .stage .st31-s>b{font-size:26px}.feed .stage .st31-s>span{font-size:22px;margin:0}.feed .stage .st31-s>i{display:none}'+
+'.feed .stage .st31-c{font-size:20px;padding:4px 12px}.feed .stage .st31-pile{gap:8px;min-height:0}'+
+'.feed .stage .st31-cap p{font-size:21px}.feed .stage .st31-pfl{font-size:20px}'+
+'</style>');
+
+// [назва, коротко в клітинці, що робимо — у рамці внизу]
+const ST31=[
+ ['Проблема','мета і завдання','<b>Проблема</b>: визначаємо, яку задачу розв’язуємо, — <b>мету</b> і <b>завдання</b> проєкту.'],
+ ['Планування','план дій','<b>Планування</b>: складаємо <b>план</b> — що робимо, який результат, коли і хто відповідає.'],
+ ['Пошук','потрібні відомості','<b>Пошук</b>: збираємо потрібні <b>відомості</b> — в Інтернеті, книжках, спостереженнях.'],
+ ['Продукт','результат роботи','<b>Продукт</b>: створюємо те, що задумали, — презентацію, відео, плакат, сайт…'],
+ ['Презентація','показ результатів','<b>Презентація</b>: <b>представляємо</b> результати проєкту іншим.']];
+const PILE31=[3,2,4,0,1];   // порядок карток унизу — упереміш
+
+W.stages31={
+ html:()=>'<div class="st31"><div class="st31-row">'+
+   ST31.map((s,k)=>'<div class="st31-s"><b>'+(k+1)+'</b><span></span><i></i></div>').join('')+
+   '</div><div class="st31-pfl">6-те П — Портфоліо: чернетки, плани, звіти — усе, що створили по дорозі</div>'+
+   '<div class="st31-pile">'+PILE31.map(k=>'<div class="st31-c" data-k="'+k+'">'+ST31[k][0]+'</div>').join('')+'</div>'+
+   '<div class="st31-cap"><b class="k"></b><p></p></div></div>',
+ mount(r,d,api){
+  const S=[...r.querySelectorAll('.st31-s')],C=[...r.querySelectorAll('.st31-c')],row=r.querySelector('.st31-row'),
+        pile=r.querySelector('.st31-pile'),cap=r.querySelector('.st31-cap');
+  let cur=0;
+  function step(i){
+   cur=i;
+   S.forEach((s,k)=>{const on=k<Math.min(i,5);
+     s.classList.toggle('st31-on',on);s.classList.toggle('st31-new',on&&k===i-1);
+     s.querySelector('span').textContent=on?ST31[k][0]:'';s.querySelector('i').textContent=on?ST31[k][1]:''});
+   C.forEach(c=>c.classList.toggle('st31-gone',+c.dataset.k<i));
+   pile.style.display=i>=5?'none':'';
+   row.classList.toggle('st31-pf',i>=6);
+   let k,t;
+   if(i===0){k='У якому порядку?';t='Назвіть, з якого «П» починається будь-який проєкт. Клацніть картку або натисніть пробіл.'}
+   else if(i<=5){k=['1-ше','2-ге','3-тє','4-те','5-те'][i-1]+' П';t=ST31[i-1][2]}
+   else{k='6-те П';t='<b>Портфоліо</b> — збірка робочих матеріалів проєкту: чернетки, плани, звіти. Його збирають на всіх етапах.'}
+   cap.querySelector('.k').textContent=k;cap.querySelector('p').innerHTML=t}
+  C.forEach(c=>c.addEventListener('click',e=>{e.stopPropagation();
+   const k=+c.dataset.k;
+   if(k===cur&&api&&api.setStep)api.setStep(cur+1);
+   else if(k>cur){c.classList.remove('st31-no');void c.offsetWidth;c.classList.add('st31-no')}}));
+  return{count:6,step}}};
+})();
+}
+{
 /* sections/8-r1/widgets/codes.js */
 /* Шифр Цезаря: пробіл/клік кодує слово по літері. d.word, d.shift, d.dir (1 — кодування, -1 — декодування) */
 W.caesar={html:d=>'<div style="display:flex;gap:16px;align-items:center;margin-bottom:12px;font-size:24px"><span>Зсув:</span><input type="range" min="1" max="10" value="'+(d.shift||4)+'" class="cz-r" style="width:220px;accent-color:var(--vio)"><b class="cz-k mono" style="font-size:30px"></b><span class="cz-d chip"></span></div>'+
@@ -5000,6 +7424,118 @@ W.fdm8={html:()=>'<style>.feed .w812{grid-template-columns:1fr!important}</style
   return{count:4,step}}};
 }
 {
+/* sections/8-r2/widgets/drony30.js */
+/* ===== Цикл з передумовою: задача про дрони (8 клас, урок 30, § 4.9, с. 157–159) =====
+   W.drony30 — код циклу while ліворуч, змінні й значення умови праворуч, унизу — шкала 0…150 000 грн з червоною межею 100 000:
+   кожен місяць додає свій відрізок. x = 20 000, y = 10 000: тіло циклу — 3 рази, умова перевіряється 4 рази, результат n = 4.
+   Кроки: уведення → s = x, n = 1 → (перевірка → тіло) × 3 → перевірка False → «Передбачте!» → результат.
+   Код і результат перевірено в ЄPython 25.11.2026 (site/img-src/8-30/ye_shots.py check, «дрони 20000 10000» — 4).
+   YAML: лише w: drony30. Кольори — змінні теми. Класи з префіксом d30-. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.d30{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}'+
+'.d30-top{display:flex;gap:16px;align-items:stretch}'+
+'.d30-code{border:3px solid var(--ink);background:var(--paper);padding:6px 0;font:700 23px/1.42 var(--mono);white-space:pre;flex:1.25;min-width:0}'+
+'.d30-code div{padding:0 14px;transition:background .3s}'+
+'.d30-code div.on{background:var(--sun-soft)}'+
+'.d30-code .kw{color:var(--accent)}'+
+'.d30-vars{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}'+
+'.d30-mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}'+
+'.d30-box{border:3px solid var(--ink);background:var(--paper);text-align:center}'+
+'.d30-box .n{font:700 19px var(--mono);border-bottom:2px solid var(--ink);padding:2px 4px;background:var(--paper-alt,var(--paper))}'+
+'.d30-box .v{font:800 24px var(--mono);padding:4px 2px;white-space:nowrap}'+
+'.d30-box.ch .v{animation:d30p .6s both;color:var(--accent)}'+
+'.d30-cond{border:3px solid var(--ink);background:var(--paper);padding:8px 12px;font:700 23px/1.3 var(--mono);text-align:center;min-height:52px}'+
+'.d30-cond.d30-yes{background:var(--mint-soft);border-color:var(--mint)}'+
+'.d30-cond.d30-no{background:var(--pink-soft);border-color:var(--coral)}'+
+'.d30-cond b{font-family:var(--body)}'+
+'.d30-scale{position:relative;height:92px;margin:22px 4px 0}'+
+'.d30-track{position:absolute;left:0;right:0;top:0;height:56px;border:3px solid var(--line);background:var(--paper)}'+
+'.d30-seg{position:absolute;top:0;height:56px;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;'+
+ 'font:800 20px var(--mono);color:var(--ink);white-space:nowrap;transform-origin:left}'+
+'.d30-seg.nw{animation:d30g .6s both}'+
+'.d30-seg.a{background:var(--accent-soft)}.d30-seg.b{background:var(--mint-soft)}'+
+'.d30-seg i{position:absolute;top:-24px;left:0;right:0;font:600 16px var(--body);font-style:normal;color:var(--muted)}'+
+'.d30-lim{position:absolute;top:-14px;height:84px;border-left:4px dashed var(--coral);left:66.667%}'+
+'.d30-lim span{position:absolute;top:84px;left:-60px;width:120px;text-align:center;font:800 19px var(--mono);color:var(--coral)}'+
+'.d30-tk{position:absolute;top:62px;font:600 16px var(--mono);color:var(--muted);transform:translateX(-50%)}'+
+'.d30-cap{border:3px solid var(--ink);background:var(--paper-alt,var(--paper));padding:8px 16px;margin-top:auto}'+
+'.d30-cap b.k{display:block;font:700 19px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}'+
+'.d30-cap.ask b.k{color:var(--coral)}'+
+'.d30-cap p{font-size:24px;line-height:1.3;margin:0}'+
+'@keyframes d30p{0%{transform:scale(.75)}60%{transform:scale(1.12)}100%{transform:scale(1)}}'+
+'@keyframes d30g{from{transform:scaleX(0)}to{transform:scaleX(1)}}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .d30-top{flex-direction:column;gap:8px}.feed .stage .d30-code{font-size:14px;padding:4px 0}.feed .stage .d30-code div{padding:0 8px}'+
+'.feed .stage .d30-mem{gap:4px}.feed .stage .d30-box .n{font-size:13px}.feed .stage .d30-box .v{font-size:14px}'+
+'.feed .stage .d30-cond{font-size:14px;min-height:0;padding:4px 6px}'+
+'.feed .stage .d30-scale{height:62px;margin-top:18px}.feed .stage .d30-track,.feed .stage .d30-seg{height:30px}'+
+'.feed .stage .d30-seg{font-size:10px;border-width:2px}.feed .stage .d30-seg i{font-size:10px;top:-15px}'+
+'.feed .stage .d30-lim{height:52px;top:-10px}.feed .stage .d30-lim span{top:52px;font-size:12px}.feed .stage .d30-tk{display:none}'+
+'.feed .stage .d30-cap p{font-size:17px}'+
+/* учнівська сторінка горизонтально: щільніше */
+'html.student:not(.feed) .d30{gap:5px}html.student:not(.feed) .d30-top{gap:8px}'+
+'html.student:not(.feed) .d30-code{font-size:14px;padding:2px 0}html.student:not(.feed) .d30-vars{gap:4px}'+
+'html.student:not(.feed) .d30-box .n{font-size:12px;padding:0 2px}html.student:not(.feed) .d30-box .v{font-size:14px;padding:1px}'+
+'html.student:not(.feed) .d30-cond{font-size:14px;min-height:0;padding:2px 6px}'+
+'html.student:not(.feed) .d30-scale{height:52px;margin-top:16px}html.student:not(.feed) .d30-track,html.student:not(.feed) .d30-seg{height:28px}'+
+'html.student:not(.feed) .d30-seg{font-size:11px;border-width:2px}html.student:not(.feed) .d30-seg i{font-size:10px;top:-14px}'+
+'html.student:not(.feed) .d30-lim{height:46px;top:-9px}html.student:not(.feed) .d30-lim span{top:44px;font-size:11px}'+
+'html.student:not(.feed) .d30-tk{display:none}'+
+'html.student:not(.feed) .d30-cap{padding:3px 10px}html.student:not(.feed) .d30-cap b.k{font-size:12px}html.student:not(.feed) .d30-cap p{font-size:15px}'+
+'</style>');
+
+const K='<span class="kw">',E='</span>';
+const CODE=['x = 20000;  y = 10000','s = x','n = 1',K+'while'+E+' s &lt;= 100000:','    x = x + y','    s = s + x','    n = n + 1','ent3.insert(0, str(n))'];
+const MAX=150000,F=v=>String(v).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const B=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+/* стан після кожного проходу тіла: x — переказ місяця n, s — сума */
+const M=[{x:20000,s:20000,n:1},{x:30000,s:50000,n:2},{x:40000,s:90000,n:3},{x:50000,s:140000,n:4}];
+/* кроки: [рядки, місяців на шкалі (0 — ще нічого), стан, умова ('t'|'f'|'?'|''), заголовок, текст, питання?] */
+const S=[
+ [[0],0,{x:20000,y:10000},'','Вхідні дані','Перший місяць — **20 000** грн, кожен наступний — на **10 000** більше.'],
+ [[1,2],1,{x:20000,y:10000,s:20000,n:1},'','До циклу','Перший переказ уже в сумі: **s = x**, тому місяців **n = 1**.'],
+ [[3],1,{x:20000,y:10000,s:20000,n:1},'t','Перевірка 1','20 000 ≤ 100 000 — **True**: виконуємо тіло циклу.'],
+ [[4,5,6],2,{x:30000,y:10000,s:50000,n:2},'t','Тіло: 1-й раз','Переказ **30 000**, сума **50 000**, місяців **2**.'],
+ [[3],2,{x:30000,y:10000,s:50000,n:2},'t','Перевірка 2','50 000 ≤ 100 000 — **True**: ще раз тіло.'],
+ [[4,5,6],3,{x:40000,y:10000,s:90000,n:3},'t','Тіло: 2-й раз','Переказ **40 000**, сума **90 000**, місяців **3**.'],
+ [[3],3,{x:40000,y:10000,s:90000,n:3},'?','Передбачте!','90 000 ≤ 100 000 — **True** чи **False**?',1],
+ [[3,4,5,6],4,{x:50000,y:10000,s:140000,n:4},'t','Тіло: 3-й раз','**True** — ще місяць: переказ **50 000**, сума **140 000**.'],
+ [[3],4,{x:50000,y:10000,s:140000,n:4},'f','Перевірка 4','140 000 ≤ 100 000 — **False**: тіло пропускаємо, цикл закінчено.'],
+ [[7],4,{x:50000,y:10000,s:140000,n:4},'f','Передбачте!','Яке число з’явиться в полі «Кількість місяців»?',1],
+ [[7],4,{x:50000,y:10000,s:140000,n:4},'f','Результат','**4** місяці. Тіло виконалося **3** рази, а умова перевірялась **4** рази.']
+];
+
+W.drony30={html:()=>'<div class="d30">'+
+  '<div class="d30-top"><div class="d30-code">'+CODE.map(l=>'<div>'+l+'</div>').join('')+'</div>'+
+  '<div class="d30-vars"><div class="d30-mem">'+['x','y','s','n'].map(v=>'<div class="d30-box" data-v="'+v+'"><div class="n">'+v+'</div><div class="v"></div></div>').join('')+'</div>'+
+  '<div class="d30-cond"></div></div></div>'+
+  '<div class="d30-scale"><div class="d30-track"></div><div class="d30-segs"></div><div class="d30-lim"><span>100 000</span></div>'+
+  [0,50000].map(v=>'<div class="d30-tk" style="left:'+(v/MAX*100)+'%">'+F(v)+'</div>').join('')+'</div>'+
+  '<div class="d30-cap"><b class="k"></b><p></p></div></div>',
+ mount(r){
+  const L=[...r.querySelectorAll('.d30-code div')],BX=[...r.querySelectorAll('.d30-box')],CD=r.querySelector('.d30-cond'),
+   SG=r.querySelector('.d30-segs'),CAP=r.querySelector('.d30-cap');
+  let prev={},shown=-1;
+  function step(i){i=Math.max(0,Math.min(S.length-1,i));
+   const [on,m,st,c,key,txt,ask]=S[i];
+   L.forEach((l,j)=>l.classList.toggle('on',on.includes(j)));
+   BX.forEach(b=>{const v=b.dataset.v,val=st[v];b.querySelector('.v').textContent=val===undefined?'—':(v==='n'?val:F(val));
+    b.classList.toggle('ch',val!==undefined&&prev[v]!==val&&i>0)});
+   prev=st;
+   CD.className='d30-cond'+(c==='t'?' d30-yes':c==='f'?' d30-no':'');  /* не .f: це клас рушія «показати кроком» */
+   /* на кроках тіла — результат перевірки, яка до нього привела (сума до цього проходу) */
+   const cs=key.indexOf('Тіло')===0?M[m-2].s:st.s;
+   CD.innerHTML=c?F(cs)+' &lt;= 100 000 → <b>'+(c==='t'?'True':c==='f'?'False':'?')+'</b>':'<b>умова ще не перевірялась</b>';
+   if(m!==shown){SG.innerHTML=M.slice(0,m).map((q,j)=>{const left=(q.s-q.x)/MAX*100,w=q.x/MAX*100;
+     return '<div class="d30-seg '+(j%2?'b':'a')+(m>shown&&j===m-1?' nw':'')+'" style="left:'+left+'%;width:'+w+'%"><i>'+(j+1)+'-й міс.</i>'+F(q.x)+'</div>'}).join('');shown=m}
+   CAP.classList.toggle('ask',!!ask);
+   CAP.querySelector('.k').textContent=key;
+   CAP.querySelector('p').innerHTML=B(txt)}
+  return{count:S.length-1,step}}};
+})();
+}
+{
 /* sections/8-r2/widgets/etapy17.js */
 /* 8 клас: етапи розв’язування задач з використанням алгоритмів і проєктів (урок 8-17) */
 (function(){
@@ -5536,6 +8072,90 @@ W.knopka18=make();W.mistse18=make();W.klik18=make();
 })();
 }
 {
+/* sections/8-r2/widgets/krok.js */
+/* ===== Покрокове виконання програми Python (7–9 класи): код + «коробки» змінних + екран =====
+   W.krok — універсальна демонстрація, код і кроки задає YAML слайда:
+     code:  [рядки програми]
+     names: {змінна: підпис}            — необов'язково, підпис під коробкою («ціна булочки»)
+     steps: [{line, k, say, vars, out, inp, ask}]
+       line — номер рядка, що виконується (1…; 0 — жоден);  k — короткий заголовок кроку;  say — пояснення (**жирний** можна);
+       vars — {змінна: 'значення як показати'} — стан пам'яті ПІСЛЯ кроку (накопичувати не треба: пишіть усі змінні, що вже є);
+       out  — увесь текст екрана після кроку (рядки через \n);  inp — що «набирає» користувач (показується в рядку екрана);
+       ask  — true: крок-питання «Передбачте!» (значення нової змінної ще приховано знаком ?).
+   Учитель: пробіл або клік — далі. Кольори — лише змінними теми. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.kr{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;flex:1;min-height:0;align-content:start}'+
+'.kr-p{border:3px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;min-height:0}'+
+'.kr-h{padding:6px 12px;border-bottom:3px solid var(--ink);font:700 20px var(--body);display:flex;justify-content:space-between;gap:8px}'+
+'.kr-h small{font:600 17px var(--body);color:var(--muted)}'+
+'.kr-code{padding:8px 0;display:flex;flex-direction:column}'+
+'.kr-l{display:grid;grid-template-columns:34px 26px minmax(0,1fr);align-items:center;font:600 22px/1.45 var(--mono);padding:1px 6px;transition:background .3s;white-space:pre}'+
+'.kr-l i{font-style:normal;color:var(--muted);font-size:19px;text-align:right;padding-right:8px}'+
+'.kr-l b{color:var(--accent);font:800 24px var(--body);visibility:hidden}'+
+'.kr-l.cur{background:var(--accent-tint)}.kr-l.cur b{visibility:visible}'+
+'.kr-l.done{opacity:.55}'+
+'.kr-l span{overflow:hidden;text-overflow:ellipsis}'+
+'.kr-r{display:flex;flex-direction:column;gap:14px;min-height:0}'+
+'.kr-mem{display:flex;flex-wrap:wrap;gap:10px;padding:10px 12px;min-height:118px;align-content:flex-start}'+
+'.kr-mem .em{color:var(--muted);font:500 19px var(--body)}'+
+/* коробки гнучкі: до 5 змінних в один рядок, без переносу за рамку панелі */
+'.kr-box{border:3px solid var(--ink);flex:1 1 0;min-width:72px;max-width:140px;text-align:center;background:var(--paper)}'+
+'.kr-box .v,.kr-box .d{overflow-wrap:anywhere}'+
+'.kr-box .n{font:700 19px var(--mono);border-bottom:2px solid var(--ink);padding:2px 8px;background:var(--paper-alt)}'+
+'.kr-box .v{font:800 28px var(--mono);padding:4px 10px;min-height:1.4em}'+
+'.kr-box .d{font:500 15px var(--body);color:var(--muted);padding:0 6px 4px}'+
+'.kr-box.new{animation:krf 1.4s}.kr-box.q .v{color:var(--coral)}'+
+'@keyframes krf{0%{background:var(--sun)}100%{background:var(--paper)}}'+
+'.kr-scr{background:var(--ink);color:var(--paper);font:600 23px/1.35 var(--mono);padding:10px 14px;min-height:118px;white-space:pre-wrap}'+
+'.kr-scr .in{color:var(--sun)}.kr-scr .cur{display:inline-block;width:12px;height:1.05em;background:var(--paper);vertical-align:-3px;animation:krb 1s steps(1) infinite}'+
+'@keyframes krb{50%{opacity:0}}'+
+'.kr-cap{grid-column:1/-1;border:3px solid var(--ink);background:var(--paper-alt);padding:10px 16px}'+
+'.kr-cap b.k{display:block;font:700 19px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}'+
+'.kr-cap.ask b.k{color:var(--coral)}'+
+'.kr-cap p{font-size:24px;line-height:1.3;margin:0}'+
+/* учнівська стрічка (телефон вертикально): одне під одним */
+'.feed .stage .kr{grid-template-columns:minmax(0,1fr)}.feed .stage .kr-l{font-size:20px}'+
+/* учнівська сторінка горизонтально: нижче, бо під слайдом кнопки */
+'html.student:not(.feed) .kr,html.student:not(.feed) .kr-p{min-height:auto}'+
+'html.student:not(.feed) .kr{gap:10px}html.student:not(.feed) .kr-h{padding:3px 12px}html.student:not(.feed) .kr-code{padding:3px 0}'+
+'html.student:not(.feed) .kr-l{font-size:19px;line-height:1.08}html.student:not(.feed) .kr-mem{min-height:0;padding:6px 10px}'+
+'html.student:not(.feed) .kr-box .v{font-size:22px}html.student:not(.feed) .kr-scr{min-height:0;font-size:19px;padding:6px 12px}'+
+'html.student:not(.feed) .kr-cap{padding:6px 12px}html.student:not(.feed) .kr-cap p{font-size:20px}'+
+'</style>');
+
+/* збірка вже екранує рядки YAML (&gt;) — спершу повертаємо символи, потім екрануємо один раз */
+const U=s=>{const t=document.createElement('textarea');t.innerHTML=String(s);return t.value};
+const H=s=>U(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+/* say приходить зі збірки вже з <b> замість **…**; якщо ні — перетворюємо самі */
+const B=s=>/<b>/.test(s)?s:H(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+W.krok={html:()=>'<div class="kr">'+
+  '<div class="kr-p"><div class="kr-h">Програма<small>виконується згори вниз</small></div><div class="kr-code"></div></div>'+
+  '<div class="kr-r"><div class="kr-p"><div class="kr-h">Пам’ять<small>змінні — «коробки» з іменами</small></div><div class="kr-mem"></div></div>'+
+  '<div class="kr-p"><div class="kr-h">Екран<small>що бачить користувач</small></div><div class="kr-scr"></div></div></div>'+
+  '<div class="kr-cap"><b class="k"></b><p></p></div></div>',
+ mount(r,d,api){
+  const code=d.code||[],steps=d.steps||[{line:0,k:'',say:''}],names=d.names||{};
+  const CO=r.querySelector('.kr-code'),ME=r.querySelector('.kr-mem'),SC=r.querySelector('.kr-scr'),CAP=r.querySelector('.kr-cap');
+  CO.innerHTML=code.map((t,j)=>'<div class="kr-l"><i>'+(j+1)+'</i><b>➜</b><span>'+H(t)+'</span></div>').join('');
+  const LS=[...CO.children];
+  function step(i){const s=steps[i]||{},prev=steps[i-1]||{},pv=prev.vars||{},v=s.vars||{};
+   LS.forEach((l,j)=>{l.classList.toggle('cur',s.line===j+1);l.classList.toggle('done',!!s.line&&j+1<s.line)});
+   const ks=Object.keys(v);
+   ME.innerHTML=ks.length?ks.map(n=>{const val=String(v[n]),q=s.ask&&!(n in pv);
+     return '<div class="kr-box'+(q?' q':'')+(!q&&pv[n]!==v[n]?' new':'')+'"><div class="n">'+H(n)+'</div><div class="v">'+(q?'?':H(val))+'</div>'+
+      (names[n]?'<div class="d">'+H(names[n])+'</div>':'')+'</div>'}).join(''):'<span class="em">поки що порожньо</span>';
+   let o=H(s.out||'');
+   if(s.inp!=null)o+='<span class="in">'+H(s.inp)+'</span>';
+   if(s.wait)o+='<span class="cur"></span>';
+   SC.innerHTML=o;
+   CAP.classList.toggle('ask',!!s.ask);
+   CAP.querySelector('.k').textContent=s.k||'';CAP.querySelector('p').innerHTML=B(s.say||'')}
+  return{count:steps.length-1,step}}};
+})();
+}
+{
 /* sections/8-r2/widgets/lampa22.js */
 /* ===== Вимикачі й лампочка (8 клас, урок 22): and — послідовне з'єднання, or — паралельне =====
    W.lampa22 — два електричні кола поруч з таблицею істинності. Вимикач замкнений — True, розімкнений — False;
@@ -5629,6 +8249,118 @@ W.lampa22={html:()=>'<div class="l22"><div class="l22-cs">'+
     if(i>=9){if(a)td[2].classList.add('sum');if(!o)td[3].classList.add('sum')}});
    cap.innerHTML=i===0?INTRO:i>=9?SUM:ask?ASK(R[k]):ANS[k]}
   return{count:9,step}}};
+})();
+}
+{
+/* sections/8-r2/widgets/perem26.js */
+/* ===== Перемикачі — if … elif … else (8 клас, урок 26, tkinter) =====
+   W.perem26 — обробник click() з командою багатоальтернативного розгалуження за підручником (§ 4.7, с. 147: if … elif … else),
+   змінна choice = IntVar() і вікно з перемикачами «Заголовок» (1), «Колір» (2), «Розміри» (3) та кнопкою «Змінити».
+   Кроки: запуск (choice = 0) → «Передбачте»: клацнули, нічого не вибравши → обидві умови False → else: розміри 600 × 300
+   → вибір «Колір» → «Передбачте» → if (False) → elif (True): червоне тло → else пропущено → вибір «Заголовок»
+   (позначка «Колір» зникає сама) → змінено лише заголовок → підсумок.
+   Поведінку перевірено в ЄPython 24.11.2026 (site/img-src/8-26/ye_shots.py check): з else без вибору вікно стає 600 × 300,
+   зміни не повертаються, вибір іншого перемикача знімає позначку з попереднього.
+   YAML: лише w: perem26. Вікно — схема, не в масштабі (шрифт більший, щоб було видно з парт). Кольори програми (red) —
+   як у справжньому вікні, решта — змінні теми. Класи з префіксом p26-. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.p26{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px;flex:1;min-height:0;align-content:start}'+
+'.p26-p{border:3px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;min-height:0}'+
+'.p26-h{padding:5px 12px;border-bottom:3px solid var(--ink);font:700 20px var(--body);display:flex;justify-content:space-between;gap:8px}'+
+'.p26-h small{font:600 17px var(--body);color:var(--muted)}'+
+'.p26-code{padding:6px 0}'+
+'.p26-l{display:grid;grid-template-columns:28px 26px minmax(0,1fr) auto;align-items:center;font:600 21px/1.42 var(--mono);padding:1px 8px 1px 4px;white-space:pre;transition:background .3s,opacity .3s}'+
+'.p26-l i{font-style:normal;color:var(--muted);font-size:17px;text-align:right;padding-right:8px}'+
+'.p26-l b{color:var(--accent);font:800 22px/1 var(--body);visibility:hidden}'+
+'.p26-l span{overflow:hidden;text-overflow:ellipsis}'+
+'.p26-l em{font:700 18px var(--mono);font-style:normal;padding:0 8px;border-radius:8px;visibility:hidden}'+
+'.p26-l.cur{background:var(--accent-tint,var(--sun-soft))}.p26-l.cur b{visibility:visible}'+
+'.p26-l.T em,.p26-l.run em{visibility:visible;background:var(--mint-soft)}.p26-l.F em{visibility:visible;background:var(--pink-soft)}'+
+'.p26-l.run{background:var(--mint-soft)}'+
+'.p26-l.skip{opacity:.4}.p26-l.skip span{text-decoration:line-through}'+
+'.p26-v{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px;border-top:3px solid var(--ink)}'+
+'.p26-v span{font:600 20px var(--mono);border:2px solid var(--ink);border-radius:10px;padding:2px 10px;background:var(--paper);transition:background .4s}'+
+'.p26-v span.new{background:var(--sun-soft)}'+
+'.p26-ww{flex:1;padding:14px;display:flex;justify-content:center;align-items:flex-start;min-height:200px}'+
+'.p26-w{width:56%;background:white;border:1px solid var(--accent);box-shadow:0 4px 14px rgba(0,0,0,.3);transition:width .7s}'+
+'.p26-w.big{width:100%}'+
+'.p26-t{height:34px;display:flex;align-items:center;gap:6px;padding:0 10px;border-bottom:1px solid var(--line);font:17px/1 Arial,sans-serif;color:black;background:white;white-space:nowrap;overflow:hidden}'+
+'.p26-t span{flex:1;overflow:hidden;text-overflow:ellipsis}.p26-t em{font-style:normal;letter-spacing:8px;color:dimgray}'+
+'.p26-t.new{animation:p26f 1.4s}@keyframes p26f{0%{background:var(--sun)}100%{background:white}}'+
+'.p26-c{background:whitesmoke;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 8px 16px;transition:background .6s,min-height .7s;min-height:190px}'+
+'.p26-w.big .p26-c{min-height:230px}'+
+'.p26-c.red{background:red}'+
+'.p26-k{display:flex;align-items:center;gap:8px;font:20px/1.2 Arial,sans-serif;color:black;background:whitesmoke;padding:2px 6px}'+
+'.p26-k u{width:20px;height:20px;border:2px solid dimgray;border-radius:50%;background:white;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;flex:none}'+
+'.p26-k.on u::after{content:"";width:10px;height:10px;border-radius:50%;background:black}'+
+'.p26-k.new{outline:3px solid var(--sun);outline-offset:2px}'+
+'.p26-b{margin-top:14px;font:19px/1 Arial,sans-serif;color:black;padding:6px 12px;background:whitesmoke;border:2px solid;border-color:white dimgray dimgray white}'+
+'.p26-b.down{border-color:dimgray white white dimgray;outline:3px solid var(--coral);outline-offset:3px}'+
+'.p26-cap{grid-column:1/-1;border:3px solid var(--ink);background:var(--paper-alt,var(--paper));padding:10px 16px;min-height:92px}'+
+'.p26-cap b.k{display:block;font:700 19px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}'+
+'.p26-cap.ask b.k{color:var(--coral)}'+
+'.p26-cap p{font-size:24px;line-height:1.3;margin:0}'+
+/* учнівська стрічка (телефон вертикально): одне під одним */
+'.feed .stage .p26{grid-template-columns:minmax(0,1fr)}.feed .stage .p26-l{font-size:15px;grid-template-columns:22px 18px minmax(0,1fr) auto}'+
+'.feed .stage .p26-l em{font-size:14px;padding:0 5px}.feed .stage .p26-v span{font-size:16px}.feed .stage .p26-cap p{font-size:20px}'+
+'.feed .stage .p26-ww{min-height:0}.feed .stage .p26-k{font-size:18px}.feed .stage .p26-c{min-height:170px}.feed .stage .p26-w.big .p26-c{min-height:200px}'+
+/* учнівська сторінка горизонтально: щільніше */
+'html.student:not(.feed) .p26{gap:8px}html.student:not(.feed) .p26-h{padding:2px 10px;font-size:17px}html.student:not(.feed) .p26-l{font-size:15px;line-height:1.2}'+
+'html.student:not(.feed) .p26-l em{font-size:14px}html.student:not(.feed) .p26-v{padding:4px 8px}html.student:not(.feed) .p26-v span{font-size:15px}'+
+'html.student:not(.feed) .p26-ww{padding:6px;min-height:0}html.student:not(.feed) .p26-t{height:26px;font-size:14px}'+
+'html.student:not(.feed) .p26-c{min-height:130px;padding:6px;gap:2px}html.student:not(.feed) .p26-w.big .p26-c{min-height:150px}'+
+'html.student:not(.feed) .p26-k{font-size:15px}html.student:not(.feed) .p26-k u{width:16px;height:16px}html.student:not(.feed) .p26-k.on u::after{width:8px;height:8px}'+
+'html.student:not(.feed) .p26-b{font-size:15px;margin-top:6px;padding:3px 8px}'+
+'html.student:not(.feed) .p26-cap{padding:5px 12px;min-height:0}html.student:not(.feed) .p26-cap p{font-size:18px}'+
+'</style>');
+
+const CODE=['def click():','    if choice.get() == 1:',"        root.title('Заголовок змінено')",'    elif choice.get() == 2:',"        root['bg'] = 'red'",'    else:',"        root.geometry('600x300')"];
+const RB=['Заголовок','Колір','Розміри'];
+/* стан після кожного кроку: r — вибраний перемикач (0 — жоден, 1–3), nw — щойно вибраний; line — поточний рядок;
+   m — рядки: T/F — значення умови, run — команда виконується, skip — пропущено; title, red, big — вікно;
+   click — клацання на кнопці; ask — питання; k, say — підпис */
+const S=[
+ {r:0,k:'Запуск',say:'Після запуску жоден перемикач не вибрано: змінна choice має значення <b>0</b>. Пробіл або клік — далі.'},
+ {r:0,click:1,ask:1,k:'Передбачте!',say:'Нічого не вибрали й одразу клацнули <b>Змінити</b>. Що станеться з вікном?'},
+ {r:0,line:4,m:{2:'F',3:'skip',4:'F',5:'skip'},k:'Дві умови',say:'0 == 1 — <b>False</b>, 0 == 2 — <b>False</b>: заголовок і колір не змінюються.'},
+ {r:0,line:7,m:{2:'F',3:'skip',4:'F',5:'skip',7:'run'},big:1,k:'Гілка else',say:'Тому виконується гілка <b>else</b>: вікно стало 600 × 300, хоча розміри ніхто не вибирав!'},
+ {r:2,nw:1,big:1,k:'Вибір',say:'Користувач вибирає перемикач <b>Колір</b>: choice = <b>2</b>.'},
+ {r:2,big:1,click:1,ask:1,k:'Передбачте!',say:'Клацання на <b>Змінити</b>. Яка гілка виконається?'},
+ {r:2,line:2,m:{2:'F',3:'skip'},big:1,k:'Умова if',say:'2 == 1 — <b>False</b>: заголовок не змінюємо, переходимо до elif.'},
+ {r:2,line:5,m:{2:'F',3:'skip',4:'T',5:'run'},big:1,red:1,k:'Умова elif',say:'2 == 2 — <b>True</b>: тло вікна стає червоним.'},
+ {r:2,m:{2:'F',3:'skip',4:'T',5:'run',6:'skip',7:'skip'},big:1,red:1,k:'Else пропущено',say:'Після першої умови <b>True</b> решту гілок пропущено — розміри не змінюються ще раз.'},
+ {r:1,nw:1,big:1,red:1,k:'Новий вибір',say:'Вибираємо <b>Заголовок</b> — позначка біля «Колір» <b>зникла сама</b>: choice = <b>1</b>.'},
+ {r:1,line:3,m:{2:'T',3:'run',4:'skip',5:'skip',6:'skip',7:'skip'},title:1,big:1,red:1,click:1,k:'Лише заголовок',say:'1 == 1 — <b>True</b>: змінено заголовок, решту пропущено. Червоне тло лишається — повертати його програма не вміє.'},
+ {r:1,title:1,big:1,red:1,k:'Підсумок',say:'if … elif … else: виконується <b>лише одна</b> гілка — та, що відповідає вибраному перемикачу.'}];
+
+W.perem26={html:()=>'<div class="p26">'+
+  '<div class="p26-p"><div class="p26-h">Обробник кнопки<small>if … elif … else</small></div><div class="p26-code">'+
+   CODE.map((t,j)=>'<div class="p26-l"><i>'+(j+1)+'</i><b>➜</b><span>'+t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span><em></em></div>').join('')+
+   '</div><div class="p26-v"><span>choice = 0</span></div></div>'+
+  '<div class="p26-p"><div class="p26-h">Вікно програми<small class="p26-sz"></small></div><div class="p26-ww">'+
+   '<div class="p26-w"><div class="p26-t"><span>tk</span><em>–□×</em></div><div class="p26-c">'+
+    RB.map(t=>'<div class="p26-k"><u></u>'+t+'</div>').join('')+'<div class="p26-b">Змінити</div></div></div></div></div>'+
+  '<div class="p26-cap"><b class="k"></b><p></p></div></div>',
+ mount(r){
+  const L=[...r.querySelectorAll('.p26-l')],V=r.querySelector('.p26-v span'),K=[...r.querySelectorAll('.p26-k')],
+   WIN=r.querySelector('.p26-w'),T=r.querySelector('.p26-t'),TS=T.querySelector('span'),C=r.querySelector('.p26-c'),
+   BT=r.querySelector('.p26-b'),SZ=r.querySelector('.p26-sz'),CAP=r.querySelector('.p26-cap');
+  let lastT=null;
+  function step(i){const s=S[Math.max(0,Math.min(S.length-1,i))],m=s.m||{};
+   K.forEach((k,j)=>{k.classList.toggle('on',s.r===j+1);k.classList.toggle('new',!!s.nw&&s.r===j+1)});
+   V.textContent='choice = '+s.r;V.classList.toggle('new',!!s.nw);
+   L.forEach((l,j)=>{const n=j+1,v=m[n];
+    l.classList.toggle('cur',s.line===n);
+    ['T','F','run','skip'].forEach(c=>l.classList.toggle(c,v===c));
+    l.querySelector('em').textContent=v==='T'?'True':v==='F'?'False':v==='run'?'✓':''});
+   const t=s.title?'Заголовок змінено':'tk';TS.textContent=t;
+   if(lastT!==null&&lastT!==t){T.classList.remove('new');void T.offsetWidth;T.classList.add('new')}lastT=t;
+   WIN.classList.toggle('big',!!s.big);C.classList.toggle('red',!!s.red);
+   SZ.textContent=s.big?'600 × 300':'розмір за вмістом';
+   BT.classList.toggle('down',!!s.click);
+   CAP.classList.toggle('ask',!!s.ask);CAP.querySelector('.k').textContent=s.k;CAP.querySelector('p').innerHTML=s.say}
+  return{count:S.length-1,step}}};
 })();
 }
 {
@@ -5935,6 +8667,304 @@ W.fill16={html:d=>'<style>.p16-w{padding:10px 20px;margin-bottom:12px;text-align
   return{count:n+1,step}}};
 }
 {
+/* sections/8-r2/widgets/prapor25.js */
+/* ===== Три прапорці — три окремі if (8 клас, урок 25, tkinter) =====
+   W.prapor25 — обробник click() з трьома послідовними if, змінні choice1…choice3 і вікно з прапорцями
+   «Заголовок», «Колір», «Розміри» та кнопкою «Змінити» (проєкт з § 4.7 і заготовки вчителя до уроку 33).
+   Кроки: запуск (усі False) → позначки Заголовок і Розміри → «Передбачте» → if 1 (True) → if 2 (False) → if 3 (True)
+   → новий вибір лише «Колір», «Передбачте» → червоне тло, старі зміни лишаються → підсумок.
+   Поведінку перевірено в ЄPython 24.11.2026: заголовок і розміри після зняття позначок не повертаються.
+   YAML: лише w: prapor25. Вікно — схема, не в масштабі (шрифт більший, щоб було видно з парт). Кольори програми (red) —
+   як у справжньому вікні, решта — змінні теми. Класи з префіксом p25-. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.p25{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px;flex:1;min-height:0;align-content:start}'+
+'.p25-p{border:3px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;min-height:0}'+
+'.p25-h{padding:5px 12px;border-bottom:3px solid var(--ink);font:700 20px var(--body);display:flex;justify-content:space-between;gap:8px}'+
+'.p25-h small{font:600 17px var(--body);color:var(--muted)}'+
+'.p25-code{padding:6px 0}'+
+'.p25-l{display:grid;grid-template-columns:28px 26px minmax(0,1fr) auto;align-items:center;font:600 21px/1.42 var(--mono);padding:1px 8px 1px 4px;white-space:pre;transition:background .3s,opacity .3s}'+
+'.p25-l i{font-style:normal;color:var(--muted);font-size:17px;text-align:right;padding-right:8px}'+
+'.p25-l b{color:var(--accent);font:800 22px/1 var(--body);visibility:hidden}'+
+'.p25-l span{overflow:hidden;text-overflow:ellipsis}'+
+'.p25-l em{font:700 18px var(--mono);font-style:normal;padding:0 8px;border-radius:8px;visibility:hidden}'+
+'.p25-l.cur{background:var(--accent-tint,var(--sun-soft))}.p25-l.cur b{visibility:visible}'+
+'.p25-l.T em{visibility:visible;background:var(--mint-soft)}.p25-l.F em{visibility:visible;background:var(--pink-soft)}'+
+'.p25-l.skip{opacity:.4}.p25-l.skip span{text-decoration:line-through}'+
+'.p25-v{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px;border-top:3px solid var(--ink)}'+
+'.p25-v span{font:600 20px var(--mono);border:2px solid var(--line);border-radius:10px;padding:2px 10px;background:var(--paper);transition:background .4s}'+
+'.p25-v span.T{background:var(--mint-soft);border-color:var(--ink)}'+
+'.p25-ww{flex:1;padding:14px;display:flex;justify-content:center;align-items:flex-start;min-height:200px}'+
+'.p25-w{width:56%;background:white;border:1px solid var(--accent);box-shadow:0 4px 14px rgba(0,0,0,.3);transition:width .7s}'+
+'.p25-w.big{width:100%}'+
+'.p25-t{height:34px;display:flex;align-items:center;gap:6px;padding:0 10px;border-bottom:1px solid var(--line);font:17px/1 Arial,sans-serif;color:black;background:white;white-space:nowrap;overflow:hidden}'+
+'.p25-t span{flex:1;overflow:hidden;text-overflow:ellipsis}.p25-t em{font-style:normal;letter-spacing:8px;color:dimgray}'+
+'.p25-t.new{animation:p25f 1.4s}@keyframes p25f{0%{background:var(--sun)}100%{background:white}}'+
+'.p25-c{background:whitesmoke;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 8px 16px;transition:background .6s,min-height .7s;min-height:190px}'+
+'.p25-w.big .p25-c{min-height:230px}'+
+'.p25-c.red{background:red}'+
+'.p25-k{display:flex;align-items:center;gap:8px;font:20px/1.2 Arial,sans-serif;color:black;background:whitesmoke;padding:2px 6px}'+
+'.p25-k u{width:20px;height:20px;border:2px solid dimgray;background:white;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font:700 18px/1 Arial,sans-serif;flex:none}'+
+'.p25-k.on u::after{content:"✓"}'+
+'.p25-k.new{outline:3px solid var(--sun);outline-offset:2px}'+
+'.p25-b{margin-top:14px;font:19px/1 Arial,sans-serif;color:black;padding:6px 12px;background:whitesmoke;border:2px solid;border-color:white dimgray dimgray white}'+
+'.p25-b.down{border-color:dimgray white white dimgray;outline:3px solid var(--coral);outline-offset:3px}'+
+'.p25-cap{grid-column:1/-1;border:3px solid var(--ink);background:var(--paper-alt,var(--paper));padding:10px 16px;min-height:92px}'+
+'.p25-cap b.k{display:block;font:700 19px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}'+
+'.p25-cap.ask b.k{color:var(--coral)}'+
+'.p25-cap p{font-size:24px;line-height:1.3;margin:0}'+
+/* учнівська стрічка (телефон вертикально): одне під одним */
+'.feed .stage .p25{grid-template-columns:minmax(0,1fr)}.feed .stage .p25-l{font-size:15px;grid-template-columns:22px 18px minmax(0,1fr) auto}'+
+'.feed .stage .p25-l em{font-size:14px;padding:0 5px}.feed .stage .p25-v span{font-size:16px}.feed .stage .p25-cap p{font-size:20px}'+
+'.feed .stage .p25-ww{min-height:0}.feed .stage .p25-k{font-size:18px}.feed .stage .p25-c{min-height:170px}.feed .stage .p25-w.big .p25-c{min-height:200px}'+
+/* учнівська сторінка горизонтально: щільніше */
+'html.student:not(.feed) .p25{gap:8px}html.student:not(.feed) .p25-h{padding:2px 10px;font-size:17px}html.student:not(.feed) .p25-l{font-size:15px;line-height:1.2}'+
+'html.student:not(.feed) .p25-l em{font-size:14px}html.student:not(.feed) .p25-v{padding:4px 8px}html.student:not(.feed) .p25-v span{font-size:15px}'+
+'html.student:not(.feed) .p25-ww{padding:6px;min-height:0}html.student:not(.feed) .p25-t{height:26px;font-size:14px}'+
+'html.student:not(.feed) .p25-c{min-height:130px;padding:6px;gap:2px}html.student:not(.feed) .p25-w.big .p25-c{min-height:150px}'+
+'html.student:not(.feed) .p25-k{font-size:15px}html.student:not(.feed) .p25-k u{width:16px;height:16px;font-size:14px}html.student:not(.feed) .p25-b{font-size:15px;margin-top:6px;padding:3px 8px}'+
+'html.student:not(.feed) .p25-cap{padding:5px 12px;min-height:0}html.student:not(.feed) .p25-cap p{font-size:18px}'+
+'</style>');
+
+const CODE=['def click():','    if choice1.get():',"        root.title('Заголовок змінено')",'    if choice2.get():',"        root['bg'] = 'red'",'    if choice3.get():',"        root.geometry('500x200')"];
+const FL=['Заголовок','Колір','Розміри'];
+/* стан після кожного кроку: f — прапорці, line — поточний рядок, tf — значення умов рядків 2, 4, 6 (null — ще не перевірено),
+   title, red, big — вікно; click — клацання на кнопці; ask — питання; k, say — підпис */
+const S=[
+ {f:[0,0,0],k:'Запуск',say:'Після запуску всі прапорці порожні — усі три змінні мають значення <b>False</b>. Пробіл або клік — далі.'},
+ {f:[1,0,1],nw:[1,0,1],k:'Вибір',say:'Користувач ставить позначки <b>Заголовок</b> і <b>Розміри</b>: змінні choice1 і choice3 стали <b>True</b>.'},
+ {f:[1,0,1],click:1,ask:1,k:'Передбачте!',say:'Клацання на кнопці <b>Змінити</b>. Що зміниться у вікні?'},
+ {f:[1,0,1],line:2,tf:[1],title:1,k:'Перший if',say:'choice1.get() — <b>True</b>: виконується команда, заголовок вікна змінено.'},
+ {f:[1,0,1],line:4,tf:[1,0],title:1,k:'Другий if',say:'choice2.get() — <b>False</b>: команду пропущено, колір вікна той самий.'},
+ {f:[1,0,1],line:6,tf:[1,0,1],title:1,big:1,k:'Третій if',say:'choice3.get() — <b>True</b>: вікно стає 500 × 200 пікселів.'},
+ {f:[0,1,0],nw:[1,1,1],title:1,big:1,click:1,ask:1,k:'Передбачте!',say:'Позначки знято, вибрано лише <b>Колір</b>. Клацання на <b>Змінити</b>. Чи повернеться старий заголовок?'},
+ {f:[0,1,0],line:4,tf:[0,1,0],title:1,big:1,red:1,k:'Лише Колір',say:'Виконалась лише друга команда — тло червоне. Заголовок і розміри <b>не повертаються</b>: такої команди в програмі немає.'},
+ {f:[0,1,0],tf:[0,1,0],title:1,big:1,red:1,k:'Підсумок',say:'Три <b>окремі</b> if: кожен прапорець перевіряється сам по собі, тож виконуються <b>всі</b> команди, для яких позначку поставлено.'}];
+const TF=v=>v?'True':'False';
+
+W.prapor25={html:()=>'<div class="p25">'+
+  '<div class="p25-p"><div class="p25-h">Обробник кнопки<small>три окремі if</small></div><div class="p25-code">'+
+   CODE.map((t,j)=>'<div class="p25-l"><i>'+(j+1)+'</i><b>➜</b><span>'+t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span><em></em></div>').join('')+
+   '</div><div class="p25-v">'+[1,2,3].map(n=>'<span>choice'+n+' = False</span>').join('')+'</div></div>'+
+  '<div class="p25-p"><div class="p25-h">Вікно програми<small class="p25-sz"></small></div><div class="p25-ww">'+
+   '<div class="p25-w"><div class="p25-t"><span>tk</span><em>–□×</em></div><div class="p25-c">'+
+    FL.map(t=>'<div class="p25-k"><u></u>'+t+'</div>').join('')+'<div class="p25-b">Змінити</div></div></div></div></div>'+
+  '<div class="p25-cap"><b class="k"></b><p></p></div></div>',
+ mount(r){
+  const L=[...r.querySelectorAll('.p25-l')],V=[...r.querySelectorAll('.p25-v span')],K=[...r.querySelectorAll('.p25-k')],
+   WIN=r.querySelector('.p25-w'),T=r.querySelector('.p25-t'),TS=T.querySelector('span'),C=r.querySelector('.p25-c'),
+   BT=r.querySelector('.p25-b'),SZ=r.querySelector('.p25-sz'),CAP=r.querySelector('.p25-cap');
+  let lastT=null;
+  function step(i){const s=S[Math.max(0,Math.min(S.length-1,i))];
+   K.forEach((k,j)=>{k.classList.toggle('on',!!s.f[j]);k.classList.toggle('new',!!(s.nw&&s.nw[j]))});
+   V.forEach((v,j)=>{v.textContent='choice'+(j+1)+' = '+TF(s.f[j]);v.classList.toggle('T',!!s.f[j])});
+   /* рядки 2, 4, 6 — умови; 3, 5, 7 — команди гілок */
+   const tf=s.tf||[];
+   L.forEach((l,j)=>{const n=j+1,c=n%2===0&&n>1?(n-2)/2:-1,b=n%2===1&&n>1?(n-3)/2:-1;
+    l.classList.toggle('cur',s.line===n);
+    const v=c>=0?tf[c]:undefined;
+    l.classList.toggle('T',v===1);l.classList.toggle('F',v===0);
+    l.querySelector('em').textContent=v==null?'':TF(v);
+    l.classList.toggle('skip',b>=0&&tf[b]===0)});
+   const t=s.title?'Заголовок змінено':'tk';TS.textContent=t;
+   if(lastT!==null&&lastT!==t){T.classList.remove('new');void T.offsetWidth;T.classList.add('new')}lastT=t;
+   WIN.classList.toggle('big',!!s.big);C.classList.toggle('red',!!s.red);
+   SZ.textContent=s.big?'500 × 200':'розмір за вмістом';
+   BT.classList.toggle('down',!!s.click);
+   CAP.classList.toggle('ask',!!s.ask);CAP.querySelector('.k').textContent=s.k;CAP.querySelector('p').innerHTML=s.say}
+  return{count:S.length-1,step}}};
+})();
+}
+{
+/* sections/8-r2/widgets/range28.js */
+/* ===== Функція range — які числа отримає лічильник циклу (8 клас, урок 28, § 4.8) =====
+   W.range28 — числова пряма 0…10: заголовок циклу for i in range(…), підписи аргументів (початок / кінець / крок),
+   числа набору підсвічуються по порядку, кінець діапазону закреслено — він до набору не входить.
+   П’ять прикладів, у кожного два кроки: «Передбачте!» (лише заголовок і межі) → набір чисел і скільки разів виконається тіло.
+     range(4) → 0, 1, 2, 3;  range(3, 8, 2) → 3, 5, 7 (підручник, с. 153);  range(2, 6, 1) → 2, 3, 4, 5 (вправа 2б);
+     range(10, 0, -3) → 10, 7, 4, 1 (від’ємний крок);  range(5, 2, 1) → порожньо (тіло не виконається жодного разу).
+   Набори перевірено в ЄPython 24.11.2026 (site/img-src/8-28/ye_shots.py check, «range 3 арг»).
+   YAML: лише w: range28. Кольори — змінні теми. Класи з префіксом r28-. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.r28{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}'+
+'.r28-top{display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap}'+
+'.r28-code{border:3px solid var(--ink);background:var(--paper);padding:8px 18px 10px;font:700 36px/1.25 var(--mono);white-space:nowrap}'+
+'.r28-code .kw{color:var(--accent)}'+
+'.r28-code u{text-decoration:none;border-radius:8px;padding:0 4px}'+
+'.r28-code u.a1{background:var(--mint-soft)}.r28-code u.a2{background:var(--pink-soft)}.r28-code u.a3{background:var(--sun-soft)}'+
+'.r28-args{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0}'+
+'.r28-args span{border:2px solid var(--ink);border-radius:10px;padding:4px 12px;font:600 21px/1.25 var(--body)}'+
+'.r28-args span b{font-family:var(--mono)}'+
+'.r28-args .a1{background:var(--mint-soft)}.r28-args .a2{background:var(--pink-soft)}.r28-args .a3{background:var(--sun-soft)}'+
+'.r28-args .df{border-style:dashed;color:var(--muted)}'+
+'.r28-line{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:8px;padding:30px 4px 0}'+
+'.r28-c{position:relative;border:3px solid var(--line);background:var(--paper);text-align:center;font:800 34px/66px var(--mono);color:var(--muted);transition:background .35s,border-color .35s,color .35s}'+
+'.r28-c.in{background:var(--accent);border-color:var(--ink);color:var(--paper)}'+
+'.r28-c.st{border-color:var(--coral);border-style:dashed;color:var(--coral)}'+
+'.r28-c.st::after{content:"✕";position:absolute;right:3px;top:-2px;font:800 20px/1 var(--body);color:var(--coral)}'+
+'.r28-c.b0{border-color:var(--accent);border-width:4px;color:var(--ink)}'+
+'.r28-c i{position:absolute;left:0;right:0;top:-29px;font:700 18px/1 var(--body);font-style:normal;color:var(--accent);visibility:hidden}'+
+'.r28-c.in i{visibility:visible}'+
+'.r28-c.pop{animation:r28p .5s both}'+
+'@keyframes r28p{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}'+
+'.r28-res{border:3px solid var(--ink);background:var(--paper);padding:8px 16px;font:700 28px/1.3 var(--mono);min-height:56px}'+
+'.r28-res small{font:600 21px var(--body);color:var(--muted);margin-left:10px}'+
+'.r28-cap{border:3px solid var(--ink);background:var(--paper-alt,var(--paper));padding:10px 16px;margin-top:auto}'+
+'.r28-cap b.k{display:block;font:700 19px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}'+
+'.r28-cap.ask b.k{color:var(--coral)}'+
+'.r28-cap p{font-size:24px;line-height:1.3;margin:0}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .r28-code{font-size:22px;padding:6px 10px;white-space:normal}.feed .stage .r28-args span{font-size:16px;padding:3px 8px}'+
+'.feed .stage .r28-line{gap:3px;padding-top:22px}.feed .stage .r28-c{font-size:16px;line-height:36px;border-width:2px}'+
+'.feed .stage .r28-c i{font-size:12px;top:-19px}.feed .stage .r28-c.st::after{font-size:12px;right:1px}'+
+'.feed .stage .r28-res{font-size:20px;min-height:0}.feed .stage .r28-res small{font-size:16px;display:block;margin:0}.feed .stage .r28-cap p{font-size:19px}'+
+/* учнівська сторінка горизонтально: щільніше */
+'html.student:not(.feed) .r28{gap:8px}html.student:not(.feed) .r28-code{font-size:24px;padding:4px 12px}'+
+'html.student:not(.feed) .r28-args span{font-size:15px;padding:2px 8px}html.student:not(.feed) .r28-line{padding-top:20px;gap:5px}'+
+'html.student:not(.feed) .r28-c{font-size:20px;line-height:36px}html.student:not(.feed) .r28-c i{font-size:12px;top:-18px}'+
+'html.student:not(.feed) .r28-res{font-size:18px;padding:4px 12px;min-height:0}html.student:not(.feed) .r28-res small{font-size:15px}'+
+'html.student:not(.feed) .r28-cap{padding:5px 12px}html.student:not(.feed) .r28-cap p{font-size:17px}'+
+'</style>');
+
+/* a — аргументи так, як записано в коді; s, e, k — початок, кінець, крок; nx — наступне число, яке вже не входить */
+const EX=[
+ {a:[4],s:0,e:4,k:1,nx:'4',
+  q:'Один аргумент — **кількість повторень**. Які числа отримає **i**?',
+  t:'Починаємо з **0**, крок **1**, останнє — на 1 менше від 4. Чисел — **4**, як і повторень.'},
+ {a:[3,8,2],s:3,e:8,k:2,nx:'9',
+  q:'Початок **3**, кінець **8**, крок **2**. Які числа?',
+  t:'3, 3 + 2 = 5, 5 + 2 = 7. Наступне **9** більше за кінець 8 — до набору не входить.'},
+ {a:[2,6,1],s:2,e:6,k:1,nx:'6',
+  q:'А якщо крок **1**? Скільки разів виконається тіло циклу?',
+  t:'2, 3, 4, 5 — **4** рази. Кінець **6** до набору не входить ніколи.'},
+ {a:[10,0,-3],s:10,e:0,k:-3,nx:'−2',
+  q:'Крок **від’ємний**: −3. Куди підемо від 10?',
+  t:'Униз: 10, 7, 4, 1. Наступне **−2** менше за кінець 0 — не входить.'},
+ {a:[5,2,1],s:5,e:2,k:1,nx:'',
+  q:'Початок **5**, кінець **2**, крок **1**. Чи виконається тіло циклу?',
+  t:'Набір **порожній**: від 5 кроком +1 до 2 не дійти. Тіло циклу не виконається **жодного разу** — помилки не буде.'}];
+const B=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const set=x=>{const r=[];if(x.k>0)for(let v=x.s;v<x.e;v+=x.k)r.push(v);else for(let v=x.s;v>x.e;v+=x.k)r.push(v);return r};
+
+W.range28={html:()=>'<div class="r28">'+
+  '<div class="r28-top"><div class="r28-code"></div><div class="r28-args"></div></div>'+
+  '<div class="r28-line">'+Array.from({length:11},(_,j)=>'<div class="r28-c"><i></i>'+j+'</div>').join('')+'</div>'+
+  '<div class="r28-res"></div>'+
+  '<div class="r28-cap"><b class="k"></b><p></p></div></div>',
+ mount(r){
+  const CO=r.querySelector('.r28-code'),AR=r.querySelector('.r28-args'),C=[...r.querySelectorAll('.r28-c')],
+   RES=r.querySelector('.r28-res'),CAP=r.querySelector('.r28-cap');
+  function step(i){i=Math.max(0,Math.min(EX.length*2-1,i));
+   const x=EX[i>>1],show=i%2===1,nums=set(x),one=x.a.length===1;
+   const arg=one?'<u class="a2">'+x.a[0]+'</u>':'<u class="a1">'+x.a[0]+'</u>, <u class="a2">'+x.a[1]+'</u>, <u class="a3">'+x.a[2]+'</u>';
+   CO.innerHTML='<span class="kw">for</span> i <span class="kw">in</span> range('+arg+'):';
+   AR.innerHTML=(one?'<span class="a1 df">початок <b>0</b> — сам</span><span class="a2">кінець <b>'+x.e+'</b> — не входить</span><span class="a3 df">крок <b>1</b> — сам</span>':
+     '<span class="a1">початок <b>'+x.s+'</b></span><span class="a2">кінець <b>'+x.e+'</b> — не входить</span><span class="a3">крок <b>'+String(x.k).replace('-','−')+'</b></span>');
+   C.forEach((c,j)=>{const k=nums.indexOf(j),inn=show&&k>=0;
+    c.className='r28-c'+(j===x.e?' st':'')+(!show&&j===x.s&&x.s!==x.e?' b0':'')+(inn?' in pop':'');
+    if(inn)c.style.animationDelay=(k*.25)+'s';else c.style.animationDelay='';
+    c.querySelector('i').textContent=inn?(k+1)+'-й':''});
+   RES.innerHTML=show?(nums.length?'i: '+nums.join(', ')+'<small>тіло циклу — '+nums.length+' раз'+(nums.length===1?'':nums.length<5?'и':'ів')+'</small>':
+     'набір порожній<small>тіло циклу — жодного разу</small>'):'i: ?';
+   CAP.classList.toggle('ask',!show);
+   CAP.querySelector('.k').textContent=show?'Приклад '+((i>>1)+1)+' з '+EX.length:'Передбачте!';
+   CAP.querySelector('p').innerHTML=B(show?x.t:x.q)}
+  return{count:EX.length*2-1,step}}};
+})();
+}
+{
+/* sections/8-r2/widgets/slova29.js */
+/* ===== Скільки слів у реченні — цикл з лічильником по символах рядка (8 клас, урок 29, § 4.8; практичне завдання вчителя до уроку 38) =====
+   W.slova29 — рядок st = 'Цикл має тіло' клітинками з індексами 0…12; лічильник i іде по клітинках,
+   на кожному кроці — перевірка st[i] == ' ', на пропуску k = k + 1 (клітинка зеленіє). Наприкінці «Передбачте!» → слів = k + 1 = 3.
+   Кроки: рядок і індекси → len(st) і range → 13 кроків циклу → «Передбачте!» → відповідь. Код і результат перевірено в ЄPython 25.11.2026
+   (site/img-src/8-29/ye_shots.py check, «слова»). YAML: лише w: slova29. Кольори — змінні теми. Класи з префіксом s29-. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.s29{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}'+
+'.s29-top{display:flex;gap:18px;align-items:stretch}'+
+'.s29-code{border:3px solid var(--ink);background:var(--paper);padding:8px 0;font:700 25px/1.45 var(--mono);white-space:pre;flex:1;min-width:0}'+
+'.s29-code div{padding:0 16px;transition:background .3s}'+
+'.s29-code div.on{background:var(--sun-soft)}'+
+'.s29-code .kw{color:var(--accent)}'+
+'.s29-vars{display:grid;grid-template-columns:auto auto;gap:6px 12px;align-content:start;border:3px solid var(--ink);background:var(--paper);padding:10px 16px;font:700 25px/1.3 var(--mono);min-width:250px}'+
+'.s29-vars span{color:var(--muted);font:600 21px/1.5 var(--body)}'+
+'.s29-vars b.ch{animation:s29p .5s both}'+
+'.s29-line{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:6px;padding:28px 2px 0}'+
+'.s29-c{position:relative;height:66px;border:3px solid var(--line);background:var(--paper);text-align:center;font:800 36px/60px var(--mono);color:var(--ink);transition:background .3s,border-color .3s,opacity .3s}'+
+'.s29-c i{position:absolute;left:0;right:0;top:-27px;font:700 19px/1 var(--mono);font-style:normal;color:var(--muted)}'+
+'.s29-c.sp::before{content:"␣";color:var(--line)}'+
+'.s29-c.done{opacity:.45}'+
+'.s29-c.cur{border-color:var(--accent);border-width:4px;opacity:1;background:var(--sun-soft)}'+
+'.s29-c.cur i{color:var(--accent)}'+
+'.s29-c.hit{background:var(--mint-soft);border-color:var(--mint);opacity:1}'+
+'.s29-c.hit::before{color:var(--ink)}'+
+'.s29-c.cur.hit{animation:s29p .5s both}'+
+'@keyframes s29p{0%{transform:scale(.75)}60%{transform:scale(1.12)}100%{transform:scale(1)}}'+
+'.s29-cap{border:3px solid var(--ink);background:var(--paper-alt,var(--paper));padding:10px 16px;margin-top:auto}'+
+'.s29-cap b.k{display:block;font:700 19px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}'+
+'.s29-cap.ask b.k{color:var(--coral)}'+
+'.s29-cap p{font-size:24px;line-height:1.3;margin:0}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .s29-top{flex-direction:column;gap:8px}.feed .stage .s29-code{font-size:14px;padding:4px 0}.feed .stage .s29-code div{padding:0 8px}'+
+'.feed .stage .s29-vars{font-size:16px;min-width:0;padding:6px 10px}.feed .stage .s29-vars span{font-size:14px}'+
+'.feed .stage .s29-line{gap:2px;padding-top:18px}.feed .stage .s29-c{height:34px;font-size:17px;line-height:30px;border-width:2px}'+
+'.feed .stage .s29-c i{font-size:11px;top:-15px}.feed .stage .s29-cap p{font-size:18px}'+
+/* учнівська сторінка горизонтально: щільніше */
+'html.student:not(.feed) .s29{gap:6px}html.student:not(.feed) .s29-code{font-size:15px;padding:3px 0}'+
+'html.student:not(.feed) .s29-vars{font-size:15px;padding:4px 10px;min-width:150px;gap:2px 8px}html.student:not(.feed) .s29-vars span{font-size:13px}'+
+'html.student:not(.feed) .s29-line{padding-top:18px;gap:4px}html.student:not(.feed) .s29-c{height:36px;font-size:19px;line-height:31px;border-width:2px}'+
+'html.student:not(.feed) .s29-c i{font-size:12px;top:-16px}'+
+'html.student:not(.feed) .s29-cap{padding:4px 10px}html.student:not(.feed) .s29-cap p{font-size:16px}'+
+'</style>');
+
+const ST='Цикл має тіло',N=ST.length;
+const CODE=['st = ent1.get()','k = 0','<span class="kw">for</span> i <span class="kw">in</span> range(len(st)):',
+ '    <span class="kw">if</span> st[i] == \' \':','        k = k + 1',"lb2['text'] = 'Слів: ' + str(k + 1)"];
+const B=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const q=c=>c===' '?"' '":"'"+c+"'";
+/* кроки: 0 — рядок; 1 — len і range; 2…14 — i = 0…12; 15 — передбачте; 16 — відповідь */
+const COUNT=N+4;
+
+W.slova29={html:()=>'<div class="s29">'+
+  '<div class="s29-top"><div class="s29-code">'+CODE.map(l=>'<div>'+l+'</div>').join('')+'</div><div class="s29-vars"></div></div>'+
+  '<div class="s29-line">'+[...ST].map((c,j)=>'<div class="s29-c'+(c===' '?' sp':'')+'"><i>'+j+'</i>'+(c===' '?'':c)+'</div>').join('')+'</div>'+
+  '<div class="s29-cap"><b class="k"></b><p></p></div></div>',
+ mount(r){
+  const L=[...r.querySelectorAll('.s29-code div')],V=r.querySelector('.s29-vars'),C=[...r.querySelectorAll('.s29-c')],CAP=r.querySelector('.s29-cap');
+  function step(s){s=Math.max(0,Math.min(COUNT-1,s));
+   const i=s-2,inLoop=i>=0&&i<N;
+   let k=0;for(let j=0;j<=Math.min(i,N-1);j++)if(ST[j]===' ')k++;
+   const hit=inLoop&&ST[i]===' ';
+   let on=[],key,txt,ask=false,vars;
+   if(s===0){on=[0];key='Рядок — набір символів';
+    txt="Учень увів **Цикл має тіло**. Кожен символ має номер — **індекс**, від **0**. Пропуск — теж символ.";
+    vars='<span>st</span><b>\''+ST+'\'</b><span>len(st)</span><b>?</b>'}
+   else if(s===1){on=[1,2];key='len(st) = '+N;
+    txt='**len(st)** — кількість символів: **'+N+'**. Отже, range('+N+') → i = 0, 1, … '+(N-1)+'. Пропусків поки **k = 0**.';
+    vars='<span>len(st)</span><b>'+N+'</b><span>k</span><b>0</b>'}
+   else if(inLoop){on=hit?[3,4]:[3];key='i = '+i;
+    txt=hit?'st['+i+'] = **пропуск** → True: **k = k + 1 = '+k+'**.':'st['+i+'] = **'+q(ST[i])+'** — не пропуск, k не змінюється.';
+    vars='<span>i</span><b>'+i+'</b><span>st[i]</span><b>'+q(ST[i])+'</b><span>k</span><b'+(hit?' class="ch"':'')+'>'+k+'</b>'}
+   else if(s===N+2){on=[5];key='Передбачте!';ask=true;
+    txt='Цикл закінчився: пропусків **k = '+k+'**. Скільки **слів** у реченні?';
+    vars='<span>k</span><b>'+k+'</b><span>слів</span><b>?</b>'}
+   else{on=[5];key='Результат';
+    txt='Слів **на 1 більше**, ніж пропусків: k + 1 = **'+(k+1)+'**. Тому в коді — **str(k + 1)**.';
+    vars='<span>k</span><b>'+k+'</b><span>слів</span><b class="ch">'+(k+1)+'</b>'}
+   L.forEach((l,j)=>l.classList.toggle('on',on.includes(j)));
+   V.innerHTML=vars;
+   C.forEach((c,j)=>{const sp=ST[j]===' ';
+    c.className='s29-c'+(sp?' sp':'')+(inLoop&&j<i?' done':'')+(inLoop&&j===i?' cur':'')+
+     (sp&&s>=2&&(j<=i||!inLoop)?' hit':'')+(!inLoop&&s>=N+2&&!sp?' done':'')});
+   CAP.classList.toggle('ask',ask);
+   CAP.querySelector('.k').textContent=key;
+   CAP.querySelector('p').innerHTML=B(txt)}
+  return{count:COUNT-1,step}}};
+})();
+}
+{
 /* sections/8-r2/widgets/testy23.js */
 /* ===== Тестуємо всі гілки (8 клас, урок 23): обробник з розгалуженням + таблиця тестових наборів =====
    W.testy23 — для кожного тестового набору: «Передбачте!» (у рядку таблиці «?», підсвічено умову) → значення умови,
@@ -6038,6 +9068,1470 @@ W.testy23={
    CAP.querySelector('p').innerHTML=s.kind==='intro'?B(d.start||''):s.kind==='sum'?B(d.sum||''):
     s.kind==='ask'?B(w.q||(head[0]+' = **'+w.x+'**. Яка гілка виконається? Яким буде результат?')):B(w.t||'')}
   return{count:ST.length-1,step}}};
+})();
+}
+{
+/* sections/8-r5/widgets/rozmitka34.js */
+/* ===== Мова HTML: код ліворуч — справжній результат у браузері праворуч (8 клас, урок 34, § 5.2, с. 171–175) =====
+   W.rozmitka34 — крок за кроком дописуємо теги до двох рядків тексту «Моя Україна / Столиця – місто Київ.»:
+   без тегів (усе в один рядок) → h1 → p → strong → hr → h3 → style="color: blue;" → a href → input type="button" →
+   «Передбачте!»: забули / у закриваючій частині → усе, що далі, стало заголовком.
+   Праворуч — iframe (srcdoc) з тим самим кодом: його малює сам браузер, нічого не намальовано «під вигляд».
+   Масштаб у рамці збільшено (як Ctrl + плюс), щоб було видно з останньої парти. Кліки по рамці не переходять за посиланням.
+   YAML: лише w: rozmitka34. Кольори — змінні теми. Класи з префіксом r34-. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.r34{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}'+
+'.r34-top{display:flex;gap:16px;flex:1;min-height:0}'+
+'.r34-col{display:flex;flex-direction:column;min-width:0;flex:1}'+
+'.r34-lab{font:700 18px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}'+
+'.r34-code{border:3px solid var(--ink);background:var(--paper);padding:8px 0;font:700 21px/1.45 var(--mono);flex:1;min-height:0;overflow:hidden}'+
+'.r34-code div{padding:0 12px;white-space:pre-wrap;word-break:break-word;transition:background .3s}'+
+'.r34-code div.on{background:var(--sun-soft)}'+
+'.r34-code .t{color:var(--accent)}.r34-code .a{color:var(--mint)}.r34-code .v{color:var(--coral)}'+
+'.r34-code div.bad .t{text-decoration:underline wavy var(--coral)}'+
+'.r34-win{border:3px solid var(--ink);flex:1;min-height:0;display:flex;flex-direction:column;background:var(--paper)}'+
+'.r34-bar{border-bottom:2px solid var(--ink);padding:3px 10px;font:600 17px var(--body);color:var(--muted);white-space:nowrap;overflow:hidden}'+
+'.r34-win iframe{flex:1;width:100%;border:0;background:#fff;pointer-events:none;min-height:0}'+
+'.r34-cap{border:3px solid var(--ink);background:var(--paper-alt,var(--paper));padding:8px 16px}'+
+'.r34-cap b.k{display:block;font:700 19px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}'+
+'.r34-cap.ask b.k{color:var(--coral)}'+
+'.r34-cap p{font-size:24px;line-height:1.3;margin:0}'+
+'.r34-cap code{font:700 22px var(--mono)}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .r34-top{flex-direction:column;gap:8px}.feed .stage .r34-code{font-size:13px;padding:4px 0}'+
+'.feed .stage .r34-code div{padding:0 6px}.feed .stage .r34-win{min-height:170px}.feed .stage .r34-lab{font-size:11px}'+
+'.feed .stage .r34-bar{font-size:11px}.feed .stage .r34-cap p{font-size:16px}.feed .stage .r34-cap code{font-size:14px}'+
+/* учнівська сторінка горизонтально: щільніше */
+'html.student:not(.feed) .r34{gap:5px}html.student:not(.feed) .r34-top{gap:8px}'+
+'html.student:not(.feed) .r34-code{font-size:12px;padding:2px 0}html.student:not(.feed) .r34-code div{padding:0 6px}'+
+'html.student:not(.feed) .r34-lab{font-size:10px;margin-bottom:1px}html.student:not(.feed) .r34-bar{font-size:10px;padding:1px 6px}'+
+'html.student:not(.feed) .r34-cap{padding:3px 10px}html.student:not(.feed) .r34-cap b.k{font-size:11px}'+
+'html.student:not(.feed) .r34-cap p{font-size:14px}html.student:not(.feed) .r34-cap code{font-size:13px}'+
+'</style>');
+
+/* код по кроках: масив рядків; рядок, що змінився, підсвічено (on — номери рядків) */
+const T1='Моя Україна',P0='Столиця – місто Київ.';
+const H1='<h1>Моя Україна</h1>',P1='<p>Столиця – місто Київ.</p>',P2='<p>Столиця – місто <strong>Київ</strong>.</p>';
+const H3='<h3>Моя Україна</h3>',H3S='<h3 style="color: blue;">Моя Україна</h3>',H3BAD='<h3 style="color: blue;">Моя Україна<h3>';
+const A='<p>Більше — у <a href="https://uk.wikipedia.org">Вікіпедії</a></p>',BTN='<input type="button" value="Ok">';
+/* [рядки коду, підсвічені рядки, рядки для браузера (якщо інші, ніж код), заголовок, текст, питання?] */
+const S=[
+ [[T1,P0],[0,1],null,'Текст без тегів','Два рядки коду, а браузер показав **один рядок**: переходи на новий рядок у коді він не бачить.'],
+ [[H1,P0],[0],null,'Парний тег h1','Відкриваюча і закриваюча частини — **заголовок першого рівня**.'],
+ [[H1,P1],[1],null,'Парний тег p','Фрагмент між <code>&lt;p&gt;</code> і <code>&lt;/p&gt;</code> — **окремий абзац**.'],
+ [[H1,P2],[1],null,'Тег у тегу','<code>strong</code> усередині абзацу — слово **Київ** напівжирне.'],
+ [[H1,'<hr>',P2],[1],null,'Непарний тег hr','Лише одна частина — браузер **вставляє лінію**.'],
+ [[H3,'<hr>',P2],[0],null,'h1 → h3','Змінили одну цифру — заголовок **третього** рівня, менший.'],
+ [[H3S,'<hr>',P2],[0],null,'Атрибут style','Атрибут уточнює тег: **color: blue** — синій колір. Значення — у лапках після **=**.'],
+ [[H3S,'<hr>',P2,A],[3],null,'Тег a, атрибут href','Гіперпосилання: **href** — адреса сторінки, текст між частинами тегу — підкреслений.'],
+ [[H3S,'<hr>',P2,A,BTN],[4],null,'Два атрибути','<code>type="button"</code> — кнопка, <code>value="Ok"</code> — напис на ній.'],
+ [[H3BAD,'<hr>',P2,A,BTN],[0],[H3S,'<hr>',P2,A,BTN],'Передбачте!','У кінці заголовка забули **/**. Що побачимо в браузері?',1],
+ [[H3BAD,'<hr>',P2,A,BTN],[0],null,'Помилка','Закриваючої частини немає — **усе, що далі**, стало заголовком. Перевіряйте пари!']
+];
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+/* підсвітка: ім’я тегу — accent, атрибут — mint, значення в лапках — coral */
+const hl=s=>esc(s).replace(/&lt;(\/?)([a-z0-9]+)((?:\s+[a-z-]+="[^"]*")*)\s*(&gt;)/g,(m,sl,n,at,g)=>
+  '<span class="t">&lt;'+sl+n+'</span>'+at.replace(/([a-z-]+)="([^"]*)"/g,'<span class="a">$1</span>=<span class="v">"$2"</span>')+'<span class="t">&gt;</span>');
+const B=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+W.rozmitka34={html:()=>'<div class="r34"><div class="r34-top">'+
+  '<div class="r34-col"><div class="r34-lab">HTML-код (усередині &lt;body&gt;)</div><div class="r34-code"></div></div>'+
+  '<div class="r34-col"><div class="r34-lab">Браузер</div><div class="r34-win"><div class="r34-bar">index.html</div><iframe title="Результат у браузері"></iframe></div></div>'+
+  '</div><div class="r34-cap"><b class="k"></b><p></p></div></div>',
+ mount(r){
+  const CODE=r.querySelector('.r34-code'),FR=r.querySelector('iframe'),CAP=r.querySelector('.r34-cap');
+  let last='';
+  function show(lines){
+   const z=Math.max(0.8,Math.min(1.7,(FR.clientWidth||520)/330));
+   const doc='<!DOCTYPE html><html lang="uk"><head><meta charset="UTF-8"><style>html{zoom:'+z.toFixed(2)+'}</style></head><body>'+lines.join('\n')+'</body></html>';
+   if(doc!==last){FR.srcdoc=doc;last=doc}}
+  function step(i){i=Math.max(0,Math.min(S.length-1,i));
+   const [code,on,br,key,txt,ask]=S[i];
+   CODE.innerHTML=code.map((l,j)=>'<div class="'+(on.includes(j)?'on':'')+(l===H3BAD&&!ask?' bad':'')+'">'+hl(l)+'</div>').join('');
+   show(br||code);
+   CAP.classList.toggle('ask',!!ask);
+   CAP.querySelector('.k').textContent=key;
+   CAP.querySelector('p').innerHTML=B(txt)}
+  return{count:S.length-1,step}}};
+})();
+}
+{
+/* sections/8-r5/widgets/zasoby35.js */
+/* ===== Автоматизовані засоби створення сайтів: до якої групи належить? (8 клас, урок 35, § 5.3, с. 179) =====
+   W.zasoby35 — дев'ять назв (з підручника й презентації) по одній переходять у свою групу:
+   спеціалізовані вебредактори (WYSIWYG) / системи управління вебконтентом (WCMS) / онлайн-конструктори сайтів.
+   Крок 0 — усі назви в «кошику», питання до класу. Кроки 1–9 — по одній назві (спершу клас каже, куди, потім пробіл).
+   Останній крок — під кожною групою головна ознака: де працюють і хто розміщує сайт в інтернеті.
+   YAML: лише w: zasoby35. Кольори — змінні теми. Класи з префіксом z35-. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.z35{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}'+
+'.z35-pool{display:flex;flex-wrap:wrap;gap:10px;min-height:58px;align-content:flex-start}'+
+'.z35-pool .z35-c.next{outline:4px solid var(--sun);outline-offset:2px}'+
+'.z35-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;flex:1;min-height:0}'+
+'.z35-col{border:3px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;min-height:0}'+
+'.z35-h{border-bottom:3px solid var(--ink);padding:8px 12px;font:800 23px/1.2 var(--body)}'+
+'.z35-h small{display:block;font:600 18px var(--body);color:var(--muted)}'+
+'.z35-in{display:flex;flex-direction:column;gap:8px;padding:10px 12px;flex:1}'+
+'.z35-c{border:2px solid var(--ink);background:var(--paper);padding:5px 12px;font:700 22px var(--body);white-space:nowrap}'+
+'.z35-in .z35-c.new{background:var(--sun-soft)}'+
+'.z35-f{border-top:2px dashed var(--line);padding:8px 12px;font:600 19px/1.3 var(--body);color:var(--ink);visibility:hidden}'+
+'.z35-f.on{visibility:visible;background:var(--mint-soft)}'+
+'.z35-cap{border:3px solid var(--ink);padding:8px 16px;font-size:23px;line-height:1.3;min-height:52px}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .z35-cols{grid-template-columns:1fr;gap:6px}.feed .stage .z35-h{font-size:15px;padding:4px 8px}'+
+'.feed .stage .z35-h small{font-size:12px}.feed .stage .z35-c{font-size:13px;padding:2px 6px}'+
+'.feed .stage .z35-in{flex-direction:row;flex-wrap:wrap;gap:4px;padding:4px 6px}.feed .stage .z35-f{font-size:12px;padding:4px 8px}'+
+'.feed .stage .z35-cap{font-size:14px;padding:4px 8px;min-height:0}.feed .stage .z35-pool{gap:4px;min-height:0}'+
+'</style>');
+const G=[['Вебредактори','WYSIWYG, на комп’ютері','Встановлюють на комп’ютер. Файли сайту в інтернет розміщує сам розробник.'],
+  ['Системи WCMS','керування вебконтентом','Вміст — у базі даних, HTML — за шаблоном. Сайт в інтернеті розміщує розробник.'],
+  ['Онлайн-конструктори','працюють у браузері','Сайт сам розміщується на сервері сервісу. HTML-код зазвичай не змінити.']];
+const T=[['Adobe Dreamweaver',0,'Програма на комп’ютер: сторінку складають з готових елементів, код пишеться сам.'],
+  ['Joomla',1,'Система керування вмістом: є модулі — новини, форуми, каталоги.'],
+  ['Google Сайти',2,'Сайт створюють у браузері, в акаунті Google.'],
+  ['Google Web Designer',0,'Безкоштовний вебредактор від Google — встановлюють на комп’ютер.'],
+  ['WordPress',1,'Найпоширеніша WCMS: на ній працює безліч блогів і сайтів новин.'],
+  ['WIX',2,'Онлайн-конструктор: сотні шаблонів, сайт одразу в інтернеті.'],
+  ['MediaWiki',1,'На цій WCMS працює Вікіпедія: статті зберігаються в базі даних.'],
+  ['WYSIWYG Web Builder',0,'Вебредактор: «що бачите, те й отримуєте».'],
+  ['Weblium',2,'Український онлайн-конструктор сайтів.']];
+W.zasoby35={html:()=>'<div class="z35"><div class="z35-pool"></div><div class="z35-cols">'+
+  G.map((g,i)=>'<div class="z35-col"><div class="z35-h">'+g[0]+'<small>'+g[1]+'</small></div><div class="z35-in" data-g="'+i+'"></div><div class="z35-f">'+g[2]+'</div></div>').join('')+
+  '</div><div class="z35-cap"></div></div>',
+  mount(r,d,api){
+    const pool=r.querySelector('.z35-pool'),ins=[...r.querySelectorAll('.z35-in')],fs=[...r.querySelectorAll('.z35-f')],cap=r.querySelector('.z35-cap');
+    const card=t=>{const c=document.createElement('div');c.className='z35-c';c.textContent=t;return c};
+    const N=T.length;
+    const step=i=>{pool.innerHTML='';ins.forEach(x=>x.innerHTML='');
+      T.forEach(([t,g],k)=>{const c=card(t);if(k<i){if(k===i-1)c.classList.add('new');ins[g].append(c)}else{if(k===i)c.classList.add('next');pool.append(c)}});
+      fs.forEach(f=>f.classList.toggle('on',i>N));
+      cap.innerHTML=i===0?'<b>До якої групи належить?</b> Спершу подумайте, куди, — потім далі.'
+        :i<=N?'<b>'+T[i-1][0]+'</b> — '+G[T[i-1][1]][0].toLowerCase()+'. '+T[i-1][2]
+        :'<b>Головна різниця:</b> де працюють і хто розміщує сайт в інтернеті.'};
+    pool.onclick=()=>api.setStep(1);
+    return{count:N+1,step}}};
+})();
+}
+{
+/* sections/8-r6/widgets/cformat43.js */
+/* ===== 8 клас, урок 8-43 «Умовне форматування»: демонстрація, якою керує вчитель =====
+   W.cf843 — «Які клітинки зміняться?»: таблиця річних оцінок з файлу вчителя «Заготовки 8 клас Урок 56.xlsx» (Аркуш2,
+     описку «Леучук» виправлено) і по черзі різні правила умовного форматування (підручник, с. 233–237):
+     Більше 9; Між 7 і 9; 3 перших елементи (Сума); Більше середнього (Сума); Гістограми (Сума); Кольорова шкала; формула =$G2>35.
+     Кількості перевірено в Excel 29.11.2026 (site/img-src/8-43/raw/*.png). Полів у YAML немає. Пробіл або клік — далі.
+   Кольори — лише токени теми. Класи з префіксом cf43: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.cf43{display:grid;grid-template-columns:1fr 330px;gap:20px;align-items:start}'+
+'.cf43-t{border-collapse:collapse;font:600 21px var(--body);width:100%}'+
+'.cf43-t th,.cf43-t td{border:2px solid var(--line);padding:0 8px;line-height:1.14;text-align:center;position:relative}'+
+'.cf43-t th{background:var(--paper);font-weight:800;font-size:17px;padding:2px 4px}'+
+'.cf43-t td.l{text-align:left}'+
+'.cf43-t th.on{background:var(--accent);color:var(--on-accent)}'+
+'.cf43-t td.hi{background:var(--pink-soft);color:var(--ink);font-weight:800;box-shadow:inset 0 0 0 2px var(--coral)}'+
+'.cf43-t td.ok{background:var(--mint-soft);color:var(--ink);font-weight:800;box-shadow:inset 0 0 0 2px var(--mint)}'+
+'.cf43-t td.av{background:var(--sun);color:var(--ink);font-weight:800}'+
+'.cf43-t td.bar{background-image:linear-gradient(90deg,var(--sky) 0 var(--w),transparent var(--w))}'+
+'.cf43-t tr.row td{background:var(--mint-soft);font-weight:800}'+
+'.cf43-r{display:flex;flex-direction:column;gap:14px}'+
+'.cf43-tag{align-self:flex-start;font:800 22px var(--display);padding:6px 14px;border-radius:12px;background:var(--accent);color:var(--on-accent)}'+
+'.cf43-cond{font:800 27px var(--display);line-height:1.3}'+
+'.cf43-cap{font-size:22px;line-height:1.3;margin:0}'+
+'.cf43-n{font:800 28px var(--display);color:var(--accent)}'+
+'.feed .stage .cf43{grid-template-columns:1fr;gap:8px}'+
+'.feed .stage .cf43-t{font-size:11px}.feed .stage .cf43-t th{font-size:9px}'+
+'.feed .stage .cf43-t th,.feed .stage .cf43-t td{padding:1px 3px;border-width:1px}'+
+'.feed .stage .cf43-tag{font-size:13px;padding:3px 8px}.feed .stage .cf43-cond{font-size:15px}'+
+'.feed .stage .cf43-cap{font-size:13px}.feed .stage .cf43-n{font-size:16px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const H=['Прізвище','Ім’я','Алгебра','Геометрія','Інформатика','Англійська','Сума'];
+/* рядки 2–13 аркуша Аркуш2 файлу «Заготовки 8 клас Урок 56.xlsx»; Сума — =SUM(C:F) */
+const R=[['Бурчак','Андрій',9,9,9,7],['Бурчак','Сергій',8,8,7,8],['Калина','Юлія',9,11,10,10],['Кручина','Петро',10,10,4,11],
+ ['Левчук','Олексій',7,9,8,9],['Левчук','Олексій',7,9,9,9],['Петренко','Катерина',7,8,9,9],['Пройда','Іван',6,10,11,8],
+ ['Стеценко','Іван',9,11,8,8],['Туркевич','Сергій',7,9,6,11],['Штейн','Ірина',9,9,10,9],['Штейн','Ілля',9,8,9,9]]
+ .map(x=>x.concat(x[2]+x[3]+x[4]+x[5]));
+const SUMS=R.map(x=>x[6]),AVG=SUMS.reduce((a,b)=>a+b,0)/SUMS.length;
+const TOP3=SUMS.slice().sort((a,b)=>b-a)[2],MAXS=Math.max(...SUMS);
+const GR=[].concat(...R.map(x=>x.slice(2,6))),GMIN=Math.min(...GR),GMAX=Math.max(...GR);
+/* кольорова шкала «зелений — жовтий — червоний»: найменше — червоний, середнє — жовтий, найбільше — зелений */
+const scale=v=>{const t=(v-GMIN)/(GMAX-GMIN);return t<.5?'color-mix(in srgb,var(--sun) '+Math.round(t*200)+'%,var(--coral))':'color-mix(in srgb,var(--mint) '+Math.round((t-.5)*200)+'%,var(--sun))'};
+/* c — стовпці з правилом; cell(v,x) — клас клітинки або null; row — правило для всього рядка */
+const ST=[
+ {tag:'Без правил',cond:'Річні оцінки 12 учнів',c:[],t:'Виділяємо діапазон → **Основне** → **Умовне форматування**.'},
+ {tag:'Правила виділення клітинок',cond:'Оцінки: Більше 9',c:[2,3,4,5],cell:v=>v>9?'hi':'',t:'Блідо-червона заливка з темно-червоним текстом — лише там, де **більше 9**.'},
+ {tag:'Правила виділення клітинок',cond:'Оцінки: Між 7 і 9',c:[2,3,4,5],cell:v=>v>=7&&v<=9?'ok':'',t:'**Між** — разом з межами: 7 і 9 теж зафарбовано.'},
+ {tag:'Перші й останні значення',cond:'Сума: 3 перших елементи',c:[6],cell:v=>v>=TOP3?'ok':'',t:'Три найбільші суми — **40**, **37**, **36**.'},
+ {tag:'Перші й останні значення',cond:'Сума: Більше середнього',c:[6],cell:v=>v>AVG?'av':'',t:'Середнє — **'+AVG.toFixed(2).replace('.',',')+'**: зафарбовано все, що більше.'},
+ {tag:'Гістограми',cond:'Сума: гістограма',c:[6],bar:true,t:'Довжина смужки — пропорційна числу. Без кольору — нічого: правило діє на **всі** клітинки.'},
+ {tag:'Кольорові шкали',cond:'Оцінки: зелено-жовто-червона шкала',c:[2,3,4,5],scale:true,t:'Найменша оцінка — червона, найбільша — зелена, однакові — одного кольору.'},
+ {tag:'Власне правило',cond:'Формула: =$G2>35',c:[0,1,2,3,4,5,6],row:x=>x[6]>35,t:'Формула перевіряє **Суму** в кожному рядку — і фарбує **увесь рядок**.'}];
+
+W.cf843={html:()=>'<div class="cf43"><table class="cf43-t" id="cf43T"></table>'+
+  '<div class="cf43-r"><span class="cf43-tag" id="cf43G"></span><div class="cf43-cond" id="cf43D"></div>'+
+  '<p class="cf43-cap" id="cf43C"></p><div class="cf43-n" id="cf43N"></div></div></div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:ST.length-1,step(i){const s=ST[i];let n=0;
+   q('cf43T').innerHTML='<tr>'+H.map((h,c)=>'<th class="'+(s.c.includes(c)?'on':'')+'">'+h+'</th>').join('')+'</tr>'+
+    R.map(x=>{const rw=s.row&&s.row(x);if(rw)n++;
+     return '<tr class="'+(rw?'row':'')+'">'+x.map((v,c)=>{let k=c<2?'l':'',st='';
+      if(s.c.includes(c)&&!s.row){
+       if(s.cell){const m=s.cell(v,x);if(m){k+=' '+m;n++}}
+       if(s.bar){k+=' bar';st=' style="--w:'+Math.round(100*v/MAXS)+'%"';n++}
+       if(s.scale){st=' style="background:'+scale(v)+'"';n++}}
+      return '<td class="'+k+'"'+st+'>'+v+'</td>'}).join('')+'</tr>'}).join('');
+   q('cf43G').textContent=s.tag;q('cf43D').textContent=s.cond;q('cf43C').innerHTML=B(s.t);
+   q('cf43N').textContent=!i?'Правил ще немає':s.row?('Зафарбовано рядків: '+n):('Змінено клітинок: '+n);
+  }}}};
+})();
+}
+{
+/* sections/8-r6/widgets/filtering.js */
+/* ===== 8 клас, урок 8-42 «Упорядковування даних у таблицях. Прості й розширені фільтри»: демонстрація, якою керує вчитель =====
+   W.filter842 — що лишається в таблиці після фільтра (підручник, с. 224–230): таблиця оцінок з папки №55, рядки як у файлі.
+     Кроки: Алгебра = 9 (5 рядків); Ім'я Іван або Олексій (4); Сума між 35 і 40 (6); Прізвище починається з П (2);
+     Сума > 35 І Інформатика > 8 — два прості фільтри (2); Сума > 35 АБО Інформатика > 8 — розширений фільтр (8).
+     Як в Excel: рядки, що не підходять, приховано, номери видимих рядків — сині, стовпець з умовою — з лійкою.
+     Кількості перевірено в Excel 29.11.2026 (site/img-src/8-42/raw/filter_*.png, adv_result.png). Полів у YAML немає. Пробіл або клік — далі.
+   Кольори — лише токени теми. Класи з префіксом fl42: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.fl42{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}'+
+'.fl42-t{border-collapse:collapse;font:600 21px var(--body);width:100%}'+
+'.fl42-t th,.fl42-t td{border:2px solid var(--line);padding:0 8px;line-height:1.12;text-align:center}'+
+'.fl42-t th{background:var(--paper);font-weight:800;font-size:18px;padding:2px 5px}'+
+'.fl42-t td.l{text-align:left}'+
+'.fl42-t td.rn{border:none;color:var(--muted);font-size:18px;width:34px;padding:2px 4px}'+
+'.fl42-t.on td.rn{color:var(--accent);font-weight:800}'+
+'.fl42-t th.on{background:var(--accent);color:var(--paper)}'+
+'.fl42-t th.on::after{content:" ▾";font-size:15px}'+
+'.fl42-t tr.hid{display:none}'+
+'.fl42-r{display:flex;flex-direction:column;gap:14px}'+
+'.fl42-tag{align-self:flex-start;font:800 23px var(--display);padding:6px 14px;border-radius:12px;background:var(--accent);color:var(--paper)}'+
+'.fl42-cond{font:800 27px var(--display);line-height:1.3}'+
+'.fl42-cap{font-size:22px;line-height:1.3;margin:0}'+
+'.fl42-n{font:800 30px var(--display);color:var(--accent)}'+
+'.feed .stage .fl42{grid-template-columns:1fr;gap:8px}'+
+'.feed .stage .fl42-t{font-size:11px}.feed .stage .fl42-t th{font-size:10px}'+
+'.feed .stage .fl42-t th,.feed .stage .fl42-t td{padding:1px 3px;border-width:1px}.feed .stage .fl42-t td.rn{font-size:10px;width:18px}'+
+'.feed .stage .fl42-tag{font-size:13px;padding:3px 8px}.feed .stage .fl42-cond{font-size:15px}'+
+'.feed .stage .fl42-cap{font-size:13px}.feed .stage .fl42-n{font-size:16px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const H=['Прізвище','Ім’я','Алгебра','Геометрія','Інформатика','Англійська','Сума'];
+/* рядки 2–13 файлу «Заготовки 8 клас Урок 55.xlsx» */
+const R=[['Бурчак','Андрій',9,9,9,7,34],['Бурчак','Сергій',8,8,7,8,31],['Калина','Юлія',9,11,10,10,40],['Кручина','Петро',10,10,4,11,35],
+ ['Левчук','Олексій',7,9,9,9,34],['Левчук','Олексій',7,9,8,9,33],['Петренко','Катерина',7,8,9,9,33],['Пройда','Іван',6,10,11,8,35],
+ ['Стеценко','Іван',9,11,8,8,36],['Туркевич','Сергій',7,9,6,11,33],['Штейн','Ілля',9,8,9,9,35],['Штейн','Ірина',9,9,10,9,37]];
+/* c — стовпці з умовою, f — умова для рядка */
+const ST=[
+ {tag:'Без фільтра',cond:'Уся таблиця',c:[],f:()=>true,t:'**Дані → Фільтр** — у заголовках з’являються кнопки списку.'},
+ {tag:'Простий фільтр',cond:'Алгебра = 9',c:[2],f:x=>x[2]===9,t:'Список кнопки **Алгебра**: зняти **Виділити все**, позначити **9**.'},
+ {tag:'Простий фільтр',cond:'Ім’я: Іван або Олексій',c:[1],f:x=>x[1]==='Іван'||x[1]==='Олексій',t:'Два значення в одному стовпці — дві позначки в списку.'},
+ {tag:'Фільтри чисел',cond:'Сума між 35 і 40',c:[6],f:x=>x[6]>=35&&x[6]<=40,t:'**Між…** — це **≥ 35 і ≤ 40**: межі теж підходять.'},
+ {tag:'Текстові фільтри',cond:'Прізвище починається з П',c:[0],f:x=>x[0][0]==='П',t:'**Починається з…** → літера **П**.'},
+ {tag:'Два фільтри — І',cond:'Сума > 35 І Інформатика > 8',c:[6,4],f:x=>x[6]>35&&x[4]>8,t:'Другий фільтр діє лише на рядки, що лишилися після першого.'},
+ {tag:'Розширений фільтр',cond:'Сума > 35 АБО Інформатика > 8',c:[6,4],f:x=>x[6]>35||x[4]>8,t:'**АБО** між різними стовпцями — лише **розширеним** фільтром: умови в **різних рядках**.'}];
+
+W.filter842={html:()=>'<div class="fl42"><table class="fl42-t" id="fl42T"></table>'+
+  '<div class="fl42-r"><span class="fl42-tag" id="fl42G"></span><div class="fl42-cond" id="fl42D"></div>'+
+  '<p class="fl42-cap" id="fl42C"></p><div class="fl42-n" id="fl42N"></div></div></div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:ST.length-1,step(i){const s=ST[i];
+   const t=q('fl42T');t.classList.toggle('on',i>0);
+   t.innerHTML='<tr><td class="rn">1</td>'+H.map((h,c)=>'<th class="'+(s.c.includes(c)?'on':'')+'">'+h+'</th>').join('')+'</tr>'+
+    R.map((x,k)=>'<tr class="'+(s.f(x)?'':'hid')+'"><td class="rn">'+(k+2)+'</td>'+x.map((v,c)=>'<td class="'+(c<2?'l':'')+'">'+v+'</td>').join('')+'</tr>').join('');
+   const n=R.filter(s.f).length;
+   q('fl42G').textContent=s.tag;q('fl42D').textContent=s.cond;q('fl42C').innerHTML=B(s.t);
+   q('fl42N').textContent=i?('Видно рядків: '+n+' з 12'):'12 учнів';
+  }}}};
+})();
+}
+{
+/* sections/8-r6/widgets/logic.js */
+/* ===== 8 клас, урок 8-40 «Математичні та статистичні функції. Логічні функції» (§ 6.2): демонстрація, якою керує вчитель =====
+   W.if840 — як Excel обчислює IF на задачі підручника про премію продавцю (с. 213–214):
+     =IF(A2+B2>100;C2*15%;C2*5%) — A, B — покупці за два місяці, C — вартість покупок, D — премія.
+     Продавець 1: 60 + 50 = 110 > 100 → TRUE → 15 % від 12 000 = 1800.
+     Продавець 2: 40 + 45 = 85 > 100 → FALSE → 5 % від 9000 = 450. Перевірено в Excel 29.11.2026.
+     Частини формули й гілки «Так / Ні» підсвічуються по кроках. Полів у YAML немає: кроки — у масиві IFS нижче.
+     Пробіл або клік — далі.
+   Кольори — лише токени теми. Класи з префіксом if40: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.if40{display:flex;flex-direction:column;gap:18px}'+
+'.if40-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}'+
+'.if40-tag{font:700 24px var(--display);padding:4px 16px;border-radius:999px;background:var(--accent-tint);color:var(--ink)}'+
+'.if40-bar{display:flex;align-items:center;gap:10px;font:600 27px var(--body);border:2px solid var(--line);background:var(--paper);padding:6px 14px;white-space:nowrap}'+
+'.if40-fx{font-style:italic;color:var(--muted)}'+
+'.if40-bar .p{border-radius:6px;padding:0 3px;transition:background .25s,box-shadow .25s}'+
+'.if40-bar .p.on{background:var(--sun-soft,var(--accent-tint));box-shadow:0 0 0 3px var(--sun)}'+
+'.if40-bar .p.off{color:var(--muted);text-decoration:line-through}'+
+'.if40-mid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:start}'+
+'.if40-g{border-collapse:collapse;font:600 23px var(--body);background:var(--paper)}'+
+'.if40-g td,.if40-g th{height:44px;min-width:74px;border:2px solid var(--line);padding:0 10px;white-space:nowrap;text-align:center;transition:background .25s,box-shadow .25s}'+
+'.if40-g th{background:var(--line-soft,var(--paper));color:var(--muted);font-weight:700}'+
+'.if40-g td.h{font-size:19px;color:var(--muted)}'+
+'.if40-g td.ab{box-shadow:inset 0 0 0 4px var(--accent)}'+
+'.if40-g td.c{box-shadow:inset 0 0 0 4px var(--mint)}'+
+'.if40-g td.res{background:var(--mint-soft,var(--paper));font-weight:800;box-shadow:inset 0 0 0 4px var(--ink)}'+
+'.if40-g td.new{animation:if40 .4s both}'+
+'@keyframes if40{from{opacity:0;transform:translateY(-6px)}}'+
+'.if40-r{display:flex;flex-direction:column;gap:12px}'+
+'.if40-cap{font-size:26px;line-height:1.35;margin:0}'+
+'.if40-q{font:700 26px var(--body);padding:8px 14px;border:3px solid var(--line);border-radius:12px;align-self:flex-start;transition:box-shadow .25s}'+
+'.if40-q.on{box-shadow:0 0 0 4px var(--sun)}'+
+'.if40-q em{font-style:normal;color:var(--accent)}'+
+'.if40-br{display:grid;grid-template-columns:1fr 1fr;gap:12px}'+
+'.if40-br div{font:600 22px var(--body);padding:8px 12px;border:3px dashed var(--line);border-radius:12px;color:var(--muted);transition:all .25s}'+
+'.if40-br div b{display:block;font:800 22px var(--display)}'+
+'.if40-br div.on{border-style:solid;color:var(--ink);background:var(--accent-tint);border-color:var(--accent)}'+
+'.feed .stage .if40{gap:10px}'+
+'.feed .stage .if40-bar{font-size:12px;padding:3px 6px;white-space:normal}.feed .stage .if40-tag{font-size:13px}'+
+'.feed .stage .if40-mid{grid-template-columns:minmax(0,1fr);gap:10px}'+
+'.feed .stage .if40-g{font-size:12px}.feed .stage .if40-g td.h{font-size:10px}'+
+'.feed .stage .if40-g td,.feed .stage .if40-g th{height:24px;min-width:36px;padding:0 4px}'+
+'.feed .stage .if40-cap,.feed .stage .if40-q{font-size:14px}.feed .stage .if40-br div,.feed .stage .if40-br div b{font-size:12px}'+
+'</style>');
+const B=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+/* частини формули: c — логічний вираз, t — значення_якщо_істина, f — значення_якщо_хибність */
+const PARTS=[['','=IF('],['c','A2+B2>100'],['',';'],['t','C2*15%'],['',';'],['f','C2*5%'],['',')']];
+/* рядок аркуша: a, b, c — дані, d — премія; on — підсвічені частини формули, off — пропущені; q — логічний вираз; br — гілка */
+const IFS=[
+ {t:'Задача',c:'Покупців за два місяці **більше ніж 100** — премія **15 %** від вартості покупок, інакше — **5 %**.',r:[60,50,12000],on:[],off:[]},
+ {t:'1. Умова',c:'Спершу Excel обчислює **логічний вираз**: 60 + 50 = 110. Чи 110 > 100?',r:[60,50,12000],on:['c'],off:[],q:'60 + 50 > 100 → <em>TRUE</em>',ab:1},
+ {t:'2. Так',c:'Вираз має значення **TRUE** — функція бере **значення_якщо_істина**: 12 000 · 15 % = **1800**.',r:[60,50,12000],on:['t'],off:['f'],q:'60 + 50 > 100 → <em>TRUE</em>',br:'t',d:1800,cc:1},
+ {t:'3. Умова',c:'Другий продавець: 40 + 45 = 85. Чи 85 > 100?',r:[40,45,9000],on:['c'],off:[],q:'40 + 45 > 100 → <em>FALSE</em>',ab:1},
+ {t:'4. Ні',c:'**FALSE** — функція бере **значення_якщо_хибність**: 9000 · 5 % = **450**. Як **if … else** у Python.',r:[40,45,9000],on:['f'],off:['t'],q:'40 + 45 > 100 → <em>FALSE</em>',br:'f',d:450,cc:1}];
+
+W.if840={html:()=>'<div class="if40"><div class="if40-top"><span class="if40-tag" id="if40T"></span>'+
+  '<div class="if40-bar"><span class="if40-fx">fx</span><span>'+PARTS.map(p=>'<span class="p" data-k="'+p[0]+'">'+B(p[1])+'</span>').join('')+'</span></div></div>'+
+  '<div class="if40-mid"><table class="if40-g"><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th></tr>'+
+  '<tr><th>1</th><td class="h">Місяць 1</td><td class="h">Місяць 2</td><td class="h">Покупки</td><td class="h">Премія</td></tr>'+
+  '<tr><th>2</th><td id="if40A"></td><td id="if40B"></td><td id="if40C2"></td><td id="if40D"></td></tr></table>'+
+  '<div class="if40-r"><p class="if40-cap" id="if40Cap"></p><div class="if40-q" id="if40Q"></div>'+
+  '<div class="if40-br"><div data-b="t"><b>Так, TRUE</b>C2*15%</div><div data-b="f"><b>Ні, FALSE</b>C2*5%</div></div></div></div></div>',
+ mount(r){
+  const P=[...r.querySelectorAll('.if40-bar .p')],BR=[...r.querySelectorAll('.if40-br div')];
+  const $=id=>r.querySelector('#'+id);
+  let prev=-1;
+  return{count:IFS.length-1,step(i){const s=IFS[i],fwd=i>prev;prev=i;
+   $('if40T').textContent=s.t;$('if40Cap').innerHTML=B(s.c);
+   $('if40A').textContent=s.r[0];$('if40B').textContent=s.r[1];$('if40C2').textContent=String(s.r[2]).replace(/\B(?=(\d{3})+$)/g,' ');
+   ['if40A','if40B'].forEach(k=>$(k).classList.toggle('ab',!!s.ab));$('if40C2').classList.toggle('c',!!s.cc);
+   const D=$('if40D');D.textContent=s.d||'';D.classList.toggle('res',!!s.d);D.classList.toggle('new',!!s.d&&fwd);
+   const Q=$('if40Q');Q.innerHTML=s.q||'Логічний вираз: <em>?</em>';Q.classList.toggle('on',!!s.ab);
+   P.forEach(e=>{e.classList.toggle('on',s.on.indexOf(e.dataset.k)>=0);e.classList.toggle('off',s.off.indexOf(e.dataset.k)>=0)});
+   BR.forEach(e=>e.classList.toggle('on',e.dataset.b===s.br));
+  }}}};
+})();
+}
+{
+/* sections/8-r6/widgets/meter.js */
+/* ===== 8 клас, урок 8-41 «Практична робота № 8. Використання функцій у табличному процесорі»: демонстрація, якою керує вчитель =====
+   W.meter841 — як з показників лічильника (Аркуш1 файлу ПР № 8) виходять витрати й оплата за місяць:
+     показник цього місяця − показник попереднього = витрати; витрати × ціна з A1 = оплата; за рік — SUM.
+     Місяць на лічильнику — «барабан» цифр; праворуч — формула Excel цього стовпця і два результати.
+     Значення перевірено в Excel 29.11.2026 (ціна 1,68 грн за 1 кВт·год, як у файлі):
+     січень 120 → 201,6; лютий 182 → 305,76; березень 251 → 421,68; грудень 301 → 505,68; рік 3774,96, середнє 187,25.
+     Полів у YAML немає: кроки — у масиві MT нижче. Пробіл або клік — далі.
+   Кольори — лише токени теми. Класи з префіксом mt41: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.mt41{display:grid;grid-template-columns:400px 1fr;gap:34px;align-items:start}'+
+'.mt41-dev{display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 18px;border:3px solid var(--line);border-radius:22px;background:var(--paper)}'+
+'.mt41-mon{font:800 30px var(--display);color:var(--accent)}'+
+'.mt41-num{display:flex;gap:6px}'+
+'.mt41-num b{display:flex;align-items:center;justify-content:center;width:56px;height:76px;font:800 46px var(--display);border-radius:10px;background:var(--ink);color:var(--paper)}'+
+'.mt41-unit{font:600 22px var(--body);color:var(--muted)}'+
+'.mt41-prev{font:600 22px var(--body);color:var(--muted)}'+
+'.mt41-r{display:flex;flex-direction:column;gap:16px}'+
+'.mt41-cap{font-size:27px;line-height:1.35;margin:0;min-height:74px}'+
+'.mt41-row{display:grid;grid-template-columns:230px 1fr;align-items:center;gap:14px}'+
+'.mt41-row>span{font:700 23px var(--body)}'+
+'.mt41-bar{display:flex;align-items:center;gap:10px;font:600 26px var(--body);border:2px solid var(--line);background:var(--paper);padding:6px 14px}'+
+'.mt41-fx{font-style:italic;color:var(--muted)}'+
+'.mt41-bar em{font-style:normal;margin-left:auto;font:800 30px var(--display);color:var(--accent)}'+
+'.mt41-abs{color:var(--accent);font-weight:800}'+
+'.feed .stage .mt41{grid-template-columns:1fr;gap:10px}'+
+'.feed .stage .mt41-dev{padding:8px;gap:6px;border-width:2px;flex-direction:row;flex-wrap:wrap;justify-content:center}'+
+'.feed .stage .mt41-mon{font-size:15px}.feed .stage .mt41-unit,.feed .stage .mt41-prev{font-size:11px}'+
+'.feed .stage .mt41-num b{width:24px;height:32px;font-size:19px}'+
+'.feed .stage .mt41-cap{font-size:14px;min-height:0}'+
+'.feed .stage .mt41-row{grid-template-columns:1fr;gap:3px}.feed .stage .mt41-row>span{font-size:12px}'+
+'.feed .stage .mt41-bar{font-size:12px;padding:3px 6px}.feed .stage .mt41-bar em{font-size:14px}'+
+'</style>');
+const B=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+/* m — місяць, v — показник, p — попередній показник, c — стовпець, f1/f2 — формули (HTML), r1/r2 — значення, t — пояснення */
+const MT=[
+ {m:'Січень',v:120,p:null,c:'B',f1:'120',r1:'120',f2:'=B6*<span class="mt41-abs">$A$1</span>',r2:'201,6',
+  t:'Лічильник рахує **з початку року**. У січні він показав **120** — це й витрати за січень.'},
+ {m:'Лютий',v:302,p:120,c:'C',f1:'=C5-B5',r1:'182',f2:'=C6*<span class="mt41-abs">$A$1</span>',r2:'305,76',
+  t:'У лютому — **302**. Витрати лютого: **302 − 120 = 182** кВт·год, а не 302!'},
+ {m:'Березень',v:553,p:302,c:'D',f1:'=D5-C5',r1:'251',f2:'=D6*<span class="mt41-abs">$A$1</span>',r2:'421,68',
+  t:'Формула та сама, лише стовпці зсунулися: **553 − 302 = 251**. Ціна — завжди з **A1**, тому **$A$1**.'},
+ {m:'Грудень',v:2247,p:1946,c:'M',f1:'=M5-L5',r1:'301',f2:'=M6*<span class="mt41-abs">$A$1</span>',r2:'505,68',
+  t:'Маркер заповнення скопіював формули до грудня: **2247 − 1946 = 301** кВт·год.'},
+ {m:'За рік',v:2247,p:null,c:'B',f1:'=AVERAGE(B6:M6)',r1:'187,25',f2:'=SUM(B7:M7)',r2:'3774,96',
+  t:'За рік: **SUM** оплат — **3774,96** грн, середні витрати — **AVERAGE** — **187,25** кВт·год на місяць.',l1:'Середні витрати',l2:'Оплата за рік'}];
+
+W.meter841={html:()=>'<div class="mt41"><div class="mt41-dev"><span class="mt41-mon" id="mt41M"></span>'+
+  '<div class="mt41-num" id="mt41N"></div><span class="mt41-unit">кВт·год</span><span class="mt41-prev" id="mt41P"></span></div>'+
+  '<div class="mt41-r"><p class="mt41-cap" id="mt41C"></p>'+
+  '<div class="mt41-row"><span id="mt41L1"></span><div class="mt41-bar"><span class="mt41-fx">fx</span><span id="mt41F1"></span><em id="mt41R1"></em></div></div>'+
+  '<div class="mt41-row"><span id="mt41L2"></span><div class="mt41-bar"><span class="mt41-fx">fx</span><span id="mt41F2"></span><em id="mt41R2"></em></div></div>'+
+  '</div></div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:MT.length-1,step(i){const s=MT[i];
+   q('mt41M').textContent=s.m;
+   q('mt41N').innerHTML=String(s.v).padStart(5,'0').split('').map(d=>'<b>'+d+'</b>').join('');
+   q('mt41P').textContent=s.p===null?(i?'показник на кінець року':'на початку року — 0'):'минулого місяця — '+s.p;
+   q('mt41C').innerHTML=B(s.t);
+   q('mt41L1').textContent=s.l1||('Витрати, '+s.c+'6');
+   q('mt41L2').textContent=s.l2||('Оплата, '+s.c+'7');
+   q('mt41F1').innerHTML=s.f1;q('mt41R1').textContent=s.r1;
+   q('mt41F2').innerHTML=s.f2;q('mt41R2').textContent=s.r2;
+  }}}};
+})();
+}
+{
+/* sections/8-r6/widgets/nested.js */
+/* ===== 8 клас, урок 8-39 «Функції в табличному процесорі» (§ 6.2): демонстрація, якою керує вчитель =====
+   W.nested839 — вкладені функції (мал. 6.15 підручника) на даних п’ятиборства (стовпець «І вид», B4:B9):
+     =SQRT(MIN(B4:B9)+MAX(B4:B9)) обчислюється зсередини: MIN → 25, MAX → 56, 25 + 56 = 81, SQRT(81) = 9.
+     Рядок нижче формули показує, як формула «згортається» після кожного кроку. Перевірено в Excel 26.11.2026.
+     Полів у YAML немає: кроки — у масиві NS нижче. Пробіл або клік — далі.
+   Кольори — лише токени теми. Класи з префіксом ns39: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.ns39{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:center}'+
+'.ns39-l{display:flex;flex-direction:column;gap:16px;min-width:0}'+
+'.ns39-tag{align-self:flex-start;font:700 24px var(--display);padding:4px 16px;border-radius:999px;background:var(--accent-tint);color:var(--ink)}'+
+'.ns39-cap{font-size:27px;line-height:1.35;margin:0}'+
+'.ns39-bar{display:flex;align-items:center;gap:10px;font:600 26px var(--body);border:2px solid var(--line);background:var(--paper);padding:6px 12px}'+
+'.ns39-fx{font-style:italic;color:var(--muted)}'+
+'.ns39-f{white-space:nowrap}'+
+'.ns39-f .p{border-radius:6px;padding:0 2px;transition:background .25s}'+
+'.ns39-f .p.on{background:var(--sun-soft,var(--accent-tint));box-shadow:0 0 0 3px var(--sun)}'+
+'.ns39-f .p.done{color:var(--muted)}'+
+'.ns39-ev{font:700 26px var(--body);color:var(--accent);min-height:36px;white-space:nowrap}'+
+'.ns39-r{display:flex;flex-direction:column;gap:10px;align-items:flex-start}'+
+'.ns39-g{border-collapse:collapse;font:600 22px var(--body);background:var(--paper)}'+
+'.ns39-g td,.ns39-g th{height:40px;min-width:70px;border:2px solid var(--line);padding:0 10px;white-space:nowrap;text-align:center;transition:background .25s,box-shadow .25s}'+
+'.ns39-g th{background:var(--line-soft,var(--paper));color:var(--muted);font-weight:700}'+
+'.ns39-g td.nm{text-align:left;font-weight:700}'+
+'.ns39-g td.rg{background:var(--accent-tint)}'+
+'.ns39-g td.mn{box-shadow:inset 0 0 0 4px var(--mint)}'+
+'.ns39-g td.mx{box-shadow:inset 0 0 0 4px var(--coral)}'+
+'.ns39-g td.res{background:var(--mint-soft,var(--paper));font-weight:800;box-shadow:inset 0 0 0 4px var(--ink)}'+
+'.ns39-g td.new{animation:ns39 .4s both}'+
+'@keyframes ns39{from{opacity:0;transform:translateY(-6px)}}'+
+'.feed .stage .ns39{grid-template-columns:minmax(0,1fr);gap:14px;justify-items:start}'+
+'.feed .stage .ns39-bar,.feed .stage .ns39-ev{font-size:14px;min-height:0}'+
+'.feed .stage .ns39-g{font-size:13px}'+
+'.feed .stage .ns39-g td,.feed .stage .ns39-g th{height:24px;min-width:34px;padding:0 4px}'+
+'</style>');
+const B=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+/* стовпець «І вид» п’ятиборства: рядки 4…9 */
+const ROWS=[['Учасник 1',45],['Учасник 2',33],['Учасник 3',56],['Учасник 4',25],['Учасник 5',36],['Учасник 6',47]];
+/* частини формули: s — початок SQRT(, mn — MIN(B4:B9), pl — +, mx — MAX(B4:B9), e — ) */
+const PARTS=[['s','=SQRT('],['mn','MIN(B4:B9)'],['pl','+'],['mx','MAX(B4:B9)'],['e',')']];
+/* t — підпис, c — пояснення, on — підсвічені частини, done — обчислені, ev — формула після кроку, rg/mn/mx/res — що позначити в таблиці */
+const NS=[
+ {t:'Формула',c:'У **J4** — **=SQRT(MIN(B4:B9)+MAX(B4:B9))**. Функції **MIN** і **MAX** стоять **всередині** SQRT — це **вкладені** функції.',on:[],done:[],ev:''},
+ {t:'1. MIN',c:'Excel обчислює **зсередини**. Спершу **MIN(B4:B9)** — найменше число в діапазоні: **25**.',on:['mn'],done:[],ev:'=SQRT(25+MAX(B4:B9))',rg:1,mn:1},
+ {t:'2. MAX',c:'Потім **MAX(B4:B9)** — найбільше число: **56**. Результати вкладених функцій стають **аргументом** SQRT.',on:['mx'],done:['mn'],ev:'=SQRT(25+56)',rg:1,mn:1,mx:1},
+ {t:'3. Вираз',c:'Аргумент SQRT — **вираз** 25 + 56 = **81**.',on:['mn','pl','mx'],done:[],ev:'=SQRT(81)',mn:1,mx:1},
+ {t:'4. SQRT',c:'Нарешті **SQRT(81)** — квадратний корінь: **9**. Вкладати функції можна до **64 рівнів**.',on:['s','e'],done:['mn','pl','mx'],ev:'9',res:1}];
+
+W.nested839={html:()=>'<div class="ns39"><div class="ns39-l"><span class="ns39-tag" id="ns39T"></span><p class="ns39-cap" id="ns39C"></p>'+
+  '<div class="ns39-bar"><span class="ns39-fx">fx</span><span class="ns39-f" id="ns39F">'+PARTS.map(p=>'<span class="p" data-k="'+p[0]+'">'+B(p[1])+'</span>').join('')+'</span></div>'+
+  '<div class="ns39-ev" id="ns39E"></div></div>'+
+  '<div class="ns39-r"><table class="ns39-g"><tr><th></th><th>A</th><th>B</th><th>…</th><th>J</th></tr>'+
+  '<tr><th>3</th><td></td><td>І вид</td><td></td><td>Корінь</td></tr>'+
+  ROWS.map((r,i)=>'<tr><th>'+(i+4)+'</th><td class="nm">'+r[0]+'</td><td data-v="'+r[1]+'">'+r[1]+'</td><td></td><td'+(i===0?' id="ns39R"':'')+'></td></tr>').join('')+
+  '</table></div></div>',
+ mount(r){
+  const P=[...r.querySelectorAll('.ns39-f .p')],V=[...r.querySelectorAll('td[data-v]')],R=r.querySelector('#ns39R');
+  const mn=Math.min(...ROWS.map(x=>x[1])),mx=Math.max(...ROWS.map(x=>x[1]));
+  let prev=-1;
+  return{count:NS.length-1,step(i){const s=NS[i],fwd=i>prev;prev=i;
+   r.querySelector('#ns39T').textContent=s.t;r.querySelector('#ns39C').innerHTML=B(s.c);
+   r.querySelector('#ns39E').textContent=s.ev?'→ '+s.ev:'';
+   P.forEach(e=>{e.classList.toggle('on',s.on.indexOf(e.dataset.k)>=0);e.classList.toggle('done',s.done.indexOf(e.dataset.k)>=0)});
+   V.forEach(e=>{const v=+e.dataset.v;e.classList.toggle('rg',!!s.rg);e.classList.toggle('mn',!!s.mn&&v===mn);e.classList.toggle('mx',!!s.mx&&v===mx)});
+   R.textContent=s.res?'9':'';R.classList.toggle('res',!!s.res);R.classList.toggle('new',!!s.res&&fwd);
+  }}}};
+})();
+}
+{
+/* sections/8-r6/widgets/print44.js */
+/* ===== 8 клас, урок 8-44 «Друкування електронної таблиці»: демонстрація, якою керує вчитель =====
+   W.print844 — «Що буде на папері?»: таблиця жорстких дисків з файлу е-додатка «зразок 6.4.5.xlsx» (C3:F62: заголовок
+     і 59 рядків) і по черзі різні параметри сторінки; праворуч — скільки сторінок і що змінилося.
+     Кількість сторінок і межі перевірено в справжньому Excel 30.11.2026 (site/img-src/8-44/raw/*.png): книжкова, 100 % —
+     2 сторінки, межа між рядками 49 і 50; наскрізний рядок 3 — заголовок і на 2-й; «Розмістити аркуш на одній сторінці» — 1;
+     область друку C3:F20 — 1; колонтитули «Жорсткі диски» і «Сторінка 1 з 2». Полів у YAML немає. Пробіл або клік — далі.
+   Кольори — лише токени теми. Класи з префіксом pr44: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.pr44{display:grid;grid-template-columns:1fr 360px;gap:22px;align-items:center}'+
+'.pr44-pp{display:flex;gap:26px;justify-content:center;align-items:flex-start;min-height:420px}'+
+'.pr44-pg{position:relative;width:282px;height:400px;background:var(--paper);border:2px solid var(--rule-soft);border-radius:4px;'+
+ 'box-shadow:0 6px 0 var(--mist);padding:30px 34px;box-sizing:border-box;display:flex;flex-direction:column}'+
+'.pr44-pg.land{width:400px;height:282px;padding:24px 40px}'+
+'.pr44-hd,.pr44-ft{position:absolute;left:0;right:0;text-align:center;font:700 13px var(--body);color:var(--accent)}'+
+'.pr44-hd{top:9px}.pr44-ft{bottom:9px}'+
+'.pr44-r{display:grid;grid-template-columns:32% 22% 20% 26%;border:1px solid var(--ink);border-top:0;flex:none}'+
+'.pr44-r i{border-left:1px solid var(--ink)}.pr44-r i:first-child{border-left:0}'+
+'.pr44-r.h{background:var(--sun);border-top:1px solid var(--ink)}'+
+'.pr44-r.first{border-top:1px solid var(--ink)}'+
+'.pr44-no{position:absolute;right:8px;bottom:22px;font:800 14px var(--display);color:var(--ink-muted)}'+
+'.pr44-x{font:800 15px var(--display);color:var(--negative);margin:6px 0 0;text-align:center}'+
+'.pr44-s{display:flex;flex-direction:column;gap:14px}'+
+'.pr44-tag{align-self:flex-start;font:800 21px var(--display);padding:6px 14px;border-radius:12px;background:var(--accent);color:var(--on-accent)}'+
+'.pr44-set{font:800 26px var(--display);line-height:1.3}'+
+'.pr44-cap{font-size:22px;line-height:1.3;margin:0}'+
+'.pr44-n{font:800 28px var(--display);color:var(--accent)}'+
+'.feed .stage .pr44{grid-template-columns:1fr;gap:8px}'+
+'.feed .stage .pr44-pp{min-height:0;gap:10px}'+
+'.feed .stage .pr44-pg{width:120px;height:170px;padding:12px 14px}.feed .stage .pr44-pg.land{width:170px;height:120px;padding:10px 18px}'+
+'.feed .stage .pr44-hd,.feed .stage .pr44-ft{font-size:7px}.feed .stage .pr44-hd{top:3px}.feed .stage .pr44-ft{bottom:3px}'+
+'.feed .stage .pr44-no{font-size:9px;bottom:10px}.feed .stage .pr44-x{font-size:10px}'+
+'.feed .stage .pr44-tag{font-size:13px;padding:3px 8px}.feed .stage .pr44-set{font-size:15px}'+
+'.feed .stage .pr44-cap{font-size:13px}.feed .stage .pr44-n{font-size:16px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+/* сторінка: rows — скільки рядків даних, head — чи є рядок заголовка, rh — висота рядка (px), land — альбомна */
+const page=(p,i,n,s)=>'<div class="pr44-pg'+(s.land?' land':'')+'">'+
+ (s.hd?'<span class="pr44-hd">Жорсткі диски</span>':'')+
+ (p.head?'<div class="pr44-r h" style="height:'+(s.rh+3)+'px"><i></i><i></i><i></i><i></i></div>':'')+
+ Array.from({length:p.rows},(_,k)=>'<div class="pr44-r'+(!p.head&&!k?' first':'')+'" style="height:'+s.rh+'px"><i></i><i></i><i></i><i></i></div>').join('')+
+ (p.miss?'<p class="pr44-x">без заголовка!</p>':'')+
+ (s.ft?'<span class="pr44-ft">Сторінка '+(i+1)+' з '+n+'</span>':'<span class="pr44-no">'+(i+1)+'</span>')+'</div>';
+/* рядки аркуша: 3 — заголовок, 4–62 — 59 дисків; книжкова 100 % — сторінка 1: рядки 3–49 (заголовок + 46), сторінка 2: 50–62 (13) */
+const ST=[
+ {tag:'Як у файлі',set:'Книжкова, 100 %',rh:7,pages:[{head:1,rows:46},{rows:13,miss:1}],
+  t:'Таблиця не вміщується — Excel сам ділить її на **дві** сторінки. На другій немає заголовка.'},
+ {tag:'Аркуш → наскрізні рядки',set:'Наскрізні рядки: $3:$3',rh:7,pages:[{head:1,rows:46},{head:1,rows:13}],
+  t:'Рядок **3** друкується **на кожній** сторінці — тепер видно, що в якому стовпці.'},
+ {tag:'Колонтитули',set:'Верхній: Жорсткі диски · Нижній: Сторінка 1 з ?',rh:7,hd:1,ft:1,pages:[{head:1,rows:46},{head:1,rows:13}],
+  t:'Колонтитули — **поза таблицею**, на полях. Номер сторінки Excel ставить сам.'},
+ {tag:'Масштаб',set:'Розмістити аркуш на одній сторінці',rh:5.3,pages:[{head:1,rows:59}],
+  t:'Excel **зменшує** таблицю, щоб вона вмістилася на **одну** сторінку. Текст стає дрібнішим.'},
+ {tag:'Область друку',set:'Область друку: C3:F20',rh:7,pages:[{head:1,rows:17}],
+  t:'Друкується **лише** вказаний діапазон: заголовок і 17 рядків — **одна** сторінка.'}];
+
+W.print844={html:()=>'<div class="pr44"><div class="pr44-pp" id="pr44P"></div>'+
+  '<div class="pr44-s"><span class="pr44-tag" id="pr44G"></span><div class="pr44-set" id="pr44D"></div>'+
+  '<p class="pr44-cap" id="pr44C"></p><div class="pr44-n" id="pr44N"></div></div></div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:ST.length-1,step(i){const s=ST[i],n=s.pages.length;
+   q('pr44P').innerHTML=s.pages.map((p,k)=>page(p,k,n,s)).join('');
+   q('pr44G').textContent=s.tag;q('pr44D').textContent=s.set;q('pr44C').innerHTML=B(s.t);
+   q('pr44N').textContent=n===1?'Сторінок: 1':'Сторінок: '+n;
+  }}}};
+})();
+}
+{
+/* sections/8-r6/widgets/refs.js */
+/* ===== 8 клас, урок 8-38 «Адресація: відносна, абсолютна, мішана» (§ 6.1): демонстрація, якою керує вчитель =====
+   W.refs838 — таблиця множення однією формулою з мішаними посиланнями (мал. 6.12 підручника) на сітці, схожій на аркуш Excel:
+     у B2 формула =$A2*B$1 → копія праворуч (змінюється лише літера без $) → униз (лише номер без $) → навскіс →
+     уся таблиця → та сама таблиця без знаків $ (неправильні числа). Знаки $ — іншим кольором.
+     Полів у YAML немає: кроки — у масиві RF нижче. Пробіл або клік — далі.
+   Кольори — лише токени теми. Класи з префіксом rf38: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.rf38{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:center}'+
+'.rf38-l{display:flex;flex-direction:column;gap:16px;min-width:0}'+
+'.rf38-tag{align-self:flex-start;font:700 24px var(--display);padding:4px 16px;border-radius:999px;background:var(--accent-tint);color:var(--ink)}'+
+'.rf38-cap{font-size:27px;line-height:1.35;margin:0}'+
+'.rf38-r{display:flex;flex-direction:column;gap:10px}'+
+'.rf38-bar{display:flex;align-items:center;gap:10px;font:600 26px var(--body);border:2px solid var(--line);background:var(--paper);padding:4px 10px}'+
+'.rf38-nm{min-width:64px;padding-right:10px;border-right:2px solid var(--line);color:var(--muted)}'+
+'.rf38-fx{font-style:italic;color:var(--muted)}'+
+'.rf38-f{white-space:nowrap}'+
+'.rf38-f .d{color:var(--coral);font-weight:800}'+
+'.rf38-g{border-collapse:collapse;font:600 22px var(--body);background:var(--paper)}'+
+'.rf38-g td,.rf38-g th{height:42px;min-width:66px;border:2px solid var(--line);padding:0 8px;white-space:nowrap;text-align:center;transition:background .25s,box-shadow .25s}'+
+'.rf38-g th{background:var(--line-soft,var(--paper));color:var(--muted);font-weight:700}'+
+'.rf38-g th.c0{min-width:40px;width:40px;padding:0}'+
+'.rf38-g td.h{background:var(--accent-tint);font-weight:800}'+
+'.rf38-g td.fm{background:var(--mint-soft,var(--paper))}'+
+'.rf38-g td.bad{color:var(--coral)}'+
+'.rf38-g td.act{box-shadow:inset 0 0 0 4px var(--ink)}'+
+'.rf38-g td.r0{box-shadow:inset 0 0 0 4px var(--accent)}.rf38-g td.r1{box-shadow:inset 0 0 0 4px var(--sun)}'+
+'.rf38-g td.new{animation:rf38 .4s both}'+
+'@keyframes rf38{from{opacity:0;transform:translateY(-8px)}}'+
+'.rf38 .k0{color:var(--accent)}.rf38 .k1{color:var(--ink);text-decoration:underline 3px var(--sun)}'+
+'.feed .stage .rf38{grid-template-columns:minmax(0,1fr);gap:14px;justify-items:start}'+
+'.feed .stage .rf38-bar{font-size:15px}'+
+'.feed .stage .rf38-g{font-size:13px}'+
+'.feed .stage .rf38-g td,.feed .stage .rf38-g th{height:26px;min-width:38px;padding:0 4px}'+
+'.feed .stage .rf38-g th.c0{min-width:22px;width:22px}'+
+'</style>');
+const B=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const COLS='ABCDEF',N=6;   /* стовпці A…F, рядки 1…6: множники 1…5 у рядку 1 і стовпці A */
+const ci=l=>COLS.indexOf(l);
+/* формула клітинки (стовпець c, рядок r; 1 = B / 2) для «з $» і «без $» */
+const fMix=(c,r)=>'=$A'+r+'*'+COLS[c]+'$1';
+const fRel=(c,r)=>'='+COLS[c-1]+r+'*'+COLS[c]+(r-1);
+/* t — підпис, c — пояснення, act — поточна клітинка, cells — які клітинки мають формулу, rel — без знаків $ */
+const ALL=[];for(let r=2;r<=N;r++)for(let c=1;c<N;c++)ALL.push(COLS[c]+r);
+const RF=[
+ {t:'Формула',c:'У **B2** — **=$A2*B$1**: число з **стовпця A** помножити на число з **рядка 1**. Знак **$** закріплює те, що стоїть **після** нього.',act:'B2',cells:['B2']},
+ {t:'Праворуч',c:'Копіюємо в **C2**: **B$1 → C$1** — літера змінилась. **$A2** — без змін: стовпець A закріплено.',act:'C2',cells:['B2','C2']},
+ {t:'Униз',c:'Копіюємо **B2** в **B3**: **$A2 → $A3** — номер змінився. **B$1** — без змін: рядок 1 закріплено.',act:'B3',cells:['B2','C2','B3']},
+ {t:'Навскіс',c:'Копіюємо в **E5**: **=$A5*E$1**. Змінились лише ті частини, біля яких **немає $**. 4 · 4 = **16**.',act:'E5',cells:['B2','C2','B3','E5']},
+ {t:'Уся таблиця',c:'Скопіювали **B2** в усі клітинки — **одна формула** на всю таблицю множення.',act:'F6',cells:ALL},
+ {t:'Без $',c:'А якщо в **B2** набрати **=A2*B1** без **$**? Копії беруть **сусідні** клітинки — числа **неправильні**: в **E3** мало бути 2 · 4 = **8**.',act:'E3',cells:ALL.filter(a=>+a.slice(1)<4),rel:true}];
+
+function val(a,s,memo){
+ if(a in memo)return memo[a];
+ const c=ci(a[0]),r=+a.slice(1);
+ let v;
+ if(r===1)v=c===0?'':c;else if(c===0)v=r-1;
+ else if(s.cells.indexOf(a)<0)v='';
+ else{const f=s.rel?fRel(c,r):fMix(c,r);const m=f.replace(/\$/g,'').match(/[A-F]\d+/g);
+  const x=val(m[0],s,memo),y=val(m[1],s,memo);v=(+x||0)*(+y||0)}
+ return memo[a]=v;
+}
+/* формула з кольоровими адресами (як в Excel під час уведення), знаки $ — окремим кольором */
+const colorF=f=>{let k=0;return B(f).replace(/\$?[A-F]\$?\d+/g,m=>'<span class="k'+(k++%2)+'">'+m.replace(/\$/g,'<span class="d">$</span>')+'</span>')};
+
+W.refs838={html:()=>'<div class="rf38"><div class="rf38-l"><span class="rf38-tag" id="rf38T"></span><p class="rf38-cap" id="rf38C"></p></div>'+
+  '<div class="rf38-r"><div class="rf38-bar"><span class="rf38-nm" id="rf38N"></span><span class="rf38-fx">fx</span><span class="rf38-f" id="rf38F"></span></div>'+
+  '<table class="rf38-g"><tr><th class="c0"></th>'+[...COLS].map(l=>'<th>'+l+'</th>').join('')+'</tr>'+
+  Array.from({length:N},(_,i)=>'<tr><th class="c0">'+(i+1)+'</th>'+
+   [...COLS].map(l=>'<td data-a="'+l+(i+1)+'"></td>').join('')+'</tr>').join('')+
+  '</table></div></div>',
+ mount(r){
+  const TD=[...r.querySelectorAll('td')];
+  let prev=-1;
+  return{count:RF.length-1,step(i){const s=RF[i],fwd=i>prev;prev=i;
+   r.querySelector('#rf38T').textContent=s.t;r.querySelector('#rf38C').innerHTML=B(s.c);
+   r.querySelector('#rf38N').textContent=s.act;
+   const c=ci(s.act[0]),rw=+s.act.slice(1),f=s.rel?fRel(c,rw):fMix(c,rw);
+   r.querySelector('#rf38F').innerHTML=colorF(f);
+   const refs=f.replace(/\$/g,'').match(/[A-F]\d+/g)||[];
+   const memo={};
+   TD.forEach(e=>{const a=e.dataset.a,isF=s.cells.indexOf(a)>=0,cc=ci(a[0]),rr=+a.slice(1);
+    const v=val(a,s,memo);
+    e.textContent=v;
+    e.classList.toggle('h',rr===1&&cc>0||cc===0&&rr>1);
+    e.classList.toggle('fm',isF);
+    e.classList.toggle('bad',!!s.rel&&isF&&v!==cc*(rr-1));
+    e.classList.toggle('act',a===s.act);
+    e.classList.toggle('new',fwd&&a===s.act);
+    const k=refs.indexOf(a);e.classList.toggle('r0',k===0&&a!==s.act);e.classList.toggle('r1',k===1&&a!==s.act)});
+  }}}};
+})();
+}
+{
+/* sections/8-r6/widgets/rounding.js */
+/* ===== 8 клас, урок 8-40 «Математичні та статистичні функції. Логічні функції» (§ 6.2): демонстрація, якою керує вчитель =====
+   W.round840 — як округлює ROUND(число; кількість_розрядів) (табл. 6.3 підручника): одне число 1234,5678,
+     кількість розрядів 2 → 1 → 0 → −1 → −2. Цифри, що лишаються, — кольором теми; цифра, яка вирішує (5 і більше — угору),
+     — у жовтій рамці; відкинуті — сірі, пунктиром. Значення перевірено в Excel 29.11.2026:
+     1234,57; 1234,6; 1235; 1230; 1200.
+     Полів у YAML немає: кроки — у масиві RD нижче. Пробіл або клік — далі.
+   Кольори — лише токени теми. Класи з префіксом rd40: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.rd40{display:flex;flex-direction:column;gap:22px}'+
+'.rd40-top{display:flex;align-items:center;gap:18px;flex-wrap:wrap}'+
+'.rd40-tag{font:700 24px var(--display);padding:4px 16px;border-radius:999px;background:var(--accent-tint);color:var(--ink)}'+
+'.rd40-bar{display:flex;align-items:center;gap:10px;font:600 27px var(--body);border:2px solid var(--line);background:var(--paper);padding:6px 14px}'+
+'.rd40-fx{font-style:italic;color:var(--muted)}'+
+'.rd40-n{color:var(--accent);font-weight:800}'+
+'.rd40-cap{font-size:27px;line-height:1.35;margin:0;min-height:76px}'+
+'.rd40-row{display:flex;align-items:flex-end;gap:8px}'+
+'.rd40-d{display:flex;flex-direction:column;align-items:center;gap:6px}'+
+'.rd40-d b{display:flex;align-items:center;justify-content:center;width:64px;height:84px;font:800 48px var(--display);border:3px solid var(--line);border-radius:10px;background:var(--paper);transition:background .25s,color .25s,box-shadow .25s}'+
+'.rd40-d i{font:600 18px var(--body);color:var(--muted);font-style:normal;min-height:22px}'+
+'.rd40-d.comma b{width:26px;border-color:transparent;background:none}'+
+'.rd40-d.keep b{background:var(--accent-tint);color:var(--ink)}'+
+'.rd40-d.dec b{box-shadow:0 0 0 5px var(--sun)}'+
+'.rd40-d.drop b{color:var(--muted);background:var(--paper);border-style:dashed}'+
+'.rd40-res{display:flex;align-items:center;gap:16px;font:700 30px var(--body)}'+
+'.rd40-res span{font:800 44px var(--display);color:var(--accent);min-width:160px}'+
+'.feed .stage .rd40{gap:10px}'+
+'.feed .stage .rd40-bar{font-size:14px;padding:3px 6px}.feed .stage .rd40-tag{font-size:13px}'+
+'.feed .stage .rd40-row{gap:3px}'+
+'.feed .stage .rd40-d b{width:26px;height:36px;font-size:20px;border-width:2px}'+
+'.feed .stage .rd40-d.comma b{width:10px}.feed .stage .rd40-d i{font-size:10px;min-height:12px}'+
+'.feed .stage .rd40-res{font-size:15px}.feed .stage .rd40-res span{font-size:20px;min-width:70px}'+
+'</style>');
+const B=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+/* цифри числа 1234,5678; позиція: 3…0 — перед комою (тисячі…одиниці), -1…-4 — після коми */
+const DIG=[['1',3],['2',2],['3',1],['4',0],[',',null],['5',-1],['6',-2],['7',-3],['8',-4]];
+const PLACE={'3':'тис.','2':'сотні','1':'десятки','0':'одиниці','-1':'десяті','-2':'соті','-3':'тисячні','-4':''};
+/* n — кількість розрядів, v — значення в Excel, c — пояснення; n = null — лише число */
+const RD=[
+ {t:'Число',n:null,v:'',c:'У клітинці **A1** — **1234,5678**. Функція **ROUND** округлює число до вказаної кількості розрядів.'},
+ {t:'2 розряди',n:2,v:'1234,57',c:'**2** — лишаємо **дві** цифри після коми. Наступна цифра **7** — це 5 або більше, тому **6** стає **7**.'},
+ {t:'1 розряд',n:1,v:'1234,6',c:'**1** — одна цифра після коми. Наступна **6** — округлюємо **угору**: 5 → **6**.'},
+ {t:'0 розрядів',n:0,v:'1235',c:'**0** — до **цілого**. Після коми **5** — угору: 4 → **5**.'},
+ {t:'−1',n:-1,v:'1230',c:'**−1** — до **десятків**, перед комою. Цифра одиниць **4** — менше 5, тому **вниз**, на її місці — **0**.'},
+ {t:'−2',n:-2,v:'1200',c:'**−2** — до **сотень**. Десятки — **3**, менше 5: **1200**. Правило одне: **5 і більше — угору**, менше 5 — униз.'}];
+
+W.round840={html:()=>'<div class="rd40"><div class="rd40-top"><span class="rd40-tag" id="rd40T"></span>'+
+  '<div class="rd40-bar"><span class="rd40-fx">fx</span><span id="rd40F"></span></div></div>'+
+  '<p class="rd40-cap" id="rd40C"></p>'+
+  '<div class="rd40-row">'+DIG.map((d,i)=>'<div class="rd40-d'+(d[1]===null?' comma':'')+'" data-i="'+i+'"><b>'+d[0]+'</b><i>'+(d[1]===null?'':PLACE[d[1]])+'</i></div>').join('')+'</div>'+
+  '<div class="rd40-res">Значення: <span id="rd40V"></span></div></div>',
+ mount(r){
+  const D=[...r.querySelectorAll('.rd40-d')];
+  return{count:RD.length-1,step(i){const s=RD[i];
+   r.querySelector('#rd40T').textContent=s.t;r.querySelector('#rd40C').innerHTML=B(s.c);
+   r.querySelector('#rd40F').innerHTML=s.n===null?'1234,5678':'=ROUND(A1;<span class="rd40-n">'+(s.n<0?'-':'')+Math.abs(s.n)+'</span>)';
+   r.querySelector('#rd40V').textContent=s.v||'—';
+   /* розряд p лишається, якщо p >= −n; вирішує розряд −n−1 */
+   D.forEach((e,k)=>{const p=DIG[k][1];
+    e.classList.remove('keep','dec','drop');
+    if(p===null||s.n===null)return;
+    e.classList.add(p>=-s.n?'keep':'drop');
+    if(p===-s.n-1)e.classList.add('dec');
+   });
+  }}}};
+})();
+}
+{
+/* sections/8-r6/widgets/sorting.js */
+/* ===== 8 клас, урок 8-42 «Упорядковування даних у таблицях. Прості й розширені фільтри»: демонстрація, якою керує вчитель =====
+   W.sort842 — сортування за трьома рівнями (підручник, с. 222–223, мал. 6.26–6.27): таблиця оцінок з папки №55
+     (Прізвище, Ім'я, Сума), рядки перемішано, як на аркуші «Сортування» в site/img-src/8-42/excel_shots.ps1.
+     Крок 0 — до сортування; 1 — Прізвище (А–Я): однофамільці стали поруч; 2 — Ім'я (А–Я) лише всередині груп однофамільців;
+     3 — Сума (від найбільшого) лише там, де збіглися і прізвище, і ім'я (два Левчуки Олексії: 34 і 33).
+     Порядок перевірено в Excel 29.11.2026 (Ілля вище за Ірину). Полів у YAML немає. Пробіл або клік — далі.
+   Кольори — лише токени теми. Класи з префіксом so42: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.so42{display:grid;grid-template-columns:1fr 430px;gap:30px;align-items:start}'+
+'.so42-t{border-collapse:collapse;font:600 22px var(--body);width:100%}'+
+'.so42-t th,.so42-t td{border:2px solid var(--line);padding:3px 12px;text-align:left}'+
+'.so42-t th{background:var(--paper);font-weight:800}'+
+'.so42-t td.n{text-align:center;width:70px}'+
+'.so42-t th.on{background:var(--accent);color:var(--paper)}'+
+'.so42-t tr.g td{background:var(--sun-soft)}'+
+'.so42-t tr.h td{background:var(--mint-soft)}'+
+'.so42-t td.on{font-weight:800;color:var(--accent)}'+
+'.so42-r{display:flex;flex-direction:column;gap:14px}'+
+'.so42-tag{align-self:flex-start;font:800 24px var(--display);padding:6px 16px;border-radius:12px;background:var(--accent);color:var(--paper)}'+
+'.so42-cap{font-size:26px;line-height:1.35;margin:0}'+
+'.so42-lv{display:flex;flex-direction:column;gap:6px;font:600 22px var(--body)}'+
+'.so42-lv span{padding:5px 12px;border:2px solid var(--line);border-radius:10px;color:var(--muted)}'+
+'.so42-lv span.on{border-color:var(--accent);color:var(--ink);font-weight:800}'+
+'.feed .stage .so42{grid-template-columns:1fr;gap:8px}'+
+'.feed .stage .so42-t{font-size:12px}.feed .stage .so42-t th,.feed .stage .so42-t td{padding:1px 5px;border-width:1px}'+
+'.feed .stage .so42-t td.n{width:34px}'+
+'.feed .stage .so42-tag{font-size:13px;padding:3px 8px}.feed .stage .so42-cap{font-size:14px}'+
+'.feed .stage .so42-lv{font-size:12px;gap:3px}.feed .stage .so42-lv span{padding:2px 6px;border-width:1px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+/* [прізвище, ім'я, сума] — порядок аркуша «Сортування» (перемішаний) */
+const R0=[['Штейн','Ірина',37],['Кручина','Петро',35],['Левчук','Олексій',33],['Бурчак','Сергій',31],['Калина','Юлія',40],['Пройда','Іван',35],
+ ['Штейн','Ілля',35],['Левчук','Олексій',34],['Туркевич','Сергій',33],['Бурчак','Андрій',34],['Стеценко','Іван',36],['Петренко','Катерина',33]];
+const ua=(a,b)=>a.localeCompare(b,'uk');
+/* стабільне сортування за першими k рівнями */
+function sorted(k){const r=R0.map((x,i)=>[x,i]);r.sort((p,q)=>{const a=p[0],b=q[0];
+ if(k>=1){const c=ua(a[0],b[0]);if(c)return c}
+ if(k>=2){const c=ua(a[1],b[1]);if(c)return c}
+ if(k>=3){const c=b[2]-a[2];if(c)return c}
+ return p[1]-q[1]});return r.map(x=>x[0])}
+const ST=[
+ {tag:'До сортування',t:'Рядки — у тому порядку, як їх уводили. Однофамільці **розкидані** по таблиці.'},
+ {tag:'Рівень 1',t:'**Прізвище, від А до Я**. Рядки переставлено цілком. Три групи однофамільців — **Бурчак**, **Левчук**, **Штейн**.'},
+ {tag:'Рівень 2',t:'**Ім’я, від А до Я** — лише **всередині** груп однофамільців. Інші рядки не рухаються.'},
+ {tag:'Рівень 3',t:'**Сума, від найбільшого** — лише там, де збіглися **і прізвище, і ім’я**: два Левчуки Олексії — **34** і **33**.'}];
+const LV=['1. Прізвище — від А до Я','2. Ім’я — від А до Я','3. Сума — від найбільшого'];
+
+W.sort842={html:()=>'<div class="so42"><table class="so42-t" id="so42T"></table>'+
+  '<div class="so42-r"><span class="so42-tag" id="so42G"></span><p class="so42-cap" id="so42C"></p>'+
+  '<div class="so42-lv" id="so42L"></div></div></div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:ST.length-1,step(i){
+   const rows=sorted(i),col=i-1;
+   const cnt={};rows.forEach(x=>{const k=i>=2?x[0]+'|'+x[1]:x[0];cnt[k]=(cnt[k]||0)+1});
+   q('so42T').innerHTML='<tr>'+['Прізвище','Ім’я','Сума'].map((h,c)=>'<th class="'+(c===col?'on':'')+'">'+h+'</th>').join('')+'</tr>'+
+    rows.map(x=>{let cl='';
+     if(i===1&&cnt[x[0]]>1)cl='g';
+     if(i===2&&R0.filter(y=>y[0]===x[0]).length>1)cl='g';
+     if(i===3&&cnt[x[0]+'|'+x[1]]>1)cl='h';
+     return '<tr class="'+cl+'"><td class="'+(col===0?'on':'')+'">'+x[0]+'</td><td class="'+(col===1?'on':'')+'">'+x[1]+'</td><td class="n'+(col===2?' on':'')+'">'+x[2]+'</td></tr>'}).join('');
+   q('so42G').textContent=ST[i].tag;q('so42C').innerHTML=B(ST[i].t);
+   q('so42L').innerHTML=LV.map((t,k)=>'<span class="'+(k<i?'on':'')+'">'+t+'</span>').join('');
+  }}}};
+})();
+}
+{
+/* sections/8-r7/widgets/ai46.js */
+/* ===== 8 клас, урок 8-46 «Поняття штучного інтелекту»: демонстрації, якими керує вчитель =====
+   W.aiornot46 — «ШІ чи звичайна програма?»: 6 прикладів; крок — відповідь «ШІ / Не ШІ» з поясненням.
+     Ознака з підручника (с. 253): ШІ розв'язує задачі, що не мають явного алгоритмічного розв'язку
+     (розпізнати, передбачити, навчитися), звичайна програма — виконує точні правила, які задав програміст.
+   W.learn46 — «Як навчається ШІ» (с. 256, мал. 7.11): фільтр спаму.
+     Крок 0 — етап навчання: набір даних з позначками; 1 — алгоритм знаходить ознаки;
+     2–4 — етап застосування: нові повідомлення → висновок; 4 — помилка; 5 — людина виправляє, приклад іде в набір даних.
+   Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксами an46 / lr46: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.an46{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}'+
+'.an46-c{border:3px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:8px;min-height:205px}'+
+'.an46-n{font:800 25px var(--display);line-height:1.2}'+
+'.an46-a{display:none;font-size:21px;line-height:1.3}'+
+'.an46-c.show .an46-a{display:block}'+
+'.an46-c.show.yes{border-color:var(--mint)}.an46-c.show.no{border-color:var(--coral)}'+
+'.an46-k{display:inline-block;font:800 21px var(--display);padding:2px 10px;border-radius:9px;margin-right:6px;color:var(--paper)}'+
+'.an46-c.yes .an46-k{background:var(--mint)}.an46-c.no .an46-k{background:var(--coral)}'+
+'.an46-c.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.feed .stage .an46{grid-template-columns:1fr;gap:6px}.feed .stage .an46-c{min-height:0;padding:5px 8px;border-width:2px;gap:3px}'+
+'.feed .stage .an46-n{font-size:21px}.feed .stage .an46-a{font-size:20px}.feed .stage .an46-k{font-size:18px;padding:1px 7px}'+
+'.lr46{display:grid;grid-template-columns:1.15fr .8fr 1.15fr;gap:20px;align-items:stretch}'+
+'.lr46-col{border:3px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--paper);display:flex;flex-direction:column;gap:7px}'+
+'.lr46-h{font:800 22px var(--display);color:var(--accent);line-height:1.15}'+
+'.lr46-m{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:20px;line-height:1.2;border-bottom:2px dashed var(--line);padding-bottom:5px}'+
+'.lr46-m:last-child{border-bottom:0}'+
+'.lr46-t{font:800 17px var(--display);padding:2px 8px;border-radius:8px;color:var(--paper);white-space:nowrap}'+
+'.lr46-t.sp{background:var(--coral)}.lr46-t.ok{background:var(--mint)}.lr46-t.q{background:var(--muted)}'+
+'.lr46-f{font-size:20px;line-height:1.3;opacity:0;transition:opacity .35s}'+
+'.lr46-f.on{opacity:1}'+
+'.lr46-f b{color:var(--ink)}'+
+'.lr46-n{opacity:.18;transition:opacity .35s}.lr46-n.on{opacity:1}'+
+'.lr46-n.cur{box-shadow:0 0 0 4px var(--sun);border-radius:8px}'+
+'.lr46-w{font:800 20px var(--display);color:var(--coral)}'+
+'.lr46-s{grid-column:1/-1;border:3px dashed var(--line);border-radius:14px;padding:8px 14px;font-size:22px;line-height:1.3}'+
+'.lr46-s b{color:var(--accent)}'+
+'.lr46-col.dim{opacity:.35}'+
+'.feed .stage .lr46{grid-template-columns:1fr;gap:6px}.feed .stage .lr46-col{padding:4px 8px;border-width:2px;gap:3px}'+
+'.feed .stage .lr46-h{font-size:21px}.feed .stage .lr46-m,.feed .stage .lr46-f,.feed .stage .lr46-s{font-size:20px}'+
+'.feed .stage .lr46-t{font-size:17px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* «ШІ чи звичайна програма?» — ok: 1 — ШІ */
+const IT=[
+ {n:'Калькулятор множить 25 × 4',ok:0,a:'точне **правило** множення — програміст записав його заздалегідь.'},
+ {n:'Телефон розблоковується, впізнавши обличчя',ok:1,a:'**розпізнає** обличчя за різного світла й ракурсу — навчився на прикладах.'},
+ {n:'Будильник дзвонить о 7:00',ok:0,a:'проста умова: **«якщо 7:00 — дзвонити»**.'},
+ {n:'Клавіатура підказує наступне слово',ok:1,a:'**передбачає** слово — навчилася на мільйонах текстів.'},
+ {n:'Google Карти ведуть в об’їзд затору',ok:1,a:'**аналізує** дані про рух і прогнозує, де швидше.'},
+ {n:'Формула =СУМ(A1:A5) в Excel',ok:0,a:'**обчислює** за формулою — щоразу однаково.'}];
+
+W.aiornot46={html:()=>'<div class="an46">'+IT.map((x,i)=>'<div class="an46-c '+(x.ok?'yes':'no')+'" id="an46C'+i+'"><div class="an46-n">'+B(x.n)+'</div>'+
+  '<div class="an46-a"><span class="an46-k">'+(x.ok?'ШІ':'Не ШІ')+'</span>'+B(x.a)+'</div></div>').join('')+'</div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:IT.length,step(i){IT.forEach((_,k)=>{const c=q('an46C'+k);c.classList.toggle('show',k<i);c.classList.toggle('cur',k===i&&i<IT.length);});}}}};
+
+/* «Як навчається ШІ» — фільтр спаму */
+const DATA=[['Ви виграли телефон!',1],['Завтра контрольна',0],['Безкоштовно!!!',1],
+ ['Мама: купи хліба',0],['Натисніть і заберіть приз',1],['Тренування о 16:00',0]];
+const NEW=[['Приз безкоштовно! Тисніть!!!','sp','спам'],['Урок інформатики о 9:00','ok','не спам'],
+ ['Ви виграли олімпіаду!','sp','спам']];
+const SAY=['**Етап навчання.** Набір даних: повідомлення, які люди вже позначили — «спам» чи «не спам».',
+ 'Алгоритм сам знаходить **ознаки**: які слова частіше бувають у спамі. Правил «якщо…» ніхто не писав.',
+ '**Етап застосування.** Нове повідомлення → є ознаки спаму → висновок: **спам**.',
+ 'Ознак спаму немає → висновок: **не спам**. Система вже працює без людини.',
+ 'Слово «виграли» — ознака спаму, тож система **помилилася**: це справжня новина.',
+ 'Людина позначає: «не спам». Новий приклад іде **в набір даних** — система вчиться й помиляється рідше.'];
+
+W.learn46={html:()=>'<div class="lr46">'+
+  '<div class="lr46-col" id="lr46A"><div class="lr46-h">1. Набір даних</div>'+DATA.map(d=>'<div class="lr46-m"><span>'+B(d[0])+'</span>'+
+    '<span class="lr46-t '+(d[1]?'sp':'ok')+'">'+(d[1]?'спам':'не спам')+'</span></div>').join('')+
+    '<div class="lr46-m lr46-n" id="lr46X"><span>Ви виграли олімпіаду!</span><span class="lr46-t ok">не спам</span></div></div>'+
+  '<div class="lr46-col" id="lr46B"><div class="lr46-h">2. Алгоритм знайшов ознаки</div>'+
+    '<div class="lr46-f" id="lr46F0"><b>Спам:</b> «виграли», «безкоштовно», «натисніть», «приз», «!!!»</div>'+
+    '<div class="lr46-f" id="lr46F1"><b>Не спам:</b> звичайні слова про школу, дім, тренування</div></div>'+
+  '<div class="lr46-col" id="lr46C"><div class="lr46-h">3. Нові дані → висновок</div>'+NEW.map((d,i)=>'<div class="lr46-m lr46-n" id="lr46N'+i+'"><span>'+B(d[0])+'</span>'+
+    '<span class="lr46-t '+d[1]+'">'+d[2]+'</span></div>').join('')+'<div class="lr46-w lr46-f" id="lr46W">Помилка! Це не спам.</div></div>'+
+  '<div class="lr46-s" id="lr46S"></div></div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:SAY.length-1,step(i){
+   q('lr46S').innerHTML=B(SAY[i]);
+   q('lr46F0').classList.toggle('on',i>=1);q('lr46F1').classList.toggle('on',i>=1);
+   NEW.forEach((_,k)=>{const n=q('lr46N'+k);n.classList.toggle('on',i>=k+2);n.classList.toggle('cur',i===k+2);});
+   q('lr46W').classList.toggle('on',i>=4);
+   q('lr46X').classList.toggle('on',i>=5);q('lr46X').classList.toggle('cur',i===5);
+   q('lr46C').classList.toggle('dim',i<2);q('lr46B').classList.toggle('dim',i<1);
+  }}}};
+})();
+}
+{
+/* sections/8-r7/widgets/ai47.js */
+/* ===== 8 клас, урок 8-47 «Використання ШІ в різних галузях. Переваги та ризики»: демонстрації, якими керує вчитель =====
+   W.risk47 — «Перевага чи ризик?»: 6 ситуацій; крок — відповідь «Перевага / Ризик» з назвою з підручника (с. 260–261).
+   W.check47 — «Перевіряємо відповідь ШІ»: приклад відповіді чат-бота (вигаданий для уроку) з трьома твердженнями;
+     кроки 1–3 — перевірка кожного за підручником (с. 253, 257, 259), крок 4 — висновок (с. 265: «не слід на 100 % довіряти»).
+   Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксами rk47 / ck47: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.rk47{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}'+
+'.rk47-c{border:3px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:8px;min-height:205px}'+
+'.rk47-n{font:800 24px var(--display);line-height:1.2}'+
+'.rk47-a{display:none;font-size:21px;line-height:1.3}'+
+'.rk47-c.show .rk47-a{display:block}'+
+'.rk47-c.show.plus{border-color:var(--mint)}.rk47-c.show.minus{border-color:var(--coral)}'+
+'.rk47-k{display:inline-block;font:800 21px var(--display);padding:2px 10px;border-radius:9px;margin-right:6px;color:var(--paper)}'+
+'.rk47-c.plus .rk47-k{background:var(--mint)}.rk47-c.minus .rk47-k{background:var(--coral)}'+
+'.rk47-c.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.feed .stage .rk47{grid-template-columns:1fr;gap:6px}.feed .stage .rk47-c{min-height:0;padding:5px 8px;border-width:2px;gap:3px}'+
+'.feed .stage .rk47-n{font-size:21px}.feed .stage .rk47-a{font-size:20px}.feed .stage .rk47-k{font-size:18px;padding:1px 7px}'+
+'.ck47{display:grid;grid-template-columns:1.25fr 1fr;gap:22px;align-items:start}'+
+'.ck47-bot{border:3px solid var(--line);border-radius:18px;padding:12px 16px;background:var(--paper);display:flex;flex-direction:column;gap:10px}'+
+'.ck47-h{font:800 20px var(--display);color:var(--muted)}'+
+'.ck47-q{font-size:22px;line-height:1.3;padding:8px 12px;border-radius:12px;border:2px solid var(--line);transition:box-shadow .3s,border-color .3s}'+
+'.ck47-q.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.ck47-q.ok{border-color:var(--mint)}.ck47-q.bad{border-color:var(--coral);text-decoration:line-through;text-decoration-color:var(--coral)}'+
+'.ck47-side{display:flex;flex-direction:column;gap:10px}'+
+'.ck47-v{font-size:21px;line-height:1.3;border-radius:14px;padding:8px 12px;border:3px dashed var(--line);opacity:.18;transition:opacity .35s}'+
+'.ck47-v.on{opacity:1}'+
+'.ck47-v b{color:var(--accent)}'+
+'.ck47-k{display:inline-block;font:800 19px var(--display);padding:1px 9px;border-radius:9px;margin-right:6px;color:var(--paper)}'+
+'.ck47-k.ok{background:var(--mint)}.ck47-k.bad{background:var(--coral)}'+
+'.ck47-end{grid-column:1/-1;font-size:23px;line-height:1.3;border-radius:14px;padding:8px 14px;background:var(--sun-soft);opacity:0;transition:opacity .35s}'+
+'.ck47-end.on{opacity:1}'+
+'.feed .stage .ck47{grid-template-columns:1fr;gap:8px}.feed .stage .ck47-bot{padding:6px 8px;gap:5px;border-width:2px}'+
+'.feed .stage .ck47-q,.feed .stage .ck47-v,.feed .stage .ck47-end{font-size:20px;padding:5px 8px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* «Перевага чи ризик?» — ok: 1 — перевага */
+const IT=[
+ {n:'ШІ за хвилину переглядає тисячі рентгенівських знімків',ok:1,a:'**швидкість обробки даних** — лікар раніше помітить хворобу.'},
+ {n:'ШІ відмовляє людям, бо навчався на неповних даних',ok:0,a:'**упереджене рішення** — недосконалий алгоритм, мало даних.'},
+ {n:'Чат-бот служби підтримки відповідає о 3-й ночі',ok:1,a:'**витривалість** — ШІ не потрібні сон і перерва.'},
+ {n:'Учень здав як свій твір, який написав ШІ',ok:0,a:'**плагіат**: порушено академічну доброчесність.'},
+ {n:'Перекладач допомагає говорити з іноземцем',ok:1,a:'**мовний переклад** — немає мовного бар’єра.'},
+ {n:'У мережі — відео, де відома людина «каже» те, чого не казала',ok:0,a:'**фейк (діпфейк)** — такі інструменти ЄС заборонив законом.'}];
+
+W.risk47={html:()=>'<div class="rk47">'+IT.map((x,i)=>'<div class="rk47-c '+(x.ok?'plus':'minus')+'" id="rk47C'+i+'"><div class="rk47-n">'+B(x.n)+'</div>'+
+  '<div class="rk47-a"><span class="rk47-k">'+(x.ok?'Перевага':'Ризик')+'</span>'+B(x.a)+'</div></div>').join('')+'</div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:IT.length,step(i){IT.forEach((_,k)=>{const c=q('rk47C'+k);c.classList.toggle('show',k<i);c.classList.toggle('cur',k===i&&i<IT.length);});}}}};
+
+/* «Перевіряємо відповідь ШІ» */
+const Q=[
+ {t:'Штучний інтелект — галузь інформатики, що створює системи, які імітують роботу людського мозку.',ok:1,
+  v:'Підручник, с. 253 — так само. **Правильно.**'},
+ {t:'Термін «штучний інтелект» увів Алан Тьюрінг у 1950 році.',ok:0,
+  v:'Підручник, с. 257: термін увів **Джон Маккарті** у **1956** році. Тьюрінг 1950 року запропонував свій тест.'},
+ {t:'Віктор Глушков уважав, що машина повністю замінить людину.',ok:0,
+  v:'Підручник, с. 259: Глушков бачив у машині **інструмент**, що посилює людину, а не замінник.'}];
+
+W.check47={html:()=>'<div class="ck47">'+
+  '<div class="ck47-bot"><div class="ck47-h">Приклад відповіді чат-бота</div>'+
+    Q.map((x,i)=>'<div class="ck47-q" id="ck47Q'+i+'">'+B(x.t)+'</div>').join('')+'</div>'+
+  '<div class="ck47-side">'+Q.map((x,i)=>'<div class="ck47-v" id="ck47V'+i+'"><span class="ck47-k '+(x.ok?'ok':'bad')+'">'+
+    (x.ok?'Так':'Ні')+'</span>'+B(x.v)+'</div>').join('')+'</div>'+
+  '<div class="ck47-end" id="ck47E">Правильне лише <b>одне з трьох</b>, хоча все написано впевнено. Перевіряйте відповідь ШІ <b>в інших джерелах</b>.</div></div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:Q.length+1,step(i){
+   Q.forEach((x,k)=>{const e=q('ck47Q'+k);e.classList.toggle('cur',k===i);e.classList.toggle('ok',k<i&&!!x.ok);e.classList.toggle('bad',k<i&&!x.ok);
+     q('ck47V'+k).classList.toggle('on',k<i);});
+   q('ck47E').classList.toggle('on',i>Q.length);}}}};
+})();
+}
+{
+/* sections/8-r7/widgets/iot45.js */
+/* ===== 8 клас, урок 8-45 «Смарт-технології. Інтернет речей та його використання»: демонстрації, якими керує вчитель =====
+   W.iotchain45 — як працює мережа «Інтернет речей» (підручник, с. 248–249, мал. 7.6): ланцюжок
+     Датчик → Контролер → Канал зв'язку → Програма → Виконуючий пристрій (+ Користувач).
+     Крок 0 — лише назви ланок; кроки 1–5 — приклади з підручника: опалення, вуличне освітлення, «Лісовий дозор»,
+     пластир-градусник, «розумна» годівниця (с. 244, 247). Полів у YAML немає.
+   W.isiot45 — «Це інтернет речей?»: 6 речей; крок — відповідь «Так/Ні» з поясненням (означення IoT, с. 246:
+     датчики + передавання даних мережею + отримання команд).
+   Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксами ic45 / is45: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.ic45{display:flex;flex-direction:column;gap:18px}'+
+'.ic45-ch{display:grid;grid-template-columns:repeat(5,1fr);gap:26px;position:relative}'+
+'.ic45-b{border:3px solid var(--line);border-radius:16px;padding:10px 10px 12px;background:var(--paper);position:relative;min-height:190px;display:flex;flex-direction:column;gap:8px}'+
+'.ic45-b:not(:last-child)::after{content:"→";position:absolute;right:-27px;top:50%;transform:translateY(-50%);font:800 30px var(--display);color:var(--accent)}'+
+'.ic45-h{font:800 22px var(--display);color:var(--accent);line-height:1.15}'+
+'.ic45-v{font-size:22px;line-height:1.25;opacity:0;transition:opacity .35s}'+
+'.ic45.on .ic45-v{opacity:1}'+
+'.ic45-v b{color:var(--ink)}'+
+'.ic45-ex{display:flex;gap:16px;align-items:center}'+
+'.ic45-tag{font:800 24px var(--display);padding:6px 14px;border-radius:12px;background:var(--accent);color:var(--paper);white-space:nowrap}'+
+'.ic45-t{font-size:24px;line-height:1.3;margin:0}'+
+'.ic45-u{border:3px dashed var(--line);border-radius:14px;padding:8px 14px;font-size:22px;line-height:1.3}'+
+'.ic45-u b{color:var(--accent)}'+
+'.feed .stage .ic45{gap:8px}.feed .stage .ic45-ch{grid-template-columns:1fr;gap:6px}'+
+'.feed .stage .ic45-b{min-height:0;padding:4px 8px;border-width:2px;flex-direction:row;gap:8px;align-items:baseline}'+
+'.feed .stage .ic45-b:not(:last-child)::after{content:none}'+
+'.feed .stage .ic45-h{font-size:20px;min-width:150px}.feed .stage .ic45-v{font-size:20px}'+
+'.feed .stage .ic45-tag{font-size:20px;padding:3px 10px}.feed .stage .ic45-t,.feed .stage .ic45-u{font-size:20px}'+
+'.is45{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}'+
+'.is45-c{border:3px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:8px;min-height:205px}'+
+'.is45-n{font:800 25px var(--display);line-height:1.2}'+
+'.is45-a{display:none;font-size:21px;line-height:1.3}'+
+'.is45-c.show .is45-a{display:block}'+
+'.is45-c.show.yes{border-color:var(--mint)}.is45-c.show.no{border-color:var(--coral)}'+
+'.is45-k{display:inline-block;font:800 21px var(--display);padding:2px 10px;border-radius:9px;margin-right:6px;color:var(--paper)}'+
+'.is45-c.yes .is45-k{background:var(--mint)}.is45-c.no .is45-k{background:var(--coral)}'+
+'.is45-c.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.feed .stage .is45{grid-template-columns:1fr;gap:6px}.feed .stage .is45-c{min-height:0;padding:5px 8px;border-width:2px;gap:3px}'+
+'.feed .stage .is45-n{font-size:21px}.feed .stage .is45-a{font-size:20px}.feed .stage .is45-k{font-size:18px;padding:1px 7px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* ланки ланцюжка — назви як на мал. 7.6 */
+const H=['Датчик','Контролер','Канал зв’язку','Програма','Виконуючий пристрій'];
+const EX=[
+ {tag:'Ланки',t:'Кожна система інтернету речей складається з таких ланок.',v:['вимірює','з’єднує датчик із системою','передає дані','аналізує й вирішує','виконує команду'],u:'**Користувач** бачить дані й може дати команду сам — з телефона чи комп’ютера.'},
+ {tag:'Розумний дім',t:'Стало холодно — вмикається опалення.',v:['температура **+16 °C**','передає число в систему','**Wi-Fi**','«менше за **20 °C**?» — так','котел: **увімкнути опалення**'],u:'Господар бачить температуру в застосунку й може змінити 20 °C на іншу.'},
+ {tag:'Місто',t:'Стемніло — вмикаються ліхтарі.',v:['освітленість: **темно**','передає сигнал','дротова мережа','«темніше за поріг?» — так','**вуличні ліхтарі** вмикаються'],u:'Диспетчер міста бачить, які ліхтарі горять.'},
+ {tag:'«Лісовий дозор»',t:'У лісі датчики температури й камери.',v:['**+60 °C**, камера бачить дим','збирає дані датчиків','**мобільний зв’язок**','аналіз: схоже на пожежу','**сповіщення** черговому'],u:'Черговий дивиться відео з камери й викликає пожежників.'},
+ {tag:'Медицина',t:'Пластир-градусник на тілі пацієнта.',v:['температура **38,5 °C**','вбудований у пластир','**Bluetooth** → телефон → інтернет','графік: температура росте','**повідомлення** лікарю'],u:'Лікар бачить зміни в реальному часі й телефонує пацієнту.'},
+ {tag:'Розумна годівниця',t:'Годує кота за розкладом.',v:['час **8:00**, корму мало','керує дозатором','**Wi-Fi**','«час годувати?» — так','двигун насипає **корм**'],u:'Господар отримує повідомлення: «Корм закінчується».'}];
+
+W.iotchain45={html:()=>'<div class="ic45" id="ic45R"><div class="ic45-ex"><span class="ic45-tag" id="ic45G"></span><p class="ic45-t" id="ic45T"></p></div>'+
+  '<div class="ic45-ch">'+H.map((h,i)=>'<div class="ic45-b"><div class="ic45-h">'+h+'</div><div class="ic45-v" id="ic45V'+i+'"></div></div>').join('')+'</div>'+
+  '<div class="ic45-u" id="ic45U"></div></div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:EX.length-1,step(i){const e=EX[i];
+   q('ic45G').textContent=e.tag;q('ic45T').innerHTML=B(e.t);
+   e.v.forEach((v,k)=>{q('ic45V'+k).innerHTML=B(v);});
+   q('ic45R').classList.add('on');
+   q('ic45U').innerHTML=B(e.u);
+  }}}};
+
+/* «Це інтернет речей?» — ok: так/ні */
+const IT=[
+ {n:'Розумна розетка, яку вмикають з телефона',ok:1,a:'під’єднана до інтернету й **отримує команди**.'},
+ {n:'Звичайний кімнатний термометр',ok:0,a:'вимірює, але **нікуди не передає** дані.'},
+ {n:'Фітнес-браслет, що надсилає пульс у застосунок',ok:1,a:'має **датчики** й **передає** дані на телефон.'},
+ {n:'Калькулятор',ok:0,a:'рахує, але **без датчиків** і без мережі.'},
+ {n:'Датчик якості повітря на вулиці міста',ok:1,a:'**вимірює** й надсилає дані в центр керування.'},
+ {n:'Флешка',ok:0,a:'лише **зберігає** файли, сама в мережу не виходить.'}];
+
+W.isiot45={html:()=>'<div class="is45">'+IT.map((x,i)=>'<div class="is45-c '+(x.ok?'yes':'no')+'" id="is45C'+i+'"><div class="is45-n">'+B(x.n)+'</div>'+
+  '<div class="is45-a"><span class="is45-k">'+(x.ok?'Так':'Ні')+'</span>'+B(x.a)+'</div></div>').join('')+'</div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:IT.length,step(i){IT.forEach((_,k)=>{const c=q('is45C'+k);c.classList.toggle('show',k<i);c.classList.toggle('cur',k===i&&i<IT.length);});}}}};
+})();
+}
+{
+/* sections/8-r8/widgets/ai49.js */
+/* Віджети уроку 8-49 «Використання систем штучного інтелекту для виконання проєкту» (розділ 8-r8).
+   W.who49 — «ШІ чи група?»: 6 справ з проєкту «Штучний інтелект у смартфоні» (§ 8.1, с. 271–273); крок — під карткою
+     з'являється, хто це робить: «ШІ допоможе» (група перевіряє) чи «Лише група» — і чому.
+   W.safe49 — «Можна писати ШІ?»: 6 повідомлень у чат ШІ; крок — «Можна» чи «Не пишемо» і чому (безпека даних).
+   Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксами wo49 / sf49: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.wo49{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}'+
+'.wo49-c{border:3px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:10px;min-height:186px}'+
+'.wo49-q{font:700 24px var(--display);line-height:1.25}'+
+'.wo49-a{visibility:hidden;font-size:21px;line-height:1.3;margin-top:auto}'+
+'.wo49-k{display:inline-block;font:800 21px var(--display);padding:2px 10px;border-radius:9px;margin-bottom:4px;color:var(--paper)}'+
+'.wo49-k.ai{background:var(--accent)}.wo49-k.we{background:var(--coral)}'+
+'.wo49-c.show{border-color:var(--accent)}.wo49-c.show.we{border-color:var(--coral)}.wo49-c.show .wo49-a{visibility:visible}'+
+'.wo49-c.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.wo49 b{color:var(--accent)}'+
+'.feed .stage .wo49{grid-template-columns:1fr;gap:6px}.feed .stage .wo49-c{min-height:0;padding:5px 8px;border-width:2px;gap:3px}'+
+'.feed .stage .wo49-q{font-size:21px}.feed .stage .wo49-a{font-size:19px;display:none}.feed .stage .wo49-c.show .wo49-a{display:block}'+
+'.feed .stage .wo49-k{font-size:18px;padding:1px 7px}'+
+'.sf49{display:flex;flex-direction:column;gap:9px}'+
+'.sf49-r{display:grid;grid-template-columns:1.05fr 1fr;gap:16px;align-items:center;border:3px solid var(--line);border-radius:14px;padding:7px 14px;background:var(--paper)}'+
+'.sf49-q{font-size:23px;line-height:1.25}.sf49-q i{color:var(--muted);font-style:normal}'+
+'.sf49-a{font-size:21px;line-height:1.25;opacity:0;transition:opacity .35s}'+
+'.sf49-k{display:inline-block;font:800 20px var(--display);padding:1px 10px;border-radius:9px;color:var(--paper);margin-right:8px}'+
+'.sf49-k.ok{background:var(--mint)}.sf49-k.no{background:var(--coral)}'+
+'.sf49-r.show .sf49-a{opacity:1}.sf49-r.show.ok{border-color:var(--mint)}.sf49-r.show.no{border-color:var(--coral)}'+
+'.sf49-r.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.sf49 b{color:var(--accent)}'+
+'.feed .stage .sf49{gap:5px}.feed .stage .sf49-r{grid-template-columns:1fr;gap:2px;padding:4px 8px;border-width:2px}'+
+'.feed .stage .sf49-q{font-size:20px}.feed .stage .sf49-a{font-size:19px;display:none}.feed .stage .sf49-r.show .sf49-a{display:block}'+
+'.feed .stage .sf49-k{font-size:17px;padding:1px 7px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* «ШІ чи група?» — справи з проєкту «Штучний інтелект у смартфоні» */
+const WO=[
+ {q:'Запропонувати **10 ідей** проєкту на тему «ШІ у нашому житті».',ai:1,x:'ШІ дає ідеї — **група обирає** й уточнює назву.'},
+ {q:'Скласти **10 запитань** для опитування однокласників.',ai:1,x:'чернетку дасть ШІ — група **прибирає зайве** й править.'},
+ {q:'**Поговорити** з голосовим помічником і записати відповіді.',ai:0,x:'дослід — це **ваші** записи й спостереження.'},
+ {q:'Звести відповіді опитування в **таблицю з відсотками**.',ai:1,x:'рутинна робота — ШІ зробить, а ви **перевірте** числа.'},
+ {q:'Сформулювати **висновки** проєкту.',ai:0,x:'висновки — **думка групи**; ШІ хіба підкаже, як упорядкувати.'},
+ {q:'Виступити на **захисті** й відповісти на запитання.',ai:0,x:'захищає **лідер / лідерка** — своїми словами.'}];
+
+W.who49={html:()=>'<div class="wo49">'+WO.map((w,i)=>'<div class="wo49-c'+(w.ai?'':' we')+'" id="wo49C'+i+'"><div class="wo49-q">'+B(w.q)+'</div>'+
+  '<div class="wo49-a"><span class="wo49-k '+(w.ai?'ai':'we')+'">'+(w.ai?'ШІ допоможе':'Лише група')+'</span><br>'+B(w.x)+'</div></div>').join('')+'</div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:WO.length,step(i){WO.forEach((_,k)=>{const c=q('wo49C'+k);c.classList.toggle('show',k<i);c.classList.toggle('cur',k===i-1);});}}}};
+
+/* «Можна писати ШІ?» — що вводимо в чат, а що ні */
+const SF=[
+ {q:'«Ми, учні 8 класу, робимо проєкт про ШІ у смартфоні»',ok:1,x:'клас і тема — **не особисті** дані.'},
+ {q:'«Мене звати Олена Коваль, живу на вул. Липовій, 5»',ok:0,x:'**прізвище й адреса** — особисті дані.'},
+ {q:'Відповіді опитування <i>без імен</i>: «камера — 18, навігатор — 15»',ok:1,x:'**знеособлені** дані — без імен і контактів.'},
+ {q:'Фото однокласника: «намалюй з нього аватарку»',ok:0,x:'чуже фото — лише **з його згоди**; краще — без фото.'},
+ {q:'«Ось мій пароль від Classroom, зроби завдання»',ok:0,x:'**пароль** — нікому, навіть ШІ.'},
+ {q:'«Поясни простими словами, як працює голосовий помічник»',ok:1,x:'запитання **з теми** — саме для цього ШІ.'}];
+
+W.safe49={html:()=>'<div class="sf49">'+SF.map((s,i)=>'<div class="sf49-r '+(s.ok?'ok':'no')+'" id="sf49R'+i+'"><div class="sf49-q">'+
+   B(s.q).replace('&lt;i&gt;','<i>').replace('&lt;/i&gt;','</i>')+'</div>'+
+  '<div class="sf49-a"><span class="sf49-k '+(s.ok?'ok':'no')+'">'+(s.ok?'Можна':'Не пишемо')+'</span>'+B(s.x)+'</div></div>').join('')+'</div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:SF.length,step(i){SF.forEach((_,k)=>{const c=q('sf49R'+k);c.classList.toggle('show',k<i);c.classList.toggle('cur',k===i-1);});}}}};
+})();
+}
+{
+/* sections/8-r8/widgets/defense51.js */
+/* Віджети уроку 8-51 «Практикум… Підсумкове оцінювання за групами загальних результатів за 2 семестр» (розділ 8-r8).
+   W.speech51 — «План виступу на захисті»: 4 частини виступу з презентації «Урок 69», слайд 2 (представлення, про що,
+     основна частина, підсумки) по черзі з прикладом для проєкту «Професія в ІТ» (тема з 8-50) і смугою часу;
+     крок 5 — «Залиште час на запитання» (слайд 8).
+   W.score51 — «Оцінюємо захист групи»: 6 критеріїв по 0–2 бали (разом 12), приклад оцінювання вигаданої групи
+     «ІТ-навігатори»; крок 7 — сума. Критерії — пропозиція (у підручнику їх немає), розширення таблиці з 8-48.
+   W.self51 — «Оцініть свої знання та вміння» (§ 8.1, с. 275): 8 тверджень по одному, учні показують рівень пальцями
+     1–4; крок 9 — «Повторіть те, що знаєте недостатньо».
+   Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксами sp51 / sc51 / sf51: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.sp51{display:grid;grid-template-columns:1fr 1.1fr;gap:24px;align-items:start}'+
+'.sp51-parts{display:flex;flex-direction:column;gap:9px}'+
+'.sp51-p{display:flex;gap:12px;align-items:center;border:3px solid var(--line);border-radius:14px;padding:7px 12px;background:var(--paper);opacity:.25;transition:opacity .35s}'+
+'.sp51-p.on{opacity:1}.sp51-p.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.sp51-n{flex:none;width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--paper);font:800 21px/36px var(--display);text-align:center}'+
+'.sp51-l{font:800 22px var(--display);line-height:1.2}.sp51-t{font-size:20px;color:var(--muted);line-height:1.25}'+
+'.sp51-r{display:flex;flex-direction:column;gap:12px}'+
+'.sp51-bar{display:flex;height:22px;border-radius:11px;overflow:hidden;border:2px solid var(--line);background:var(--paper)}'+
+'.sp51-bar i{display:block;height:100%;opacity:.12;transition:opacity .35s;border-right:2px solid var(--paper)}'+
+'.sp51-bar i.on{opacity:1}.sp51-bar i:nth-child(odd){background:var(--accent)}.sp51-bar i:nth-child(even){background:var(--mint)}'+
+'.sp51-say{border:3px solid var(--accent);border-radius:18px;padding:12px 16px;background:var(--paper);min-height:190px}'+
+'.sp51-h{font:800 20px var(--display);color:var(--muted);margin:0 0 6px}'+
+'.sp51-q{font-size:24px;line-height:1.4;margin:0}'+
+'.sp51-end{font-size:22px;line-height:1.3;border-radius:14px;padding:8px 14px;border:3px solid var(--mint);background:var(--mint-soft);opacity:0;transition:opacity .35s}'+
+'.sp51-end.on{opacity:1}'+
+'.feed .stage .sp51{grid-template-columns:1fr;gap:8px}.feed .stage .sp51-parts{gap:5px}'+
+'.feed .stage .sp51-p{padding:4px 8px;border-width:2px;gap:8px}.feed .stage .sp51-n{width:30px;height:30px;font-size:18px;line-height:30px}'+
+'.feed .stage .sp51-l{font-size:20px}.feed .stage .sp51-t{font-size:18px}'+
+'.feed .stage .sp51-say{min-height:0;padding:6px 10px;border-width:2px}.feed .stage .sp51-q,.feed .stage .sp51-end{font-size:20px}'+
+'.feed .stage .sp51-end{display:none}.feed .stage .sp51-end.on{display:block}'+
+
+'.sc51{display:flex;flex-direction:column;gap:10px}'+
+'.sc51-row{display:grid;grid-template-columns:1.25fr auto 1fr;gap:14px;align-items:center;border:3px solid var(--line);border-radius:14px;padding:8px 14px;background:var(--paper);opacity:.25;transition:opacity .35s}'+
+'.sc51-row.on{opacity:1}.sc51-row.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.sc51-k{font:800 24px var(--display);line-height:1.2}'+
+'.sc51-pts{display:flex;gap:6px}.sc51-pts i{width:30px;height:30px;border-radius:50%;border:3px solid var(--accent);display:block}'+
+'.sc51-row.on .sc51-pts i.full{background:var(--accent)}'+
+'.sc51-why{font-size:21px;line-height:1.25;color:var(--muted);visibility:hidden}.sc51-row.on .sc51-why{visibility:visible}'+
+'.sc51-sum{align-self:flex-end;font:800 28px var(--display);border-radius:14px;padding:6px 18px;border:3px solid var(--mint);background:var(--mint-soft);opacity:0;transition:opacity .35s}'+
+'.sc51-sum.on{opacity:1}.sc51-sum b{color:var(--accent)}'+
+'.feed .stage .sc51-row{grid-template-columns:1fr auto;gap:4px 8px;padding:4px 8px;border-width:2px}'+
+'.feed .stage .sc51-k{font-size:19px}.feed .stage .sc51-why{grid-column:1/-1;font-size:18px;display:none}.feed .stage .sc51-row.on .sc51-why{display:block}'+
+'.feed .stage .sc51-pts i{width:20px;height:20px;border-width:2px}.feed .stage .sc51-sum{font-size:21px}'+
+
+'.sf51{display:flex;flex-direction:column;gap:18px}'+
+'.sf51-lv{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}'+
+'.sf51-l{border:3px solid var(--line);border-radius:14px;padding:10px 10px;background:var(--paper);text-align:center}'+
+'.sf51-f{display:block;font:800 36px var(--display);color:var(--accent);line-height:1.1}'+
+'.sf51-ln{display:block;font:800 23px var(--display)}.sf51-lx{display:block;font-size:20px;color:var(--muted);line-height:1.2}'+
+'.sf51-card{border:3px solid var(--accent);border-radius:18px;padding:14px 20px;background:var(--paper);min-height:210px;display:flex;flex-direction:column;justify-content:center}'+
+'.sf51-c{font:800 20px var(--display);color:var(--muted);margin:0 0 6px}'+
+'.sf51-s{font-size:32px;line-height:1.3;margin:0}.sf51-s b{color:var(--accent)}'+
+'.sf51-dots{display:flex;gap:8px;justify-content:center}.sf51-dots i{width:16px;height:16px;border-radius:50%;background:var(--line);display:block}'+
+'.sf51-dots i.on{background:var(--accent)}'+
+'.feed .stage .sf51{gap:8px}.feed .stage .sf51-lv{grid-template-columns:1fr 1fr;gap:5px}.feed .stage .sf51-l{padding:3px 6px;border-width:2px}'+
+'.feed .stage .sf51-f{font-size:22px}.feed .stage .sf51-ln{font-size:18px}.feed .stage .sf51-lx{font-size:16px}'+
+'.feed .stage .sf51-card{min-height:0;padding:8px 12px;border-width:2px}.feed .stage .sf51-s{font-size:21px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* «План виступу на захисті» — частини з презентації «Урок 69», слайд 2; приклад — проєкт «Професія в ІТ» (8-50). */
+const SP=[
+ {l:'Представлення',t:'хто ми і тема · ≈ 20 с',w:1,q:'Добрий день! Ми — група «ІТ-навігатори». Наш проєкт — «Професія в ІТ».'},
+ {l:'Про що мова',t:'мета коротко · ≈ 20 с',w:1,q:'Ми склали довідник шести ІТ-професій: що роблять фахівці і які програми треба опанувати.'},
+ {l:'Основна частина',t:'кожен — свої слайди · 2–3 хв',w:6,q:'Тестувальник шукає помилки в програмах… Кожен із нас розповість про дві професії.'},
+ {l:'Підсумки',t:'найважливіше ще раз · ≈ 30 с',w:2,q:'Головне: у кожній ІТ-професії потрібні логіка, англійська і вміння вчитися. Дякуємо за увагу!'}];
+
+W.speech51={html:()=>'<div class="sp51"><div class="sp51-parts">'+
+   SP.map((p,i)=>'<div class="sp51-p" id="sp51P'+i+'"><span class="sp51-n">'+(i+1)+'</span><div><div class="sp51-l">'+B(p.l)+'</div><div class="sp51-t">'+B(p.t)+'</div></div></div>').join('')+
+  '</div><div class="sp51-r"><div class="sp51-bar">'+SP.map((p,i)=>'<i id="sp51B'+i+'" style="flex:'+p.w+'"></i>').join('')+'</div>'+
+  '<div class="sp51-say"><p class="sp51-h" id="sp51H">Що кажемо</p><p class="sp51-q" id="sp51Q">Пробіл або клік — далі.</p></div>'+
+  '<div class="sp51-end" id="sp51End">Наостанок — <b>1–2 хвилини на запитання</b> слухачів.</div></div></div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:SP.length+1,step(i){SP.forEach((_,k)=>{
+    q('sp51P'+k).classList.toggle('on',k<i);q('sp51P'+k).classList.toggle('cur',k===i-1);q('sp51B'+k).classList.toggle('on',k<i);});
+   const k=Math.min(i,SP.length)-1;
+   q('sp51H').textContent=k>=0?(k+1)+'. '+SP[k].l:'Що кажемо';
+   q('sp51Q').innerHTML=k>=0?B('«'+SP[k].q+'»'):'Пробіл або клік — далі.';
+   q('sp51End').classList.toggle('on',i>SP.length);}}}};
+
+/* «Оцінюємо захист групи» — 6 критеріїв × 2 бали = 12; приклад вигаданої групи «ІТ-навігатори». */
+const SC=[
+ {k:'Мету досягнуто',p:2,w:'довідник 6 професій з програмами'},
+ {k:'Відомості перевірені, є джерела',p:2,w:'слайд «Джерела», 5 адрес'},
+ {k:'Продукт охайний і зрозумілий',p:2,w:'мало тексту, є схеми'},
+ {k:'Виступ: чітко, своїми словами',p:1,w:'двоє читали зі слайдів'},
+ {k:'Відповіді на запитання',p:2,w:'відповіли на 3 з 3'},
+ {k:'Внесок кожного, ШІ позначено',p:2,w:'кожен — 2 слайди, підписи «ШІ»'}];
+
+W.score51={html:()=>'<div class="sc51">'+SC.map((c,i)=>'<div class="sc51-row" id="sc51R'+i+'"><span class="sc51-k">'+B(c.k)+'</span>'+
+   '<span class="sc51-pts">'+[0,1].map(j=>'<i'+(j<c.p?' class="full"':'')+'></i>').join('')+'</span><span class="sc51-why">'+B(c.w)+'</span></div>').join('')+
+  '<div class="sc51-sum" id="sc51Sum">Разом: <b>'+SC.reduce((s,c)=>s+c.p,0)+' з 12</b></div></div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:SC.length+1,step(i){SC.forEach((_,k)=>{q('sc51R'+k).classList.toggle('on',k<i);q('sc51R'+k).classList.toggle('cur',k===i-1);});
+   q('sc51Sum').classList.toggle('on',i>SC.length);}}}};
+
+/* «Оцініть свої знання та вміння» — 8 тверджень § 8.1, с. 275 (скорочено), 4 рівні підручника. */
+const LV=[['1','початковий','з допомогою'],['2','середній','за зразком'],['3','достатній','сам, з дрібними помилками'],['4','високий','сам і поясню іншим']];
+const SF=['Я вмію формулювати **мету й завдання** проєкту.',
+ 'Я вмію **планувати** свої дії в групі й відповідально виконую своє завдання.',
+ 'Я знаю різні способи **збирати відомості** й оцінюю надійність джерел.',
+ 'Я вмію добирати **ресурси** до проєкту, зокрема з ШІ.',
+ 'Я вмію обирати **спосіб подання** результатів і пояснювати вибір.',
+ 'Я вмію створювати **інформаційні продукти**, зокрема з ШІ-інструментами.',
+ 'Я вмію **зберігати** результати у файлах різних типів, у мережі й хмарі.',
+ 'Я вмію **працювати в групі**, зважаю на думки й настрій інших.'];
+
+W.self51={html:()=>'<div class="sf51"><div class="sf51-lv">'+LV.map(l=>'<div class="sf51-l"><span class="sf51-f">'+l[0]+'</span><span class="sf51-ln">'+B(l[1])+'</span><span class="sf51-lx">'+B(l[2])+'</span></div>').join('')+'</div>'+
+  '<div class="sf51-card"><p class="sf51-c" id="sf51C">Покажіть рівень пальцями: 1, 2, 3 або 4</p><p class="sf51-s" id="sf51S">Пробіл або клік — перше твердження.</p></div>'+
+  '<div class="sf51-dots">'+SF.map((_,i)=>'<i id="sf51D'+i+'"></i>').join('')+'</div></div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:SF.length+1,step(i){SF.forEach((_,k)=>q('sf51D'+k).classList.toggle('on',k<i));
+   if(i===0){q('sf51C').textContent='Покажіть рівень пальцями: 1, 2, 3 або 4';q('sf51S').innerHTML='Пробіл або клік — перше твердження.';}
+   else if(i<=SF.length){q('sf51C').textContent='Твердження '+i+' з '+SF.length;q('sf51S').innerHTML=B(SF[i-1]);}
+   else{q('sf51C').textContent='Підсумок';q('sf51S').innerHTML=B('Де показали **1 або 2** — повторіть цей матеріал § 8.1.');}}}}};
+})();
+}
+{
+/* sections/8-r8/widgets/practice50.js */
+/* Віджети уроку 8-50 «Практикум з використання інформаційних технологій» (розділ 8-r8).
+   W.prompt50 — «Збираємо запит до ШІ»: 4 частини запиту (хто ми, тема, що зробити, формат) по черзі додаються
+     до готового запиту праворуч; крок 5 — порівняння з поганим запитом «Дай завдання проєкту».
+   W.edit50 — «Аналізуємо й редагуємо відповідь ШІ»: ліворуч — справжня відповідь Gemini на запит з кліпу
+     (знімок site/img-src/8-50/answer.png, 30.11.2026); кроки 1–4 — питання групи до відповіді й правка;
+     крок 5 — відредагована мета й завдання (за метою з підручника, с. 275).
+   Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксами pr50 / ed50: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.pr50{display:grid;grid-template-columns:1fr 1.15fr;gap:26px;align-items:start}'+
+'.pr50-parts{display:flex;flex-direction:column;gap:9px}'+
+'.pr50-p{display:flex;gap:12px;align-items:center;border:3px solid var(--line);border-radius:14px;padding:7px 12px;background:var(--paper);opacity:.25;transition:opacity .35s}'+
+'.pr50-p.on{opacity:1}.pr50-p.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.pr50-n{flex:none;width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--paper);font:800 21px/36px var(--display);text-align:center}'+
+'.pr50-l{font:800 22px var(--display);line-height:1.2}.pr50-x{font-size:19px;color:var(--muted);line-height:1.25}'+
+'.pr50-box{border:3px solid var(--accent);border-radius:18px;padding:12px 16px;background:var(--paper);min-height:230px}'+
+'.pr50-h{font:800 20px var(--display);color:var(--muted);margin:0 0 6px}'+
+'.pr50-q{font-size:23px;line-height:1.4}'+
+'.pr50-q span{opacity:0;transition:opacity .35s;border-radius:6px;padding:0 3px}'+
+'.pr50-q span.on{opacity:1}.pr50-q span.cur{background:var(--sun-soft)}'+
+'.pr50-bad{grid-column:1/-1;font-size:22px;line-height:1.3;border-radius:14px;padding:8px 14px;border:3px dashed var(--coral);opacity:0;transition:opacity .35s}'+
+'.pr50-bad.on{opacity:1}.pr50-bad b{color:var(--coral)}'+
+'.feed .stage .pr50{grid-template-columns:1fr;gap:8px}.feed .stage .pr50-parts{gap:5px}'+
+'.feed .stage .pr50-p{padding:4px 8px;border-width:2px;gap:8px}.feed .stage .pr50-n{width:30px;height:30px;font-size:18px;line-height:30px}'+
+'.feed .stage .pr50-l{font-size:20px}.feed .stage .pr50-x{font-size:18px}'+
+'.feed .stage .pr50-box{min-height:0;padding:6px 10px;border-width:2px}.feed .stage .pr50-q,.feed .stage .pr50-bad{font-size:20px}'+
+'.ed50{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;align-items:start}'+
+'.ed50-ai{border:3px solid var(--line);border-radius:18px;padding:8px 14px;background:var(--paper);font-size:18px;line-height:1.25}'+
+'.ed50-ai ol{margin:2px 0 0;padding-left:24px}.ed50-ai li{margin:0;font-size:18px;line-height:1.25}.ed50-ai p{font-size:18px}.ed50-ai p{margin:0 0 4px}'+
+'.ed50-h{font:800 18px var(--display);color:var(--muted);margin:0 0 3px}'+
+'.ed50-side{display:flex;flex-direction:column;gap:8px}'+
+'.ed50-s{font-size:19px;line-height:1.25;border-radius:14px;padding:5px 10px;border:3px dashed var(--line);opacity:.18;transition:opacity .35s}'+
+'.ed50-s.on{opacity:1;border-style:solid}.ed50-s.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.ed50-s b{color:var(--accent)}'+
+'.ed50-k{display:block;font:800 19px var(--display);margin-bottom:1px}'+
+'.ed50-end{font-size:19px;line-height:1.3;border-radius:14px;padding:8px 14px;background:var(--mint-soft);border:3px solid var(--mint);opacity:0;transition:opacity .35s}'+
+'.ed50-end.on{opacity:1}.ed50-end b{color:var(--accent)}'+
+'.ed50-ai .mark{border-radius:5px;transition:background .3s}.ed50-ai .mark.hi{background:var(--sun-soft)}'+
+'.feed .stage .ed50{grid-template-columns:1fr;gap:8px}.feed .stage .ed50-ai{padding:6px 10px;border-width:2px;font-size:19px}'+
+'.feed .stage .ed50-s{font-size:19px;padding:4px 8px;border-width:2px;display:none}.feed .stage .ed50-s.on{display:block}'+
+'.feed .stage .ed50-end{font-size:19px;padding:5px 8px;display:none}.feed .stage .ed50-end.on{display:block}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* «Збираємо запит до ШІ» */
+const PR=[
+ {l:'Хто ми',x:'клас, що робимо',q:'Ми, учні 8 класу, виконуємо груповий навчальний проєкт'},
+ {l:'Тема',x:'з переліку підручника',q:'за темою «Школа майбутнього».'},
+ {l:'Що зробити',x:'одне чітке завдання',q:'Сформулюй мету і 4 завдання проєкту.'},
+ {l:'Умови й формат',x:'час, обсяг, вигляд',q:'Проєкт триває 2 уроки. Відповідь — коротким списком.'}];
+
+W.prompt50={html:()=>'<div class="pr50"><div class="pr50-parts">'+
+   PR.map((p,i)=>'<div class="pr50-p" id="pr50P'+i+'"><span class="pr50-n">'+(i+1)+'</span><div><div class="pr50-l">'+B(p.l)+'</div><div class="pr50-x">'+B(p.x)+'</div></div></div>').join('')+
+  '</div><div class="pr50-box"><p class="pr50-h">Запит до ШІ</p><div class="pr50-q">'+
+   PR.map((p,i)=>'<span id="pr50Q'+i+'">'+B(p.q)+'</span>').join(' ')+'</div></div>'+
+  '<div class="pr50-bad" id="pr50Bad">Порівняйте з запитом <b>«Дай завдання проєкту»</b>: ШІ не знає ні класу, ні теми, ні терміну — відповідь буде загальною.</div></div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:PR.length+1,step(i){PR.forEach((_,k)=>{
+    q('pr50P'+k).classList.toggle('on',k<i);q('pr50P'+k).classList.toggle('cur',k===i-1);
+    q('pr50Q'+k).classList.toggle('on',k<i);q('pr50Q'+k).classList.toggle('cur',k===i-1);});
+   q('pr50Bad').classList.toggle('on',i>PR.length);}}}};
+
+/* «Аналізуємо й редагуємо відповідь ШІ» — відповідь Gemini без входу на запит з кліпу (тема «Професія в ІТ»),
+   слово в слово як на знімку site/img-src/8-50/answer.png (30.11.2026). Мета з підручника (с. 275): скласти довідник
+   професій у галузі ІТ і з'ясувати, навички роботи з якими програмними засобами потрібні. */
+const AI_GOAL='дослідити обрану ІТ-професію, її ключові завдання та необхідні навички, а також створити коротку групову презентацію про цю спеціальність для однокласників.';
+const AI_TASKS=['Розподілити ролі в команді та обрати конкретну ІТ-професію для дослідження.',
+ 'Знайти та проаналізувати інформацію про щоденні обов’язки фахівця, потрібні навички та інструменти.',
+ 'Визначити переваги, виклики професії та її затребуваність на ринку праці.',
+ 'Підготувати та представити підсумковий продукт (презентацію, інфографіку або мінідемо) перед класом.'];
+const ED=[
+ {k:'1. Чи збігається з метою?',m:'g',t:'Ні: у підручнику — **кілька професій** і **програми**, які треба опанувати.'},
+ {k:'2. Чи немає зайвого?',m:'t2',t:'Ринок праці — не в меті: **скорочуємо**.'},
+ {k:'3. Який продукт?',m:'t3',t:'**Презентація** чи **Google Сайт** — обирає група.'},
+ {k:'4. Хто що робить?',m:'t0',t:'Ролі й дати ШІ не знає — **вирішуєте самі**.'}];
+
+W.edit50={html:()=>'<div class="ed50"><div class="ed50-ai"><p class="ed50-h">Відповідь ШІ (Gemini)</p>'+
+   '<p><b>Мета:</b> <span class="mark" id="ed50Mg">'+B(AI_GOAL)+'</span></p><p><b>Завдання:</b></p><ol>'+
+   AI_TASKS.map((t,i)=>'<li><span class="mark" id="ed50Mt'+i+'">'+B(t)+'</span></li>').join('')+'</ol></div>'+
+  '<div class="ed50-side">'+ED.map((e,i)=>'<div class="ed50-s" id="ed50S'+i+'"><span class="ed50-k">'+B(e.k)+'</span>'+B(e.t)+'</div>').join('')+
+  '<div class="ed50-end" id="ed50End"><b>Після правки:</b> довідник <b>6 ІТ-професій</b> — обов’язки, навички й <b>програми</b>; кожен досліджує дві професії.</div></div></div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  const marks=[...r.querySelectorAll('.mark')];
+  return{count:ED.length+1,step(i){
+    ED.forEach((_,k)=>{q('ed50S'+k).classList.toggle('on',k<i);q('ed50S'+k).classList.toggle('cur',k===i-1);});
+    const m=i>=1&&i<=ED.length?ED[i-1].m:'';
+    marks.forEach(e=>e.classList.toggle('hi',!!m&&e.id==='ed50M'+m));
+    q('ed50End').classList.toggle('on',i>ED.length);}}}};
+})();
+}
+{
+/* sections/8-r8/widgets/project48.js */
+/* Віджети уроку 8-48 «Навчальний проєкт та етапи його виконання» (розділ 8-r8).
+   W.order48 — «Розставте етапи по порядку»: 6 етапів з § 8.1 (с. 268–269, мал. 8.1) перемішані ліворуч;
+     крок — наступний етап переходить на своє місце праворуч (1…6). Клас називає, вчитель тисне пробіл.
+   W.which48 — «Який це етап?»: 6 справ зі шкільного проєкту; крок — під карткою з'являється етап.
+   Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксами or48 / wh48: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.or48{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:start}'+
+'.or48-h{font:800 23px var(--display);color:var(--muted);margin:0 0 10px}'+
+'.or48-col{display:flex;flex-direction:column;gap:8px}'+
+'.or48-c{border:3px solid var(--line);border-radius:14px;padding:7px 14px;background:var(--paper);font-size:23px;line-height:1.25;transition:opacity .3s}'+
+'.or48-c.gone{opacity:.18}'+
+'.or48-s{display:flex;gap:12px;align-items:center;border:3px dashed var(--line);border-radius:14px;padding:5px 12px;min-height:50px;background:var(--paper)}'+
+'.or48-n{flex:none;width:38px;height:38px;border-radius:50%;background:var(--line);color:var(--paper);font:800 22px/38px var(--display);text-align:center}'+
+'.or48-t{font-size:22px;line-height:1.25;opacity:0;transition:opacity .35s}'+
+'.or48-s.on{border-style:solid;border-color:var(--mint)}.or48-s.on .or48-n{background:var(--mint)}.or48-s.on .or48-t{opacity:1}'+
+'.or48-s.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.or48-t b,.or48-c b{color:var(--accent)}'+
+'.feed .stage .or48{grid-template-columns:1fr;gap:10px}.feed .stage .or48-col{gap:5px}'+
+'.feed .stage .or48-c{font-size:20px;padding:4px 9px;border-width:2px}.feed .stage .or48-h{font-size:20px;margin:0 0 4px}'+
+'.feed .stage .or48-s{min-height:0;padding:4px 8px;border-width:2px;gap:8px}.feed .stage .or48-n{width:30px;height:30px;font-size:18px;line-height:30px}'+
+'.feed .stage .or48-t{font-size:20px}'+
+'.wh48{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}'+
+'.wh48-c{border:3px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:10px;min-height:180px}'+
+'.wh48-q{font:700 24px var(--display);line-height:1.25}'+
+'.wh48-a{visibility:hidden;font-size:21px;line-height:1.3;margin-top:auto}'+
+'.wh48-k{display:inline-block;font:800 21px var(--display);padding:2px 10px;border-radius:9px;background:var(--accent);color:var(--paper);margin-bottom:4px}'+
+'.wh48-c.show{border-color:var(--accent)}.wh48-c.show .wh48-a{visibility:visible}'+
+'.wh48-c.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.feed .stage .wh48{grid-template-columns:1fr;gap:6px}.feed .stage .wh48-c{min-height:0;padding:5px 8px;border-width:2px;gap:3px}'+
+'.feed .stage .wh48-q{font-size:21px}.feed .stage .wh48-a{font-size:19px;display:none}.feed .stage .wh48-c.show .wh48-a{display:block}'+
+'.feed .stage .wh48-k{font-size:18px;padding:1px 7px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* етапи — назви як у § 8.1, с. 268–269 */
+const ST=['Постановка завдання','Планування проєкту','Збирання відомостей','Опрацювання даних','Оформлення результатів','Презентація результатів'];
+const HINT=['**мета** і завдання','**план**, ролі, терміни','книжки, інтернет, **опитування**','аналіз, **висновки**','презентація, відео, **сайт**','**захист** перед класом'];
+const MIX=[3,0,5,2,4,1];   // як лежать картки ліворуч
+
+W.order48={html:()=>'<div class="or48"><div><p class="or48-h">Етапи впереміш</p><div class="or48-col">'+
+   MIX.map(k=>'<div class="or48-c" id="or48C'+k+'">'+B(ST[k])+'</div>').join('')+'</div></div>'+
+  '<div><p class="or48-h">По порядку</p><div class="or48-col">'+
+   ST.map((s,i)=>'<div class="or48-s" id="or48S'+i+'"><span class="or48-n">'+(i+1)+'</span><span class="or48-t">'+B(s)+' — '+B(HINT[i])+'</span></div>').join('')+'</div></div></div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:ST.length,step(i){ST.forEach((_,k)=>{
+    q('or48S'+k).classList.toggle('on',k<i);
+    q('or48S'+k).classList.toggle('cur',k===i-1);
+    q('or48C'+k).classList.toggle('gone',k<i);});}}}};
+
+/* «Який це етап?» — справи з проєкту «Що ми їмо в шкільній їдальні?» */
+const WH=[
+ {q:'Учні домовляються, **що саме** хочуть дізнатися про їдальню.',a:0,x:'формулюємо **мету** й завдання.'},
+ {q:'Ліза — опитування, Максим — фото, Аня — презентація. До п’ятниці.',a:1,x:'**ролі** й **терміни** кожного.'},
+ {q:'Учні **опитують** однокласників і читають статті про їжу.',a:2,x:'шукаємо матеріали в різних **джерелах**.'},
+ {q:'Відповіді зводять у **таблицю** й будують діаграму.',a:3,x:'аналізуємо й робимо **висновки**.'},
+ {q:'Група робить **презентацію** з фото й діаграмою.',a:4,x:'створюємо **інформаційний продукт**.'},
+ {q:'Аня розповідає про результати класу й відповідає на **запитання**.',a:5,x:'**представляємо** свою роботу.'}];
+
+W.which48={html:()=>'<div class="wh48">'+WH.map((w,i)=>'<div class="wh48-c" id="wh48C'+i+'"><div class="wh48-q">'+B(w.q)+'</div>'+
+  '<div class="wh48-a"><span class="wh48-k">'+(w.a+1)+'. '+ST[w.a]+'</span><br>'+B(w.x)+'</div></div>').join('')+'</div>',
+ mount(r){
+  const q=id=>r.querySelector('#'+id);
+  return{count:WH.length,step(i){WH.forEach((_,k)=>{const c=q('wh48C'+k);c.classList.toggle('show',k<i);c.classList.toggle('cur',k===i-1);});}}}};
+})();
+}
+{
+/* sections/8-r8/widgets/yearreview52.js */
+/* ===== 8 клас, урок 8-52 «Узагальнення та систематизація знань, умінь і навичок» =====
+   Дві вікторини на повторення року, якими керує вчитель (полів у YAML немає):
+   W.yrterms52 — «До якого розділу?»: 8 понять, по одному з кожного розділу 8 класу; крок — розділ і коротке пояснення.
+   W.yrout52 — «Що вийде?»: 6 коротких фрагментів (Python, Excel, HTML); крок — результат і чому.
+   Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксом yr52: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.yr52{display:grid;gap:14px}'+
+'.yr52.c4{grid-template-columns:repeat(4,1fr)}.yr52.c3{grid-template-columns:repeat(3,1fr)}'+
+'.yr52-c{border:3px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:8px;min-height:170px}'+
+'.yr52-n{font:800 24px var(--display);line-height:1.2}'+
+'.yr52-n.code{font:600 21px var(--mono);line-height:1.35;white-space:nowrap}'+
+'.yr52-a{display:none;font-size:20px;line-height:1.3}'+
+'.yr52-c.show{border-color:var(--accent)}'+
+'.yr52-c.show .yr52-a{display:block}'+
+'.yr52-k{display:inline-block;font:800 20px var(--display);padding:2px 10px;border-radius:9px;margin:0 6px 4px 0;color:var(--paper);background:var(--accent)}'+
+'.yr52-c.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.yr52-c b{color:var(--ink)}'+
+'.feed .stage .yr52.c4,.feed .stage .yr52.c3{grid-template-columns:1fr;gap:6px}.feed .stage .yr52-c{min-height:0;padding:5px 8px;border-width:2px;gap:3px}'+
+'.feed .stage .yr52-n{font-size:21px}.feed .stage .yr52-n.code{font-size:18px;white-space:normal}'+
+'.feed .stage .yr52-a{font-size:19px}.feed .stage .yr52-k{font-size:17px;padding:1px 7px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+const C=t=>B(t).replace(/ /g,'&nbsp;');
+
+/* картки: n — питання, k — відповідь на плашці, a — пояснення; code — питання моноширинним шрифтом */
+function cards(id,cols,code,IT){
+ return{html:()=>'<div class="yr52 c'+cols+'">'+IT.map((x,i)=>'<div class="yr52-c" id="'+id+'C'+i+'"><div class="yr52-n'+(code?' code':'')+'">'+(code?C(x.n):B(x.n))+'</div>'+
+   '<div class="yr52-a"><span class="yr52-k">'+B(x.k)+'</span><br>'+B(x.a)+'</div></div>').join('')+'</div>',
+  mount(r){
+   const q=k=>r.querySelector('#'+id+'C'+k);
+   return{count:IT.length,step(i){IT.forEach((_,k)=>{const c=q(k);c.classList.toggle('show',k<i);c.classList.toggle('cur',k===i&&i<IT.length);});}}}};
+}
+
+W.yrterms52=cards('yt52',4,false,[
+ {n:'Біт',k:'Кодування',a:'найменша одиниця: **0 або 1**; 8 бітів — байт.'},
+ {n:'Формат 7z',k:'Архіви',a:'архівний файл **7-Zip**, стиснення без втрат.'},
+ {n:'Процесор',k:'Апаратне забезпечення',a:'опрацьовує дані; частота — у **ГГц**.'},
+ {n:'Перемикач',k:'Алгоритми та програми',a:'**Radiobutton**: вибір одного з кількох.'},
+ {n:'Тег',k:'Вебресурси',a:'позначка для браузера в **кутових дужках**.'},
+ {n:'$A$1',k:'Електронні таблиці',a:'**абсолютне** посилання: не змінюється під час копіювання.'},
+ {n:'Машинне навчання',k:'Штучний інтелект',a:'програма вчиться **на прикладах**.'},
+ {n:'Планування',k:'Практикум',a:'етап проєкту: **план, ролі, терміни**.'}]);
+
+W.yrout52=cards('yo52',3,true,[
+ {n:'for i in range(1, 4):\n    print(i)',k:'1 2 3',a:'**range(1, 4)** — до 4, але **без** 4.'},
+ {n:'x = 7\nprint(x > 5 and x < 10)',k:'True',a:'**and**: обидві умови істинні.'},
+ {n:'n = 1\nwhile n < 20:\n    n = n * 3\nprint(n)',k:'27',a:'1, 3, 9, 27 — і умова **хибна**.'},
+ {n:'A1=2  A2=5  A3=3\n=SUM(A1:A3)',k:'10',a:'**SUM** додає весь діапазон.'},
+ {n:'B2=7\n=IF(B2>=4;"так";"ні")',k:'так',a:'умова **B2>=4** істинна.'},
+ {n:'<b>Привіт</b>',k:'Привіт',a:'парний тег **b** — напівжирний текст.'}]);
 })();
 }
 {
@@ -8513,6 +13007,1858 @@ const html=()=>'<div class="zr16"><div class="zr16-src"></div><div class="zr16-g
   '<div class="zr16-res"></div><div class="zr16-cap"><b class="k"></b><p></p></div></div>';
 W.indeks16={html,mount:(r,d)=>core(r,d)};
 W.zriz16={html,mount:(r,d)=>core(r,d)};
+})();
+}
+{
+/* sections/9-r4/widgets/check32.js */
+/* ===== 9 клас, урок 9-32 «Практична робота № 6 «Створення 3D-моделей»» =====
+   W.check32 — «Що не так з пінгвіном?»: 6 пінгвінів (вигляд спереду), у кожного одне неправильне число на панелі TRANSFORM
+   чи у віконці «Остання дія». Крок відкриває відповідь: що сталося і яке число правильне (з «Плану пінгвіна» на слайді).
+   Помилки — ті, що трапляються під час складання моделі в Blockbench (перевірено 01.12.2026): забули Обертання X 90 дзьоба,
+   око всередині голови (Позиція Z), копію ока не зсунули, знак обертання крила, голова не на тулубі, висока лапа.
+   Полів у YAML немає. Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксом ck32: CSS віджетів спільний. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.ck32{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}'+
+'.ck32-c{border:3px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--paper);display:flex;gap:12px;align-items:center;min-height:190px}'+
+'.ck32-c svg{flex:0 0 118px;width:118px;height:130px}'+
+'.ck32-b{display:flex;flex-direction:column;gap:6px;min-width:0}'+
+'.ck32-t{font:800 22px var(--display)}'+
+'.ck32-n{font:700 20px var(--mono,monospace);color:var(--ink);background:var(--paper);border:2px solid var(--line);border-radius:8px;padding:1px 8px;align-self:flex-start}'+
+'.ck32-a{display:none;font-size:19px;line-height:1.3}'+
+'.ck32-c.show .ck32-a{display:block}.ck32-c.show{border-color:var(--accent)}'+
+'.ck32-c.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.ck32 .xb{fill:var(--ink)}.ck32 .xw{fill:var(--paper);stroke:var(--ink);stroke-width:2}.ck32 .xo{fill:var(--sun);stroke:var(--ink);stroke-width:1.5}'+
+'.ck32 .xe{fill:var(--accent);stroke:var(--paper);stroke-width:1.5}.ck32 .xg{stroke:var(--line);stroke-width:2}'+
+'.ck32 .xq{fill:none;stroke:var(--coral);stroke-width:2.5;stroke-dasharray:4 3}'+
+'.feed .stage .ck32{grid-template-columns:1fr;gap:6px}.feed .stage .ck32-c{min-height:0;padding:5px 8px;border-width:2px;gap:8px}'+
+'.feed .stage .ck32-c svg{flex-basis:60px;width:60px;height:66px}.feed .stage .ck32-t{font-size:18px}'+
+'.feed .stage .ck32-n{font-size:16px}.feed .stage .ck32-a{font-size:17px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+/* Пінгвін спереду (1 клітинка Blockbench = 3,6 px, земля — y 124): o — що зламано */
+function P(o){
+ const u=3.6,g=124,X=x=>60+x*u,Y=y=>g-y*u;
+ const hy=o.headY==null?15:o.headY, fh=o.footH||1;
+ let s='<line class="xg" x1="4" y1="'+g+'" x2="116" y2="'+g+'"/>';
+ const wing=(sx,ang)=>'<ellipse class="xb" cx="'+X(sx*8.5)+'" cy="'+Y(9)+'" rx="'+(1*u)+'" ry="'+(5*u)+'" transform="rotate('+ang+' '+X(sx*8.5)+' '+Y(9)+')"/>';
+ s+=wing(-1,15)+wing(1,o.wingOut?15:-15);
+ s+='<rect class="xb" x="'+X(-8)+'" y="'+Y(16)+'" width="'+(16*u)+'" height="'+(16*u)+'"/>';
+ s+='<circle class="xb" cx="60" cy="'+Y(hy)+'" r="'+(8*u)+'"/>';
+ s+='<ellipse class="xw" cx="60" cy="'+Y(7)+'" rx="'+(5*u)+'" ry="'+(5.5*u)+'"/>';
+ const ey=Y(hy+2), er=1.25*u;
+ if(o.noEyes) s+='<circle class="xq" cx="'+X(3)+'" cy="'+ey+'" r="'+er+'"/><circle class="xq" cx="'+X(-3)+'" cy="'+ey+'" r="'+er+'"/>';
+ else{ s+='<circle class="xe" cx="'+X(3)+'" cy="'+ey+'" r="'+er+'"/>'; if(!o.oneEye) s+='<circle class="xe" cx="'+X(-3)+'" cy="'+ey+'" r="'+er+'"/>';
+   else s+='<circle class="xq" cx="'+X(-3)+'" cy="'+ey+'" r="'+er+'"/>'; }
+ const by=Y(hy-1);
+ s+=o.beakUp?'<polygon class="xo" points="'+X(-1.5)+','+by+' '+X(1.5)+','+by+' 60,'+(by-4*u)+'"/>'
+            :'<polygon class="xo" points="'+X(-1.6)+','+(by-1.2*u)+' '+X(1.6)+','+(by-1.2*u)+' 60,'+(by+1.6*u)+'"/>';
+ const foot=sx=>'<ellipse class="xo" cx="'+X(sx*3.5)+'" cy="'+(g-fh*u/2)+'" rx="'+(2*u)+'" ry="'+(fh*u/2)+'"/>';
+ s+=foot(1)+foot(-1);
+ return '<svg viewBox="0 0 120 130" aria-hidden="true">'+s+'</svg>';
+}
+/* t — частина, n — неправильне число, a — що сталося і як виправити */
+const IT=[
+ {t:'Дзьоб',n:'Обертання X = 0',o:{beakUp:true},a:'Конус дивиться вгору. **Обертання X = 90** — дзьоб уперед.'},
+ {t:'Око',n:'Позиція Z = 0',o:{noEyes:true},a:'Око сховалося в голові. **Z = 7** — на поверхні голови.'},
+ {t:'Копія ока',n:'Позиція X = 3',o:{oneEye:true},a:'Копія стоїть на оці. **X = −3** — друге око ліворуч.'},
+ {t:'Праве крило',n:'Обертання Z = −15',o:{wingOut:true},a:'Крило відхилилось угорі назовні. **Z = 15**: знак у крил протилежний.'},
+ {t:'Голова',n:'Позиція Y = 5',o:{headY:5},a:'Голова в тулубі. **Y = 15** — центр сфери на верху тулуба.'},
+ {t:'Лапа',n:'Розмір Y = 6',o:{footH:6},a:'Лапа як чобіт. **Розмір Y = 1** — пласка лапа.'}];
+W.check32={
+ html:()=>'<div class="ck32">'+IT.map((x,i)=>'<div class="ck32-c" id="ck32C'+i+'">'+P(x.o)+
+   '<div class="ck32-b"><div class="ck32-t">'+x.t+'</div><div class="ck32-n">'+B(x.n)+'</div>'+
+   '<div class="ck32-a">'+B(x.a)+'</div></div></div>').join('')+'</div>',
+ mount(r){
+  const q=k=>r.querySelector('#ck32C'+k);
+  return{count:IT.length,step(i){IT.forEach((_,k)=>{const c=q(k);c.classList.toggle('show',k<i);c.classList.toggle('cur',k===i&&i<IT.length);});}};
+ }};
+})();
+}
+{
+/* sections/9-r4/widgets/extrude31.js */
+/* ===== 9 клас, урок 9-31 «Редагування форми й вигляду тривимірних об’єктів» =====
+   W.extrude31 — «Що утвориться?»: екструдування вершини, ребра й грані куба (мал. 4.33 підручника) і, для порівняння,
+   переміщення грані. Крок — показати результат: нові частини жовтим, скільки стало вершин і граней.
+   Числа — справжні з Blockbench (меш-куб 8 × 8 × 8, Сітка → Extrude Selection, перевірено 01.12.2026):
+   вершина 8 → 9 вершин, ребро → 7 граней, грань → 12 вершин і 10 граней; переміщення грані — так само 8 і 6.
+   Полів у YAML немає. Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксом ex31. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.ex31{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}'+
+'.ex31-c{border:3px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--paper);display:flex;flex-direction:column;align-items:center;gap:6px}'+
+'.ex31-h{font:800 23px var(--display);color:var(--ink);text-align:center}'+
+'.ex31 svg{width:100%;max-width:220px;height:auto;display:block}'+
+'.ex31 .xf{stroke:var(--ink);stroke-width:2;stroke-linejoin:round}'+
+'.ex31 .xf0{fill:var(--sky-soft,var(--paper))}.ex31 .xf1{fill:var(--line-soft,var(--paper))}.ex31 .xf2{fill:var(--line)}'+
+'.ex31 .xsel{fill:var(--accent);stroke:var(--accent)}.ex31 .xseln{stroke:var(--accent);stroke-width:7;stroke-linecap:round}'+
+'.ex31 .xnw{fill:var(--sun);stroke:var(--ink);stroke-width:2;stroke-linejoin:round;opacity:0;transition:opacity .4s}'+
+'.ex31 .xnwl{stroke:var(--sun);stroke-width:7;stroke-linecap:round;opacity:0;transition:opacity .4s}'+
+'.ex31 .xold{transition:opacity .4s}'+
+'.ex31-c.show .xnw,.ex31-c.show .xnwl{opacity:1}.ex31-c.show .xold{opacity:0}'+
+'.ex31-a{font-size:21px;line-height:1.3;text-align:center;visibility:hidden}'+
+'.ex31-c.show .ex31-a{visibility:visible}'+
+'.ex31-c.show{border-color:var(--sun)}.ex31-c.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.ex31-c.mv.show{border-color:var(--mint)}'+
+'.ex31-c b{color:var(--ink)}'+
+'.feed .stage .ex31{grid-template-columns:1fr 1fr;gap:6px}.feed .stage .ex31-c{padding:4px 6px;border-width:2px;gap:2px}'+
+'.feed .stage .ex31-h{font-size:19px}.feed .stage .ex31-a{font-size:18px}.feed .stage .ex31 svg{max-width:150px}'+
+'</style>');
+/* ізометрія: x — праворуч, y — угору, z — до нас; куб 0…1 */
+const S=58,CX=110,CY=150;
+const P=(x,y,z)=>[CX+(x-z)*S*0.87,CY-y*S+(x+z)*S*0.5];
+const pts=a=>a.map(p=>P(...p).map(n=>n.toFixed(1)).join(',')).join(' ');
+const poly=(a,c)=>'<polygon class="'+c+'" points="'+pts(a)+'"/>';
+const line=(a,b,c)=>{const p=P(...a),q=P(...b);return '<line class="'+c+'" x1="'+p[0].toFixed(1)+'" y1="'+p[1].toFixed(1)+'" x2="'+q[0].toFixed(1)+'" y2="'+q[1].toFixed(1)+'"/>';};
+const box=(h,top)=>poly([[0,0,1],[1,0,1],[1,h,1],[0,h,1]],'xf xf1')+poly([[1,0,1],[1,0,0],[1,h,0],[1,h,1]],'xf xf2')+
+  poly([[0,h,0],[1,h,0],[1,h,1],[0,h,1]],'xf '+(top||'xf0'));
+const H=1.8;  /* висота після видавлювання */
+const svg=b=>'<svg viewBox="0 0 220 230">'+b+'</svg>';
+const IT=[
+ {h:'Вершина',s:svg(box(1)+'<circle class="xsel" cx="'+P(1,1,1)[0]+'" cy="'+P(1,1,1)[1]+'" r="8"/>'+
+   line([1,1,1],[1,H,1],'xnwl')+'<circle class="xnw" cx="'+P(1,H,1)[0]+'" cy="'+P(1,H,1)[1]+'" r="8"/>'),
+  a:'нова **вершина** і **ребро** до неї: вершин 8 → 9'},
+ {h:'Ребро',s:svg(box(1)+line([0,1,1],[1,1,1],'xseln')+poly([[0,1,1],[1,1,1],[1,H,1],[0,H,1]],'xnw')),
+  a:'нова **грань**: граней 6 → 7'},
+ {h:'Грань',s:svg(box(1,'xsel xf')+poly([[0,1,1],[1,1,1],[1,H,1],[0,H,1]],'xnw')+poly([[1,1,1],[1,1,0],[1,H,0],[1,H,1]],'xnw')+
+   poly([[0,H,0],[1,H,0],[1,H,1],[0,H,1]],'xnw')),
+  a:'нова грань і **4 бічні**: граней 6 → 10'},
+ {h:'Переміщення грані',mv:1,s:svg('<g class="xold">'+box(1,'xsel xf')+'</g><g class="xnw">'+box(H,'xsel xf')+'</g>'),
+  a:'куб лише **витягнувся**: граней так само 6'}];
+W.extrude31={
+ html:()=>'<div class="ex31">'+IT.map((x,i)=>'<div class="ex31-c'+(x.mv?' mv':'')+'" id="ex31C'+i+'"><div class="ex31-h">'+x.h+'</div>'+x.s+
+   '<div class="ex31-a">'+x.a.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')+'</div></div>').join('')+'</div>',
+ mount(r){
+  const q=k=>r.querySelector('#ex31C'+k);
+  return{count:IT.length,step(i){IT.forEach((_,k)=>{const c=q(k);c.classList.toggle('show',k<i);c.classList.toggle('cur',k===i&&i<IT.length);});}};
+ }};
+})();
+}
+{
+/* sections/9-r4/widgets/keyframes33.js */
+/* ===== 9 клас, урок 9-33 «Створення анімаційних ефектів» =====
+   W.keyframes33 — «Проміжні кадри»: приклад підручника (с. 181, мал. 4.46). У ключовому кадрі 1 куб — сторона 0,2 м,
+   опорна точка Y = −2, жовтий; у ключовому кадрі 20 — сторона 1 м, Y = 2, червоний. Проміжні кадри 2…19 обчислює
+   програма: рівномірно (лінійна інтерполяція, як «Лінійний» у Blockbench). Кроки: кадр 1 → кадр 20 → «Яким буде кадр 7?» →
+   відповідь → «А кадр 14?» → відповідь → усі 20 кадрів підряд (по колу, лише коли слайд видно).
+   Числа: сторона 0,2 + 0,8·(n−1)/19, Y = −2 + 4·(n−1)/19 → кадр 7: 0,45 м і −0,74; кадр 14: 0,75 м і 0,74.
+   Полів у YAML немає. Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксом kf33. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.kf33{display:flex;flex-direction:column;gap:12px}'+
+'.kf33-sc{border:3px solid var(--line);border-radius:16px;background:var(--paper);padding:6px 10px}'+
+'.kf33 svg{width:100%;height:auto;display:block}'+
+'.kf33 .ax{stroke:var(--ink);stroke-width:2.5}.kf33 .tk{stroke:var(--ink);stroke-width:2}'+
+'.kf33 .tl{font:600 20px var(--body);fill:var(--ink)}'+
+'.kf33 .gh{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:6 5;opacity:.55}'+
+'.kf33 .cb{stroke:var(--ink);stroke-width:2.5;transition:opacity .3s}'+
+'.kf33-row{display:grid;grid-template-columns:repeat(20,1fr);gap:4px}'+
+'.kf33-f{border:2px solid var(--line);border-radius:7px;text-align:center;font:700 19px var(--body);color:var(--ink);padding:5px 0;background:var(--paper)}'+
+'.kf33-f.k{background:var(--sun-soft);border-color:var(--ink)}.kf33-f.k::after{content:" ◆";font-size:13px}'+
+'.kf33-f.c{box-shadow:0 0 0 3px var(--accent);border-color:var(--accent)}'+
+'.kf33-f.p{background:var(--sky-soft)}'+
+'.kf33-a{display:flex;gap:18px;align-items:center;font-size:23px;line-height:1.3;min-height:64px}'+
+'.kf33-a b{color:var(--ink)}.kf33-t{font:800 25px var(--display);color:var(--ink);white-space:nowrap}'+
+'.kf33-a .q{color:var(--accent);font-weight:800}'+
+'.feed .stage .kf33{gap:6px}.feed .stage .kf33-row{gap:2px}.feed .stage .kf33-f{font-size:12px;padding:3px 0;border-width:1px}'+
+'.feed .stage .kf33-f.k::after{content:""}.feed .stage .kf33-a{font-size:17px;flex-wrap:wrap;gap:4px 10px;min-height:0}'+
+'.feed .stage .kf33-t{font-size:18px}'+
+'</style>');
+const N=20,X0=70,X1=830,BASE=210,PX=95;   /* вісь Y: −4…4 м → 70…830 px; 1 м = 95 px */
+const side=n=>0.2+0.8*(n-1)/19, pos=n=>-2+4*(n-1)/19;
+const xOf=y=>(X0+X1)/2+y*PX;
+const fmt=v=>(Math.round(v*100)/100).toString().replace('.',',').replace('-','−');
+const col=n=>'color-mix(in srgb, var(--coral) '+Math.round((n-1)/19*100)+'%, var(--sun))';
+function cube(n,cls){const s=side(n)*PX,x=xOf(pos(n));
+ return '<rect class="'+cls+'" x="'+(x-s/2).toFixed(1)+'" y="'+(BASE-s).toFixed(1)+'" width="'+s.toFixed(1)+'" height="'+s.toFixed(1)+'"'+
+   (cls==='cb'?' style="fill:'+col(n)+'"':'')+'/>';}
+function axis(){let t='<line class="ax" x1="40" y1="'+BASE+'" x2="860" y2="'+BASE+'"/>';
+ for(let y=-4;y<=4;y++){const x=xOf(y);t+='<line class="tk" x1="'+x+'" y1="'+BASE+'" x2="'+x+'" y2="'+(BASE+10)+'"/>'+
+   '<text class="tl" x="'+x+'" y="'+(BASE+34)+'" text-anchor="middle">'+fmt(y)+'</text>';}
+ return t+'<text class="tl" x="862" y="'+(BASE+34)+'">Y</text>';}
+/* стани: кадр, показані кадри, питання? */
+const ST=[
+ {n:1,t:'Ключовий кадр 1',a:'сторона **0,2 м**, Y = **−2**, колір **жовтий** — задає людина'},
+ {n:20,t:'Ключовий кадр 20',a:'сторона **1 м**, Y = **2**, колір **червоний** — теж задає людина'},
+ {n:7,q:1,t:'Кадр 7',a:'Яким буде куб? Розмір, положення, колір?'},
+ {n:7,t:'Кадр 7',a:'сторона **0,45 м**, Y = **−0,74**, жовто-помаранчевий — обчислила програма'},
+ {n:14,q:1,t:'Кадр 14',a:'А тут? Подумайте, потім — далі.'},
+ {n:14,t:'Кадр 14',a:'сторона **0,75 м**, Y = **0,74**, помаранчево-червоний — теж програма'},
+ {n:0,t:'Усі 20 кадрів',a:'**2 ключові** задала людина, **18 проміжних** — програма'}];
+const B=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+W.keyframes33={
+ html:()=>'<div class="kf33"><div class="kf33-sc"><svg viewBox="0 0 900 250"></svg></div>'+
+   '<div class="kf33-row">'+Array.from({length:N},(_,i)=>'<div class="kf33-f'+(i===0||i===N-1?' k':'')+'">'+(i+1)+'</div>').join('')+'</div>'+
+   '<div class="kf33-a"><span class="kf33-t"></span><span class="kf33-x"></span></div></div>',
+ mount(r){
+  const S=r.querySelector('svg'),F=[...r.querySelectorAll('.kf33-f')],T=r.querySelector('.kf33-t'),X=r.querySelector('.kf33-x');
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let raf=0,play=false,t0=0,cur=1;
+  function draw(n,q){S.innerHTML=axis()+cube(1,'gh')+cube(20,'gh')+(q?'':cube(n,'cb'))+
+    (q?'<text class="tl" x="'+xOf(pos(n))+'" y="'+(BASE-60)+'" text-anchor="middle" style="font-size:60px;font-weight:800">?</text>':'');
+   F.forEach((f,i)=>f.classList.toggle('c',i+1===n));}
+  const tick=t=>{if(!r.isConnected||!play)return;if(!t0)t0=t;const n=1+Math.floor(((t-t0)/1000*8)%N);
+   if(n!==cur){cur=n;draw(n);F.forEach((f,i)=>f.classList.toggle('p',i>0&&i<N-1&&i+1<=n));}raf=requestAnimationFrame(tick)};
+  const vis={on:true};
+  if('IntersectionObserver' in window)new IntersectionObserver(es=>es.forEach(e=>{vis.on=e.isIntersecting;cancelAnimationFrame(raf);
+   if(play&&vis.on&&!still){t0=0;raf=requestAnimationFrame(tick)}})).observe(S);
+  function step(k){const s=ST[Math.min(k,ST.length-1)];cancelAnimationFrame(raf);play=false;
+   F.forEach(f=>f.classList.remove('p'));T.textContent=s.t;X.innerHTML=s.q?'<span class="q">'+s.a+'</span>':B(s.a);
+   if(s.n){draw(s.n,s.q);[7,14].forEach(m=>{if(k>=(m===7?3:5))F[m-1].classList.add('p')});}
+   else{play=true;if(still){draw(20);F.forEach((f,i)=>f.classList.toggle('p',i>0&&i<N-1));}else{t0=0;cur=0;raf=requestAnimationFrame(tick)}}}
+  step(0);
+  return{count:ST.length-1,step}}};
+})();
+}
+{
+/* sections/9-r4/widgets/keys34.js */
+/* ===== 9 клас, урок 9-34 «Практична робота № 7 «Створення 3D-анімації»» =====
+   W.keys34 — «Що не так з анімацією?»: пірамідка збоку і часова шкала з ромбами ключових кадрів «Позиція» трьох кілець.
+   Спершу — правильна анімація за сценарієм (с. 190): синє падає в кадрах 0–24, жовте — 24–48, зелене — 48–72 (Y = 50 —
+   угорі, Y = 0 — на своєму місці). Далі 4 помилки, які трапляються в Blockbench: перший ромб жовтого в кадрі 0; у зеленого
+   лише один ромб; синє в кінці Y = 6; синє на початку Y = −50. Кожна помилка — два кроки: анімація й питання «Що не так?»,
+   потім відповідь. Проміжні кадри — лінійно, як «Лінійний» у Blockbench; до першого ромба кільце тримає його значення
+   (перевірено в Blockbench 5.2.4, 01.12.2026). Анімація йде лише тоді, коли слайд видно.
+   Полів у YAML немає. Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксом k34. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.k34{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,2fr);gap:18px;align-items:stretch}'+
+'.k34-sc{border:3px solid var(--line);border-radius:16px;background:var(--paper);padding:4px 6px;display:flex;flex-direction:column}'+
+'.k34-sc svg{width:100%;height:auto;display:block;flex:1}'+
+'.k34-r{display:flex;flex-direction:column;gap:12px;min-width:0}'+
+'.k34-p{display:flex;gap:8px}'+
+'.k34-p span{flex:1;text-align:center;border:2px solid var(--line);border-radius:10px;padding:4px 0;font:700 19px var(--body);background:var(--paper)}'+
+'.k34-p span.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent)}.k34-p span.ok{background:var(--mint-soft,var(--paper))}'+
+'.k34-c{border:3px solid var(--line);border-radius:16px;background:var(--paper);padding:10px 16px;display:flex;flex-direction:column;gap:6px}'+
+'.k34-t{font:800 25px var(--display);color:var(--ink)}'+
+'.k34-n{font:700 20px var(--mono,monospace);color:var(--ink)}'+
+'.k34-a{font-size:21px;line-height:1.3;min-height:54px}.k34-a .q{color:var(--accent);font-weight:800}'+
+'.k34-tl{border:3px solid var(--line);border-radius:16px;background:var(--paper);padding:4px 8px}.k34-tl svg{width:100%;height:auto;display:block}'+
+'.k34 text{font-family:var(--body);fill:var(--ink)}.k34 .lb{font-size:17px;font-weight:700}.k34 .tk{font-size:15px}'+
+'.k34 .gr{stroke:var(--ink);stroke-width:2}.k34 .ug{fill:var(--line);opacity:.35}'+
+'.k34 .rg{stroke:var(--ink);stroke-width:1.5}.k34 .rod{fill:color-mix(in srgb,var(--sun) 45%,var(--paper));stroke:var(--ink);stroke-width:1.5}'+
+'.k34 .row{stroke:var(--line);stroke-width:2}.k34 .dm{stroke:var(--ink);stroke-width:1.5}.k34 .ph{stroke:var(--accent);stroke-width:3}'+
+'.k34 .fr{font-size:20px;font-weight:800}'+
+'.feed .stage .k34{grid-template-columns:1fr;gap:6px}.feed .stage .k34-sc svg{max-height:200px}'+
+'.feed .stage .k34-p span{font-size:13px;padding:2px 0}.feed .stage .k34-t{font-size:18px}.feed .stage .k34-n{font-size:14px}'+
+'.feed .stage .k34-a{font-size:16px;min-height:0}.feed .stage .k34-c{padding:6px 10px}.feed .stage .k34-r{gap:6px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+/* кільця: ім’я, Y центру в моделі, зовнішній діаметр (Діаметр + Товщина 4), колір */
+const RINGS=[['red',2,24,'var(--coral)'],['blue',6,20,'var(--sky)'],['yellow',10,16,'var(--sun)'],['green',14,12,'var(--mint)']];
+const OK={blue:[[0,50],[24,0]],yellow:[[24,50],[48,0]],green:[[48,50],[72,0]]};
+const V=(o)=>Object.assign({},OK,o);
+/* варіанти: назва, що в ромбах (текст), ключові кадри, відповідь */
+const IT=[
+ {t:'Правильно',n:'blue 0 → 24 · yellow 24 → 48 · green 48 → 72',k:OK,a:'Так за сценарієм: кожне кільце падає **своєї** секунди.'},
+ {t:'Помилка 1: жовте',n:'yellow: кадр 0 — Y 50, кадр 48 — Y 0',k:V({yellow:[[0,50],[48,0]]}),
+  a:'Жовте рушило одразу й падало 2 с. Перший ромб — у кадрі **24**.'},
+ {t:'Помилка 2: зелене',n:'green: лише кадр 72 — Y 0',k:V({green:[[72,0]]}),
+  a:'Зелене з першого кадру на стрижні. Потрібен ще ромб: кадр **48**, Y **50**.'},
+ {t:'Помилка 3: синє',n:'blue: кадр 24 — Y 6',k:V({blue:[[0,50],[24,6]]}),
+  a:'Синє зависло, жовте в нього врізалось. У кадрі 24 — Y **0**: кільце на своєму місці.'},
+ {t:'Помилка 4: синє',n:'blue: кадр 0 — Y −50',k:V({blue:[[0,-50],[24,0]]}),
+  a:'Синє вилізло з-під сітки. Угору — вісь Y, тому Y = **50**, з плюсом.'}];
+function at(keys,f){if(!keys)return 0;if(f<=keys[0][0])return keys[0][1];const l=keys[keys.length-1];if(f>=l[0])return l[1];
+ for(let i=1;i<keys.length;i++)if(f<=keys[i][0]){const a=keys[i-1],b=keys[i];return a[1]+(b[1]-a[1])*(f-a[0])/(b[0]-a[0]);}return l[1];}
+/* пірамідка збоку: земля — y 196, 1 клітинка = 2,2 px */
+const U=2.2,G=196,CX=120;
+function pyr(k,f){
+ let s='<rect class="ug" x="0" y="'+G+'" width="240" height="110"/><line class="gr" x1="0" y1="'+G+'" x2="240" y2="'+G+'"/>';
+ s+='<rect class="rod" x="'+(CX-U)+'" y="'+(G-20*U)+'" width="'+(2*U)+'" height="'+(20*U)+'" rx="2"/>';
+ RINGS.forEach(([n,y,d,c])=>{const yy=y+at(k[n],f),w=d*U,h=4*U;
+  s+='<rect class="rg" style="fill:'+c+'" x="'+(CX-w/2).toFixed(1)+'" y="'+(G-yy*U-h/2).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="'+(h/2)+'"/>';});
+ return s+'<text class="fr" x="8" y="26">кадр '+Math.round(f)+'</text>';}
+/* часова шкала: кадри 0…72 → x 80…500 */
+const X=f=>80+f*420/72;
+function tl(k,f){
+ let s='';[0,24,48,72].forEach(t=>{s+='<line class="row" x1="'+X(t)+'" y1="14" x2="'+X(t)+'" y2="104"/><text class="tk" x="'+X(t)+'" y="122" text-anchor="middle">'+t+'</text>';});
+ RINGS.slice(1).forEach(([n,,,c],i)=>{const y=30+i*32;
+  s+='<text class="lb" x="4" y="'+(y+6)+'">'+n+'</text><line class="row" x1="80" y1="'+y+'" x2="500" y2="'+y+'"/>';
+  (k[n]||[]).forEach(([t,v])=>{const x=X(t);s+='<polygon class="dm" style="fill:'+c+'" points="'+x+','+(y-9)+' '+(x+9)+','+y+' '+x+','+(y+9)+' '+(x-9)+','+y+'"/>'+
+   '<text class="tk" x="'+(x+(t>60?-12:12))+'" y="'+(y-8)+'" text-anchor="'+(t>60?'end':'start')+'">'+String(v).replace('-','−')+'</text>';});});
+ return s+'<line class="ph" x1="'+X(f)+'" y1="10" x2="'+X(f)+'" y2="108"/>';}
+W.keys34={
+ html:()=>'<div class="k34"><div class="k34-sc"><svg viewBox="0 0 240 300" aria-hidden="true"></svg></div>'+
+   '<div class="k34-r"><div class="k34-p">'+IT.map((x,i)=>'<span>'+(i?i:'✓')+'</span>').join('')+'</div>'+
+   '<div class="k34-c"><div class="k34-t"></div><div class="k34-n"></div><div class="k34-a"></div></div>'+
+   '<div class="k34-tl"><svg viewBox="0 0 512 128" aria-hidden="true"></svg></div></div></div>',
+ mount(r){
+  const [S,T]=r.querySelectorAll('svg'),P=[...r.querySelectorAll('.k34-p span')],
+   ti=r.querySelector('.k34-t'),nn=r.querySelector('.k34-n'),aa=r.querySelector('.k34-a');
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cur=IT[0],raf=0,t0=0,vis=true;
+  const draw=f=>{S.innerHTML=pyr(cur.k,f);T.innerHTML=tl(cur.k,f);};
+  const tick=t=>{if(!r.isConnected)return;if(!t0)t0=t;const s=((t-t0)/1000)%3.8,f=Math.min(72,s*24);draw(f);
+   if(vis)raf=requestAnimationFrame(tick);};
+  const run=()=>{cancelAnimationFrame(raf);if(still||!vis){draw(36);return;}t0=0;raf=requestAnimationFrame(tick);};
+  if('IntersectionObserver' in window)new IntersectionObserver(es=>es.forEach(e=>{vis=e.isIntersecting;run();})).observe(S);
+  function step(i){const n=Math.min(i,8),v=n===0?0:Math.ceil(n/2),ans=n===0||n%2===0;cur=IT[v];
+   P.forEach((p,k)=>{p.classList.toggle('on',k===v);p.classList.toggle('ok',k<v||(k===v&&ans));});
+   ti.textContent=cur.t;nn.textContent=cur.n;aa.innerHTML=ans?B(cur.a):'<span class="q">Що не так? Дивіться на кільця й ромби.</span>';run();}
+  step(0);
+  return{count:8,step}}};
+})();
+}
+{
+/* sections/9-r4/widgets/layers35.js */
+/* ===== 9 клас, урок 9-35 «Поняття про 3D-друк» =====
+   W.layers35 — «Шар за шаром»: що робить слайсер і як друкує FDM-принтер, на прикладі підставки для ручок
+   (завдання 1, с. 199: циліндр 60 мм, стінка 3 мм, висота 120 мм, дно 4 мм — та сама модель, що на знімках Blockbench і Kiri:Moto).
+   Ліворуч — вигляд збоку (розріз), праворуч — вигляд згори на вибраний шар. Кроки:
+   1 модель (STL), 2 слайсер нарізав на шари, 3 шар біля дна — стінки й заповнення, 4 шар угорі — лише стінки,
+   5 друк: головка кладе шар за шаром. Полів у YAML немає. Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксом ly35. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.ly35{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch}'+
+'.ly35-p{border:3px solid var(--line);border-radius:16px;background:var(--paper);padding:8px 10px;display:flex;flex-direction:column;align-items:center}'+
+'.ly35-h{font:800 24px var(--display);color:var(--ink);text-align:center;min-height:32px}'+
+'.ly35 svg{width:100%;height:auto;max-height:370px;display:block}'+
+'.ly35 .pl{fill:var(--line)}'+
+'.ly35 .md{fill:var(--accent-soft,var(--paper));stroke:var(--accent);stroke-width:3;transition:opacity .4s}'+
+'.ly35 .ln{stroke:var(--accent);stroke-width:1.6;opacity:0;transition:opacity .4s}'+
+'.ly35 .cut{stroke:var(--sun);stroke-width:5;opacity:0;transition:opacity .3s}'+
+'.ly35 .pr{fill:var(--accent)}'+
+'.ly35 .grow{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0)}'+
+'.ly35 .noz{opacity:0}'+
+'.ly35 .nz{fill:var(--ink)}.ly35 .nzt{fill:var(--sun);stroke:var(--ink);stroke-width:2}'+
+'.ly35 .ring{fill:none;stroke:var(--accent);stroke-width:9}'+
+'.ly35 .fill{stroke:var(--sun);stroke-width:4;opacity:0;transition:opacity .4s}'+
+'.ly35 .top{opacity:0;transition:opacity .4s}'+
+'.ly35 .path{fill:none;stroke:var(--coral);stroke-width:4;stroke-dasharray:14 10}'+
+'.ly35-a{font-size:22px;line-height:1.3;text-align:center;min-height:58px;color:var(--ink)}'+
+'.ly35-a b{color:var(--accent)}'+
+'.ly35.s1 .ln,.ly35.s2 .ln,.ly35.s3 .ln{opacity:.85}'+
+'.ly35.s2 .cut.c1,.ly35.s3 .cut.c2{opacity:1}'+
+'.ly35.s0 .top,.ly35.s1 .top{opacity:.3}'+
+'.ly35.s2 .top,.ly35.s3 .top,.ly35.s4 .top{opacity:1}.ly35.s2 .fill{opacity:1}'+
+'.ly35.s2 .path,.ly35.s3 .path,.ly35.s4 .path{animation:ly35p 1.2s linear infinite}'+
+'@keyframes ly35p{to{stroke-dashoffset:-48}}'+
+'.ly35.s4 .md{opacity:.25}.ly35.s4 .ln{opacity:0}'+
+'.ly35.s4 .grow{animation:ly35g 7s linear infinite}'+
+'.ly35.s4 .noz{opacity:1;animation:ly35n 7s linear infinite}'+
+'.ly35.s4 .nzx{animation:ly35x .7s ease-in-out infinite alternate}'+
+'@keyframes ly35g{0%{transform:scaleY(0)}85%,100%{transform:scaleY(1)}}'+
+'@keyframes ly35n{0%{transform:translateY(0)}85%,100%{transform:translateY(-196px)}}'+
+'@keyframes ly35x{from{transform:translateX(-80px)}to{transform:translateX(80px)}}'+
+'@media (prefers-reduced-motion:reduce){.ly35.s4 .grow{animation:none;transform:none}.ly35.s4 .noz,.ly35.s4 .nzx{animation:none}}'+
+'.feed .stage .ly35{grid-template-columns:1fr;gap:6px}.feed .stage .ly35-p{padding:4px 6px;border-width:2px}'+
+'.feed .stage .ly35-h{font-size:19px;min-height:0}.feed .stage .ly35-a{font-size:18px;min-height:0}.feed .stage .ly35 svg{max-height:200px}'+
+'</style>');
+/* вигляд збоку: дно y 296…280 (4 мм), стінки 3 мм, висота 120 мм; 1 мм = 1,63 px (≈ 196 px заввишки) */
+const X0=60,X1=220,Y0=296,YT=100,WL=8,BT=11;
+const silhouette='<rect class="md" x="'+X0+'" y="'+YT+'" width="'+(X1-X0)+'" height="'+(Y0-YT)+'" rx="3"/>';
+let lines='';
+for(let y=Y0-8;y>YT;y-=8)lines+='<line class="ln" x1="'+X0+'" x2="'+X1+'" y1="'+y+'" y2="'+y+'"/>';
+const cut=(y,c)=>'<line class="cut '+c+'" x1="'+(X0-14)+'" x2="'+(X1+14)+'" y1="'+y+'" y2="'+y+'"/>';
+/* розріз надрукованого: дно і дві стінки, що ростуть знизу вгору */
+const printed='<g class="grow"><rect class="pr" x="'+X0+'" y="'+(Y0-BT)+'" width="'+(X1-X0)+'" height="'+BT+'"/>'+
+  '<rect class="pr" x="'+X0+'" y="'+YT+'" width="'+WL+'" height="'+(Y0-YT)+'"/>'+
+  '<rect class="pr" x="'+(X1-WL)+'" y="'+YT+'" width="'+WL+'" height="'+(Y0-YT)+'"/></g>';
+const nozzle='<g class="noz"><g class="nzx" style="transform-box:view-box">'+
+  '<rect class="nz" x="'+((X0+X1)/2-18)+'" y="'+(Y0-62)+'" width="36" height="34" rx="4"/>'+
+  '<polygon class="nzt" points="'+((X0+X1)/2-10)+','+(Y0-28)+' '+((X0+X1)/2+10)+','+(Y0-28)+' '+((X0+X1)/2)+','+(Y0-12)+'"/></g></g>';
+const side='<svg viewBox="0 0 280 330">'+silhouette+lines+cut(Y0-5,'c1')+cut(YT+40,'c2')+printed+nozzle+
+  '<rect class="pl" x="20" y="'+Y0+'" width="240" height="14" rx="4"/></svg>';
+/* вигляд згори на шар: зовнішнє коло — стінка; біля дна ще й заповнення сіткою */
+let fill='';
+for(let k=-90;k<=90;k+=18){const h=Math.sqrt(Math.max(0,92*92-k*k));
+  fill+='<line class="fill" x1="'+(140+k)+'" y1="'+(150-h)+'" x2="'+(140+k)+'" y2="'+(150+h)+'"/>';
+  fill+='<line class="fill" x1="'+(140-h)+'" y1="'+(150+k)+'" x2="'+(140+h)+'" y2="'+(150+k)+'"/>';}
+const top='<svg viewBox="0 0 280 300"><g class="top">'+fill+'<circle class="ring" cx="140" cy="150" r="100"/>'+
+  '<circle class="path" cx="140" cy="150" r="114"/></g></svg>';
+const ST=[
+ ['3D-модель','Файл **STL**: лише форма — поверхня з трикутників.'],
+ ['Слайсер нарізав модель','**480 шарів** по 0,25 мм: 120 мм ÷ 0,25 мм.'],
+ ['Шар біля дна','**Стінка** по колу і **заповнення** всередині.'],
+ ['Шар угорі','Лише **стінка**: усередині порожньо.'],
+ ['Друк','Головка кладе **шар за шаром** знизу вгору.']];
+W.layers35={
+ html:()=>'<div class="ly35" id="ly35R"><div class="ly35-p"><div class="ly35-h">Збоку</div>'+side+'</div>'+
+   '<div class="ly35-p"><div class="ly35-h" id="ly35H"></div>'+top+'<div class="ly35-a" id="ly35A"></div></div></div>',
+ mount(r){
+  const R=r.querySelector('#ly35R'),H=r.querySelector('#ly35H'),A=r.querySelector('#ly35A');
+  return{count:ST.length-1,step(i){
+   const k=Math.max(0,Math.min(ST.length-1,i));
+   for(let n=0;n<ST.length;n++)R.classList.toggle('s'+n,n===k);
+   H.textContent=ST[k][0];A.innerHTML=ST[k][1].replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');}};
+ }};
+})();
+}
+{
+/* sections/9-r4/widgets/mesh25.js */
+/* ===== Тривимірна графіка, принципи тривимірного моделювання (урок 9-25) =====
+   W.mesh25 — «З чого складається поверхня 3D-моделі»: куб ABCDA1B1C1D1 (мал. 4.10, с. 147–148) повільно обертається,
+     кроками підсвічуються вершини (8), ребра (12), грані (6), три вершини A, C, A1, яких досить для побудови куба,
+     і поділ граней на трикутники (12) — так модель зберігають програми (у 3D Viewer — Triangles: 12).
+     start?: {k, say} — нульовий крок; steps?: [{k, say}] — рівно 5 підписів кроків 1–5 (інакше — типові нижче).
+   Класи — з префіксом ms25- (CSS віджетів спільний на весь сайт). Кольори — лише змінними теми.
+   Учитель: пробіл або клік — далі. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.ms25{display:flex;gap:18px;flex:1;min-height:0;align-items:stretch}'+
+'.ms25-view{flex:1.25;min-width:0;border:3px solid var(--line);background:var(--paper);display:flex;align-items:center;justify-content:center}'+
+'.ms25-view svg{width:100%;height:100%;max-height:100%}'+
+'.ms25 svg .fc{fill:var(--accent-soft,var(--paper-alt));stroke:none;opacity:0;transition:opacity .4s}'+
+'.ms25 svg .fc.on{opacity:.55}.ms25 svg .fc.hl{fill:var(--sun);opacity:.85}'+
+'.ms25 svg .ed{stroke:var(--muted);stroke-width:3;stroke-linecap:round}'+
+'.ms25 svg .ed.bk{stroke-dasharray:7 8;opacity:.6}'+
+'.ms25 svg .ed.on{stroke:var(--coral);stroke-width:6}'+
+'.ms25 svg .tr{stroke:var(--accent);stroke-width:2.5;stroke-dasharray:6 6}'+
+'.ms25 svg .vx{fill:var(--paper);stroke:var(--ink);stroke-width:3}'+
+'.ms25 svg .vx.on{fill:var(--accent);stroke:var(--ink);r:11}'+
+'.ms25 svg .vx.big{fill:var(--sun);stroke:var(--ink);stroke-width:4}'+
+'.ms25 svg .vx.dim{opacity:.35}'+
+'.ms25 svg text{font:800 27px var(--body);fill:var(--ink);text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--paper);stroke-width:6px}'+
+'.ms25 svg text.dim{opacity:.35}'+
+'.ms25-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}'+
+'.ms25-cnt{display:grid;grid-template-columns:1fr auto;gap:6px 14px;border:3px solid var(--line);background:var(--paper);padding:10px 16px;flex:none}'+
+'.ms25-cnt span{font:700 25px/1.25 var(--body);color:var(--muted);transition:color .3s}'+
+'.ms25-cnt b{font:800 28px/1.2 var(--body);color:var(--muted);text-align:right;min-width:2.2em;opacity:.25;transition:opacity .3s,color .3s}'+
+'.ms25-cnt .on{color:var(--ink);opacity:1}'+
+'.ms25-cap{border:3px solid var(--ink);background:var(--paper-alt);padding:10px 18px;flex:1;min-height:0}'+
+'.ms25-cap b.k{display:block;font:700 18px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}'+
+'.ms25-cap p{font-size:24px;line-height:1.3;margin:0}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .ms25{flex-direction:column;gap:8px}'+
+'.feed .stage .ms25-view{min-height:230px}'+
+'.feed .stage .ms25-cnt{padding:6px 10px;gap:2px 10px}'+
+'.feed .stage .ms25-cnt span{font-size:15px}.feed .stage .ms25-cnt b{font-size:17px}'+
+'.feed .stage .ms25-cap{padding:6px 10px}.feed .stage .ms25-cap b.k{font-size:12px}.feed .stage .ms25-cap p{font-size:16px}'+
+'</style>');
+
+const U=s=>{const t=document.createElement('textarea');t.innerHTML=String(s==null?'':s);return t.value};
+const H=s=>U(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const B=s=>H(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* куб: нижня грань ABCD (y = −1), верхня A1B1C1D1 (y = 1) */
+const NM=['A','B','C','D','A1','B1','C1','D1'];
+const P=[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1],[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]];
+const E=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+/* грані ABCD, A1B1C1D1, AA1B1B, BB1C1C, CC1D1D, AA1D1D — обхід проти годинникової стрілки, якщо дивитися ззовні */
+const F=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[0,3,7,4]];
+const HL=2;   /* грань AA1B1B — приклад у підручнику */
+const SUB={'1':'₁'};
+const lab=n=>n.replace(/1$/,'₁');
+
+const DEF=[
+ {k:'Вершини',say:'Куб має **8 вершин**: A, B, C, D унизу й A₁, B₁, C₁, D₁ угорі.'},
+ {k:'Ребра',say:'**12 ребер** — відрізки між вершинами. Ребро AA₁ має дві вершини: A і A₁.'},
+ {k:'Грані',say:'**6 граней** — плоских ділянок. Грань AA₁B₁B обмежена ребрами AA₁, A₁B₁, B₁B, BA.'},
+ {k:'Опис куба',say:'Досить координат **трьох вершин** — A, C, A₁. Решту програма обчислить сама.'},
+ {k:'Трикутники',say:'Програми ділять кожну грань на **2 трикутники**: у куба їх 12.'}];
+
+W.mesh25={
+ html:d=>'<div class="ms25"><div class="ms25-view"><svg viewBox="0 0 520 470" preserveAspectRatio="xMidYMid meet"></svg></div>'+
+  '<div class="ms25-side"><div class="ms25-cnt">'+
+   '<span>Вершин</span><b>8</b><span>Ребер</span><b>12</b><span>Граней</span><b>6</b><span>Трикутників</span><b>12</b></div>'+
+  '<div class="ms25-cap"><b class="k"></b><p></p></div></div></div>',
+ mount(r,d,api){
+  const S=(d.steps&&d.steps.length===5)?d.steps:DEF,svg=r.querySelector('svg'),CN=[...r.querySelectorAll('.ms25-cnt span, .ms25-cnt b')],
+   CAP=r.querySelector('.ms25-cap'),intro=d.start||{k:'3D-модель куба',say:'Поверхня моделі складається з вершин, ребер і граней.'};
+  let cur=0,ang=0.62,last=0,run=true;
+  r.querySelector('.ms25-view').addEventListener('click',()=>api.setStep(Math.min(5,cur+1)));
+  function proj(p){
+   const c=Math.cos(ang),s=Math.sin(ang),x=p[0]*c+p[2]*s,z=-p[0]*s+p[2]*c,t=0.42,ct=Math.cos(t),st=Math.sin(t),
+    y=p[1]*ct-z*st,z2=p[1]*st+z*ct,k=1/(1+z2*0.12);
+   return [260+x*150*k,235-y*150*k,z2]}
+  function draw(){
+   const Q=P.map(proj);
+   /* грань видима, якщо нормаль дивиться на нас (знак площі у площині екрана) */
+   const vis=F.map(f=>{const a=Q[f[0]],b=Q[f[1]],c=Q[f[2]];return ((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))<0});
+   const back=E.map(([a,b])=>F.every((f,j)=>!(f.includes(a)&&f.includes(b))||!vis[j]));
+   let h='';
+   F.map((f,j)=>[f,j]).filter(([f,j])=>vis[j]).forEach(([f,j])=>{
+    h+='<polygon class="fc'+(cur>=3?' on':'')+(cur===3&&j===HL?' hl':'')+'" points="'+f.map(i=>Q[i][0].toFixed(1)+','+Q[i][1].toFixed(1)).join(' ')+'"/>'});
+   E.forEach(([a,b],j)=>{const hl=cur===2||(cur===3&&F[HL].includes(a)&&F[HL].includes(b)&&Math.abs(F[HL].indexOf(a)-F[HL].indexOf(b))%2===1);
+    h+='<line class="ed'+(back[j]?' bk':'')+(hl?' on':'')+'" x1="'+Q[a][0].toFixed(1)+'" y1="'+Q[a][1].toFixed(1)+'" x2="'+Q[b][0].toFixed(1)+'" y2="'+Q[b][1].toFixed(1)+'"/>'});
+   if(cur===5)F.forEach((f,j)=>{if(!vis[j])return;const a=Q[f[0]],c=Q[f[2]];
+    h+='<line class="tr" x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+c[0].toFixed(1)+'" y2="'+c[1].toFixed(1)+'"/>'});
+   const three=[0,2,4];
+   Q.forEach((q,i)=>{const big=cur===4&&three.includes(i),dim=cur===4&&!big;
+    h+='<circle class="vx'+(cur===1?' on':'')+(big?' big':'')+(dim?' dim':'')+'" cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="'+(big?13:8)+'"/>';
+    const dx=q[0]-260,dy=q[1]-235,L=Math.hypot(dx,dy)||1;
+    h+='<text class="'+(dim?'dim':'')+'" x="'+(q[0]+dx/L*30).toFixed(1)+'" y="'+(q[1]+dy/L*30).toFixed(1)+'">'+lab(NM[i])+'</text>'});
+   svg.innerHTML=h}
+  function tick(t){
+   if(!run)return;
+   if(!r.isConnected){run=false;return}
+   if(last)ang+=Math.min(50,t-last)*0.00022;
+   last=t;draw();requestAnimationFrame(tick)}
+  requestAnimationFrame(tick);
+  function step(i){
+   cur=i;
+   const on=[i>=1,i>=2,i>=3,i>=5];
+   on.forEach((v,j)=>{CN[j*2].classList.toggle('on',v);CN[j*2+1].classList.toggle('on',v)});
+   const s=i>0?S[i-1]:intro;
+   CAP.querySelector('.k').textContent=U(s.k);
+   CAP.querySelector('p').innerHTML=B(s.say);
+   draw()}
+  return{count:5,step}}};
+})();
+}
+{
+/* sections/9-r4/widgets/model30.js */
+/* ===== 9 клас, урок 9-30 «Створення просторових моделей об’єктів з використанням тривимірних примітивів» =====
+   W.model30 — «Що вийде?»: у панелі «Остання дія» Blockbench змінюють одне число примітива — що за тіло вийде?
+   Ліворуч — панель, як у Blockbench (змінене поле підсвічено), праворуч — фігура, що повільно обертається.
+   Крок 0, 2, 4… — питання (фігура «до» зміни, блідо, зі знаком питання), крок 1, 3, 5… — відповідь (нове тіло, назва).
+   Числа й кількість граней — як у справжньому Blockbench (перевірено 01.12.2026, web.blockbench.net). Полів у YAML немає.
+   Пробіл або клік — далі. Кольори — лише змінні теми. Класи з префіксом m30-: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.m30{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px;flex:1;min-height:0}'+
+'.m30-l{display:flex;flex-direction:column;gap:12px;min-height:0}'+
+'.m30-no{font:800 19px var(--body);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}'+
+'.m30-p{border:3px solid var(--line);background:var(--paper);padding:10px 16px;display:flex;flex-direction:column;gap:6px}'+
+'.m30-p b.k{font:700 16px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}'+
+'.m30-r{display:flex;justify-content:space-between;align-items:center;font-size:24px;padding:3px 8px;border-radius:8px}'+
+'.m30-r span:last-child{min-width:74px;text-align:center;font:800 24px var(--display);border:2px solid var(--line);border-radius:8px;padding:1px 8px;background:var(--paper)}'+
+'.m30-r.ch{background:var(--sun-soft,var(--paper-alt))}.m30-r.ch span:last-child{border-color:var(--sun,var(--ink))}'+
+'.m30-r s{color:var(--muted);font-weight:400;margin-right:6px}'+
+'.m30-a{border:3px solid var(--ink);background:var(--paper-alt);padding:10px 16px;min-height:96px}'+
+'.m30-a b.t{display:block;font:800 26px/1.2 var(--display)}'+
+'.m30-a p{font-size:21px;line-height:1.3;margin:4px 0 0}'+
+'.m30-a.q b.t{color:var(--muted)}'+
+'.m30-v{border:3px solid var(--line);background:var(--paper);position:relative;min-height:0;display:flex}'+
+'.m30-v svg{width:100%;height:100%;display:block}'+
+'.m30 .fb{fill:var(--paper);stroke:none}'+
+'.m30 .fc{fill:var(--accent);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}'+
+'.m30 .g{stroke:var(--line);stroke-width:1.5}'+
+'.m30-v.q svg{opacity:.35}'+
+'.m30-qm{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font:800 150px var(--display);color:var(--ink);pointer-events:none}'+
+'.m30-v.q .m30-qm{display:flex}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .m30{grid-template-columns:1fr;gap:6px}'+
+'.feed .stage .m30-v{min-height:190px}'+
+'.feed .stage .m30-r,.feed .stage .m30-r span:last-child{font-size:16px}'+
+'.feed .stage .m30-p{padding:5px 8px;gap:2px}.feed .stage .m30-a{padding:6px 8px;min-height:0}'+
+'.feed .stage .m30-a b.t{font-size:18px}.feed .stage .m30-a p{font-size:15px}.feed .stage .m30-qm{font-size:80px}'+
+'</style>');
+
+/* --- тіла: вершини й грані (як у Blockbench: основа на сітці, вісь Y угору) --- */
+function cone(n){const v=[],f=[],r=4;for(let i=0;i<n;i++){const a=Math.PI*2*i/n+Math.PI/n;v.push([r*Math.cos(a),0,r*Math.sin(a)])}
+ v.push([0,8,0]);const t=n;f.push([...Array(n).keys()]);for(let i=0;i<n;i++)f.push([(i+1)%n,i,t]);return{v,f}}
+function cyl(n,h){const v=[],f=[],r=4;for(let i=0;i<n;i++){const a=Math.PI*2*i/n+Math.PI/n;v.push([r*Math.cos(a),0,r*Math.sin(a)])}
+ for(let i=0;i<n;i++){const p=v[i];v.push([p[0],h,p[2]])}
+ f.push([...Array(n).keys()]);f.push([...Array(n).keys()].map(i=>2*n-1-i));
+ for(let i=0;i<n;i++){const j=(i+1)%n;f.push([j,i,n+i,n+j])}return{v,f}}
+function ico(detail){const p=(1+Math.sqrt(5))/2;let v=[[-1,p,0],[1,p,0],[-1,-p,0],[1,-p,0],[0,-1,p],[0,1,p],[0,-1,-p],[0,1,-p],[p,0,-1],[p,0,1],[-p,0,-1],[-p,0,1]];
+ let f=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+ for(let d=0;d<detail;d++){const m={},nf=[];const mid=(a,b)=>{const k=a<b?a+'_'+b:b+'_'+a;if(m[k]==null){const A=v[a],B=v[b];v.push([(A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2]);m[k]=v.length-1}return m[k]};
+  f.forEach(([a,b,c])=>{const x=mid(a,b),y=mid(b,c),z=mid(c,a);nf.push([a,x,z],[b,y,x],[c,z,y],[x,y,z])});f=nf}
+ v=v.map(q=>{const l=Math.hypot(...q);return[q[0]/l*4.2,q[1]/l*4.2+4.2,q[2]/l*4.2]});return{v,f}}
+
+/* f — панель «Остання дія»: [назва, було, стало]; changed — номер зміненого поля */
+const CASES=[
+ {shape:'Конус',rows:[['Діаметр',8],['Висота',8],['Сторони',12,4]],from:()=>cone(12),to:()=>cone(4),
+  t:'Чотирикутна піраміда',x:'Основа — квадрат, бічні грані — 4 трикутники.'},
+ {shape:'Конус',rows:[['Діаметр',8],['Висота',8],['Сторони',12,3]],from:()=>cone(12),to:()=>cone(3),
+  t:'Трикутна піраміда',x:'Усього **4** грані — усі трикутники (тетраедр).'},
+ {shape:'Циліндр',rows:[['Діаметр',8],['Висота',6],['Сторони',12,4]],from:()=>cyl(12,6),to:()=>cyl(4,6),
+  t:'Прямокутний паралелепіпед',x:'Брусок: **6** граней-прямокутників. Ширину й довжину — на панелі TRANSFORM.'},
+ {shape:'Циліндр',rows:[['Діаметр',8],['Висота',8],['Сторони',12,6]],from:()=>cyl(12,8),to:()=>cyl(6,8),
+  t:'Шестикутна призма',x:'Як олівець: дві основи-шестикутники й 6 бічних граней.'},
+ {shape:'Icosphere',rows:[['Діаметр',4],['Detail',1,0]],from:()=>ico(1),to:()=>ico(0),
+  t:'Ікосаедр',x:'Правильний многогранник з **20** однакових трикутників.'},
+ {shape:'Конус',rows:[['Діаметр',8],['Висота',8],['Сторони',12,32]],from:()=>cone(12),to:()=>cone(32),
+  t:'Майже гладкий конус',x:'Сторін більше — поверхня гладкіша, але граней теж більше.'}];
+
+const U=s=>{const t=document.createElement('textarea');t.innerHTML=String(s==null?'':s);return t.value};
+const B=s=>U(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const N=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]};
+const W0=600,H0=520,SC=30,TILT=.42;
+
+function render(m,ang){
+ const ca=Math.cos(ang),sa=Math.sin(ang),ct=Math.cos(TILT),st=Math.sin(TILT);
+ const tr=p=>{const x=p[0]*ca-p[2]*sa,z=p[0]*sa+p[2]*ca,y=p[1]-4;const y2=y*ct+z*st,z2=-y*st+z*ct;return[x,y2,z2]};
+ const pr=q=>[W0/2+q[0]*SC,H0/2+30-q[1]*SC,q[2]];
+ let out='';
+ for(let i=-8;i<=8;i+=2){const a=pr(tr([i,0,-8])),b=pr(tr([i,0,8])),c=pr(tr([-8,0,i])),d=pr(tr([8,0,i]));
+  out+='<line class="g" x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'"/>'+
+       '<line class="g" x1="'+c[0].toFixed(1)+'" y1="'+c[1].toFixed(1)+'" x2="'+d[0].toFixed(1)+'" y2="'+d[1].toFixed(1)+'"/>'}
+ const V=m.v.map(tr),L=N([-.4,.8,-.45]);
+ m.f.map(f=>{const P=f.map(i=>V[i]);const a=P[0],b=P[1],c=P[2];
+   const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+   const n=N([u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]]);
+   return{P,n,z:P.reduce((s,p)=>s+p[2],0)/P.length}})
+  .sort((a,b)=>b.z-a.z)
+  .forEach(o=>{const pts=o.P.map(pr).map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+   const lum=Math.abs(o.n[0]*L[0]+o.n[1]*L[1]+o.n[2]*L[2]);
+   out+='<polygon class="fb" points="'+pts+'"/><polygon class="fc" style="fill-opacity:'+(.25+.7*lum).toFixed(2)+'" points="'+pts+'"/>'});
+ return out}
+
+W.model30={
+ html:()=>'<div class="m30"><div class="m30-l"><div class="m30-no"></div>'+
+  '<div class="m30-p"><b class="k">Панель «Остання дія»</b><div class="m30-rows"></div></div>'+
+  '<div class="m30-a"><b class="t"></b><p></p></div></div>'+
+  '<div class="m30-v"><svg viewBox="0 0 '+W0+' '+H0+'" preserveAspectRatio="xMidYMid meet"></svg><div class="m30-qm">?</div></div></div>',
+ mount(r,d,api){
+  const S=r.querySelector('svg'),V=r.querySelector('.m30-v'),ROWS=r.querySelector('.m30-rows'),A=r.querySelector('.m30-a'),NO=r.querySelector('.m30-no');
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let model=CASES[0].from(),ang=.5,raf=0,last=0;
+  /* обертається, лише поки слайд видно: інакше зупиняємо, щоб не вантажити комп'ютер дошки */
+  const tick=t=>{if(!r.isConnected)return;if(last)ang+=(t-last)/1000*.45;last=t;S.innerHTML=render(model,ang);raf=requestAnimationFrame(tick)};
+  S.innerHTML=render(model,ang);
+  if(!still&&'IntersectionObserver' in window)new IntersectionObserver(es=>es.forEach(e=>{cancelAnimationFrame(raf);last=0;
+   if(e.isIntersecting)raf=requestAnimationFrame(tick)})).observe(V);
+  function step(k){
+   const i=Math.min(CASES.length-1,k>>1),ans=k%2===1,c=CASES[i];
+   NO.textContent='Фігура '+(i+1)+' з '+CASES.length+' · Форма: '+c.shape;
+   ROWS.innerHTML=c.rows.map(rw=>'<div class="m30-r'+(rw.length>2?' ch':'')+'"><span>'+B(rw[0])+'</span><span>'+
+     (rw.length>2?'<s>'+rw[1]+'</s>'+rw[2]:rw[1])+'</span></div>').join('');
+   model=ans?c.to():c.from();V.classList.toggle('q',!ans);A.classList.toggle('q',!ans);
+   A.querySelector('.t').innerHTML=ans?B(c.t):'Що вийде?';
+   A.querySelector('p').innerHTML=ans?B(c.x):'Подумайте, потім — далі.';
+   S.innerHTML=render(model,ang)}
+  return{count:CASES.length*2-1,step}}};
+})();
+}
+{
+/* sections/9-r4/widgets/parts29.js */
+/* ===== 9 клас, урок 9-29 «Створення просторових моделей об’єктів з використанням тривимірних примітивів» =====
+   W.parts29 — «З яких примітивів?»: 6 моделей, намальованих простими фігурами (вигляд спереду). Крок відкриває відповідь:
+   з яких тривимірних примітивів складено модель і скільки однакових деталей — одну створюємо, решту копіюємо.
+   Приклади — з § 4.3 (автомобіль з чотирма колесами, будинок з однаковими вікнами, ялинка з мал. 4.29) і з уроків 9-26, 9-27.
+   Полів у YAML немає. Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксом pt29: CSS віджетів спільний. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.pt29{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}'+
+'.pt29-c{border:3px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--paper);display:flex;gap:12px;align-items:center;min-height:190px}'+
+'.pt29-c svg{flex:0 0 120px;width:120px;height:120px}'+
+'.pt29-b{display:flex;flex-direction:column;gap:6px;min-width:0}'+
+'.pt29-t{font:800 25px var(--display)}'+
+'.pt29-a{display:none;font-size:20px;line-height:1.3}'+
+'.pt29-a div{margin:2px 0}'+
+'.pt29-c.show .pt29-a{display:block}.pt29-c.show{border-color:var(--accent)}'+
+'.pt29-c.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.pt29-k{display:inline-block;font:800 18px var(--display);padding:1px 8px;border-radius:8px;background:var(--accent);color:var(--paper);margin-left:4px}'+
+'.pt29 .f1{fill:var(--mint)}.pt29 .f2{fill:var(--accent)}.pt29 .f3{fill:var(--coral)}.pt29 .f4{fill:var(--sun)}'+
+'.pt29 .f5{fill:var(--paper);stroke:var(--ink);stroke-width:2}.pt29 svg *{stroke:var(--ink);stroke-width:2;stroke-linejoin:round}'+
+'.feed .stage .pt29{grid-template-columns:1fr;gap:6px}.feed .stage .pt29-c{min-height:0;padding:5px 8px;border-width:2px;gap:8px}'+
+'.feed .stage .pt29-c svg{flex-basis:64px;width:64px;height:64px}.feed .stage .pt29-t{font-size:20px}.feed .stage .pt29-a{font-size:18px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+/* s — малюнок (SVG 120×120), t — назва, a — рядки відповіді, k — скільки разів копіюємо */
+const IT=[
+ {t:'Ялинка',k:2,s:'<rect class="f4" x="53" y="92" width="14" height="22"/><polygon class="f1" points="60,48 22,98 98,98"/>'+
+   '<polygon class="f1" points="60,28 30,74 90,74"/><polygon class="f1" points="60,6 36,52 84,52"/>',
+  a:['**конус × 3** — один і дві копії, більші','**циліндр** — стовбур']},
+ {t:'Автомобіль',k:3,s:'<rect class="f2" x="34" y="34" width="52" height="28"/><rect class="f3" x="8" y="60" width="104" height="30"/>'+
+   '<circle class="f5" cx="32" cy="92" r="14"/><circle class="f5" cx="88" cy="92" r="14"/>',
+  a:['**куб × 2** — корпус і кабіна','**циліндр × 4** — колесо і три копії']},
+ {t:'Будинок',k:3,s:'<rect class="f4" x="18" y="54" width="84" height="58"/><polygon class="f3" points="60,8 8,56 112,56"/>'+
+   '<rect class="f5" x="30" y="64" width="20" height="16"/><rect class="f5" x="70" y="64" width="20" height="16"/>'+
+   '<rect class="f5" x="30" y="88" width="20" height="16"/><rect class="f5" x="70" y="88" width="20" height="16"/>',
+  a:['**куб** — стіни, **піраміда** — дах','**куб × 4** — вікно і три копії']},
+ {t:'Стілець',k:3,s:'<rect class="f2" x="26" y="10" width="12" height="60"/><rect class="f2" x="26" y="62" width="70" height="12"/>'+
+   '<rect class="f4" x="28" y="74" width="10" height="38"/><rect class="f4" x="84" y="74" width="10" height="38"/>',
+  a:['**куб** — сидіння, **куб** — спинка','**куб × 4** — ніжка і три копії']},
+ {t:'Сніговик',k:1,s:'<circle class="f5" cx="60" cy="90" r="24"/><circle class="f5" cx="60" cy="50" r="18"/><circle class="f5" cx="60" cy="20" r="13"/>'+
+   '<polygon class="f3" points="62,20 62,26 84,23"/><circle class="f2" cx="55" cy="16" r="3"/><circle class="f2" cx="66" cy="16" r="3"/>',
+  a:['**сфера × 3** — різних розмірів','**конус** — ніс, **сфера × 2** — очі: одне око і копія']},
+ {t:'Світлофор',k:2,s:'<rect class="f5" x="54" y="78" width="12" height="36"/><rect class="f2" x="38" y="4" width="44" height="76" rx="6"/>'+
+   '<circle class="f3" cx="60" cy="20" r="9"/><circle class="f4" cx="60" cy="42" r="9"/><circle class="f1" cx="60" cy="64" r="9"/>',
+  a:['**куб** — корпус, **циліндр** — стовп','**сфера × 3** — вогник і дві копії']}];
+W.parts29={
+ html:()=>'<div class="pt29">'+IT.map((x,i)=>'<div class="pt29-c" id="pt29C'+i+'"><svg viewBox="0 0 120 120" aria-hidden="true">'+x.s+'</svg>'+
+   '<div class="pt29-b"><div class="pt29-t">'+x.t+'</div><div class="pt29-a">'+x.a.map(l=>'<div>'+B(l)+'</div>').join('')+
+   '<div>копій:<span class="pt29-k">'+x.k+'</span></div></div></div></div>').join('')+'</div>',
+ mount(r){
+  const q=k=>r.querySelector('#pt29C'+k);
+  return{count:IT.length,step(i){IT.forEach((_,k)=>{const c=q(k);c.classList.toggle('show',k<i);c.classList.toggle('cur',k===i&&i<IT.length);});}};
+ }};
+})();
+}
+{
+/* sections/9-r4/widgets/transform27.js */
+/* ===== 9 клас, урок 9-27 «Додавання тривимірних примітивів. Переміщення, масштабування, обертання» =====
+   W.transform27 — «Яке перетворення?»: 6 змін чисел на панелі TRANSFORM у Blockbench (Позиція, Розмір, Обертання)
+   для циліндра діаметром 4 і висотою 8. Крок — відповідь: переміщення, масштабування або обертання, і що сталося з об’єктом.
+   Числа — справжні значення Blockbench (перевірено 30.11.2026, web.blockbench.net). Полів у YAML немає.
+   Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксом tf27: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.tf27{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}'+
+'.tf27-c{border:3px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:8px;min-height:210px}'+
+'.tf27-r{font:800 22px var(--display);color:var(--muted)}'+
+'.tf27-v{display:flex;align-items:center;gap:8px;font:800 26px var(--display);flex-wrap:wrap}'+
+'.tf27-n{display:inline-flex;gap:4px}'+
+'.tf27-n span{min-width:38px;text-align:center;padding:2px 6px;border-radius:8px;background:var(--line-soft,var(--paper));border:2px solid var(--line)}'+
+'.tf27-n span.ch{border-color:var(--sun);background:var(--sun-soft,var(--paper))}'+
+'.tf27-ar{color:var(--muted)}'+
+'.tf27-a{display:none;font-size:21px;line-height:1.3}'+
+'.tf27-c.show .tf27-a{display:block}'+
+'.tf27-k{display:inline-block;font:800 21px var(--display);padding:2px 10px;border-radius:9px;margin-right:6px;color:var(--paper)}'+
+'.tf27-c.show.t0{border-color:var(--accent)}.tf27-c.t0 .tf27-k{background:var(--accent)}'+
+'.tf27-c.show.t1{border-color:var(--mint)}.tf27-c.t1 .tf27-k{background:var(--mint)}'+
+'.tf27-c.show.t2{border-color:var(--coral)}.tf27-c.t2 .tf27-k{background:var(--coral)}'+
+'.tf27-c.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.tf27-c b{color:var(--ink)}'+
+'.feed .stage .tf27{grid-template-columns:1fr;gap:6px}.feed .stage .tf27-c{min-height:0;padding:5px 8px;border-width:2px;gap:3px}'+
+'.feed .stage .tf27-r{font-size:18px}.feed .stage .tf27-v{font-size:20px}.feed .stage .tf27-n span{min-width:28px;padding:0 4px}'+
+'.feed .stage .tf27-a{font-size:20px}.feed .stage .tf27-k{font-size:18px;padding:1px 7px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const K=['Переміщення','Масштабування','Обертання'];
+/* r — рядок панелі, a — було, b — стало (X, Y, Z), t — номер відповіді в K, x — пояснення */
+const IT=[
+ {r:'Позиція',a:[0,0,0],b:[4,0,0],t:0,x:'на **4** уздовж осі X — точка (4; 0; 0).'},
+ {r:'Розмір',a:[4,8,4],b:[4,16,4],t:1,x:'висота **вдвічі більша**: Y — вісь угору.'},
+ {r:'Обертання',a:[0,0,0],b:[45,0,0],t:2,x:'навколо осі X на **45°** — циліндр нахилився.'},
+ {r:'Позиція',a:[0,0,0],b:[0,8,0],t:0,x:'на **8** угору — став на інший циліндр висотою 8.'},
+ {r:'Розмір',a:[4,8,4],b:[8,8,8],t:1,x:'удвічі **ширший**, висота та сама.'},
+ {r:'Обертання',a:[0,0,0],b:[0,90,0],t:2,x:'навколо осі Y — **на око не видно**: циліндр круглий.'}];
+const N=(v,o)=>'<span class="tf27-n">'+v.map((n,i)=>'<span'+(o&&o[i]!==n?' class="ch"':'')+'>'+n+'</span>').join('')+'</span>';
+W.transform27={
+ html:()=>'<div class="tf27">'+IT.map((x,i)=>'<div class="tf27-c t'+x.t+'" id="tf27C'+i+'"><div class="tf27-r">'+x.r+'</div>'+
+   '<div class="tf27-v">'+N(x.a)+'<span class="tf27-ar">→</span>'+N(x.b,x.a)+'</div>'+
+   '<div class="tf27-a"><span class="tf27-k">'+K[x.t]+'</span>'+B(x.x)+'</div></div>').join('')+'</div>',
+ mount(r){
+  const q=k=>r.querySelector('#tf27C'+k);
+  return{count:IT.length,step(i){IT.forEach((_,k)=>{const c=q(k);c.classList.toggle('show',k<i);c.classList.toggle('cur',k===i&&i<IT.length);});}};
+ }};
+})();
+}
+{
+/* sections/9-r4/widgets/views28.js */
+/* ===== Принципи тривимірної навігації (урок 9-28) =====
+   W.views28 — «Одна сцена — різні вигляди»: три однакові будиночки в ряд уздовж осі Z (як «вулиця» на знімку Blockbench)
+     показано в перспективній і ортогональній проєкціях, потім спереду, справа й згори (§ 4.2, с. 160–161, мал. 4.22).
+     Камера переходить плавно. Поля YAML (усі необов’язкові): views: [{t, x, k?}] — назва, пояснення, підказка «де в Blockbench»
+     (рівно 5, порядок як нижче). Кроки: 0 перспектива, 1 ортогональна, 2 спереду, 3 справа, 4 згори.
+   Класи — з префіксом v28- (CSS віджетів спільний на весь сайт). Кольори — лише змінними теми.
+   Учитель: пробіл або клік — далі. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.v28{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}'+
+'.v28-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;flex:none}'+
+'.v28-tab{border:3px solid var(--line);background:var(--paper);padding:6px 8px;text-align:center;font:800 21px/1.15 var(--body);'+
+  'color:var(--muted);transition:border-color .3s,background .3s,color .3s;cursor:pointer}'+
+'.v28-tab.v28-on{border-color:var(--ink);background:var(--sun-soft,var(--paper-alt));color:var(--ink)}'+
+'.v28-tab.v28-was{color:var(--ink)}'+
+'.v28-view{flex:1;min-height:0;border:3px solid var(--line);background:var(--paper);position:relative;display:flex}'+
+'.v28-view>svg{width:100%;height:100%;display:block}'+
+'.v28 .g{stroke:var(--line);stroke-width:1.5}'+
+'.v28 .ax{stroke-width:4;stroke-linecap:round}'+
+'.v28 .ax-x{stroke:var(--coral,var(--pink))}.v28 .ax-y{stroke:var(--mint)}.v28 .ax-z{stroke:var(--sky,var(--accent))}'+
+'.v28 .fb{fill:var(--paper);stroke:none}'+
+'.v28 .fc{stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round}'+
+'.v28 .w{fill:var(--accent)}.v28 .r{fill:var(--sun,var(--accent))}'+
+'.v28 .t0{fill-opacity:.22}.v28 .t1{fill-opacity:.45}.v28 .t2{fill-opacity:.7}.v28 .t3{fill-opacity:.95}'+
+'.v28-cap{border:3px solid var(--ink);background:var(--paper-alt);padding:8px 18px;flex:none}'+
+'.v28-cap b.k{display:block;font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}'+
+'.v28-cap p{font-size:23px;line-height:1.28;margin:0}'+
+'.v28-cap p small{display:block;font-size:19px;color:var(--muted);margin-top:2px}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .v28-tab{font-size:11px;padding:3px 1px;border-width:2px}'+
+'.feed .stage .v28-view{min-height:200px}'+
+'.feed .stage .v28-cap{padding:5px 8px}'+
+'.feed .stage .v28-cap p{font-size:15px}.feed .stage .v28-cap p small{font-size:12px}.feed .stage .v28-cap b.k{font-size:11px}'+
+'</style>');
+
+const U=s=>{const t=document.createElement('textarea');t.innerHTML=String(s==null?'':s);return t.value};
+const H=s=>U(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const B=s=>H(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+const DEF=[
+ {t:'Перспектива',x:'Як на фото: **ближчий** будинок більший, **дальні** — менші.',k:'Так Blockbench показує сцену спочатку.'},
+ {t:'Ортогонально',x:'Той самий ракурс, але будинки **однакові**: розмір не залежить від відстані.',k:'Blockbench: ☰ → Орфографія.'},
+ {t:'Спереду',x:'Дивимося вздовж осі **Z**: видно лише ближчий будинок, решта сховались за ним.',k:'Навігатор: кружечок Z (Південь).'},
+ {t:'Справа',x:'Дивимося вздовж осі **X**: видно весь ряд, і всі будинки однакові.',k:'Навігатор: кружечок X (Схід).'},
+ {t:'Згори',x:'Дивимося вздовж осі **Y**: дахи — квадрати з діагоналями.',k:'Навігатор: кружечок Y (Верх).'}];
+
+/* сцена: три будиночки (стіни 8 × 7 × 8, дах-піраміда) уздовж осі Z */
+const V=(x,y,z)=>[x,y,z];
+const HOUSES=[8,-8,-24].map(cz=>{
+ const a=-4,b=4,z0=cz-4,z1=cz+4,h=7,o=5.5,top=11.5;
+ const c=[V(a,0,z0),V(b,0,z0),V(b,h,z0),V(a,h,z0),V(a,0,z1),V(b,0,z1),V(b,h,z1),V(a,h,z1)];
+ const q=[V(-o,h,cz-o),V(o,h,cz-o),V(o,h,cz+o),V(-o,h,cz+o)],P=V(0,top,cz);
+ return {c:[0,4,cz],faces:[
+  {p:[c[0],c[3],c[2],c[1]],k:'w',n:[0,0,-1]},{p:[c[4],c[5],c[6],c[7]],k:'w',n:[0,0,1]},
+  {p:[c[0],c[4],c[7],c[3]],k:'w',n:[-1,0,0]},{p:[c[1],c[2],c[6],c[5]],k:'w',n:[1,0,0]},
+  {p:[c[0],c[1],c[5],c[4]],k:'w',n:[0,-1,0]},
+  {p:[q[0],q[1],q[2],q[3]],k:'r',n:[0,-1,0]},
+  {p:[q[0],P,q[1]],k:'r',n:[0,.73,-1]},{p:[q[2],P,q[3]],k:'r',n:[0,.73,1]},
+  {p:[q[3],P,q[0]],k:'r',n:[-1,.73,0]},{p:[q[1],P,q[2]],k:'r',n:[1,.73,0]}]}});
+
+const N=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]};
+const X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const D=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const L=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
+/* вигляди: напрям на камеру, «верх» екрана, перспектива (1) чи ортогонально (0) */
+const CAMS=[
+ {d:N([1.25,.8,1.5]),u:[0,1,0],w:1},{d:N([1.25,.8,1.5]),u:[0,1,0],w:0},
+ {d:[0,0,1],u:[0,1,0],w:0},{d:[1,0,0],u:[0,1,0],w:0},{d:[0,1,0],u:[-1,0,0],w:0}];
+const TGT=[0,5,-8],DIST=46,FOC=760,W0=1000,H0=520;
+
+function render(cam){
+ const d=N(cam.d),r=N(X(cam.u,d)),u=X(d,r);
+ const k=FOC/DIST;
+ const pr=p=>{const q=[p[0]-TGT[0],p[1]-TGT[1],p[2]-TGT[2]];const x=D(q,r),y=D(q,u),z=D(q,d);
+  const s=cam.w*FOC/Math.max(8,DIST-z)+(1-cam.w)*k;return[W0/2+x*s,H0/2+28-y*s,DIST-z]};
+ let out='';
+ /* сітка на «підлозі» y = 0 */
+ for(let i=-20;i<=20;i+=4){const a=pr([i,0,-40]),b=pr([i,0,24]),c=pr([-20,0,i*1.6-8]),e=pr([20,0,i*1.6-8]);
+  out+='<line class="g" x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'"/>'+
+       '<line class="g" x1="'+c[0].toFixed(1)+'" y1="'+c[1].toFixed(1)+'" x2="'+e[0].toFixed(1)+'" y2="'+e[1].toFixed(1)+'"/>'}
+ /* осі з початку координат: X — червона, Y — зелена, Z — синя */
+ const o=pr([0,0,0]);
+ [['x',[14,0,0]],['y',[0,16,0]],['z',[0,0,16]]].forEach(([n,p])=>{const e=pr(p);
+  if(Math.hypot(e[0]-o[0],e[1]-o[1])>4)out+='<line class="ax ax-'+n+'" x1="'+o[0].toFixed(1)+'" y1="'+o[1].toFixed(1)+'" x2="'+e[0].toFixed(1)+'" y2="'+e[1].toFixed(1)+'"/>'});
+ /* будиночки: дальній — першим; у кожному лише грані, повернуті до глядача */
+ const camPos=[TGT[0]+d[0]*DIST,TGT[1]+d[1]*DIST,TGT[2]+d[2]*DIST];
+ const hs=HOUSES.map(h=>({h,dist:Math.hypot(h.c[0]-camPos[0],h.c[1]-camPos[1],h.c[2]-camPos[2])})).sort((a,b)=>b.dist-a.dist);
+ hs.forEach(({h})=>{
+  const vis=h.faces.map(f=>{const pts=f.p.map(pr);let s=0;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];s+=a[0]*b[1]-b[0]*a[1]}
+   const n=N(f.n),lum=n[1]>.3?3:Math.abs(n[0])>Math.abs(n[2])?1:2;return{f,pts,s,lum,mz:pts.reduce((m,p)=>m+p[2],0)/pts.length}})
+   .filter(v=>v.s<-1).sort((a,b)=>b.mz-a.mz);
+  vis.forEach(v=>{const P=v.pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+   out+='<polygon class="fb" points="'+P+'"/><polygon class="fc '+v.f.k+' t'+(v.f.k==='r'?Math.min(3,v.lum):v.lum-1)+'" points="'+P+'"/>'})});
+ return out}
+
+W.views28={
+ html:d=>{const M=(d.views&&d.views.length===5)?d.views:DEF;
+  return '<div class="v28"><div class="v28-tabs">'+M.map(m=>'<div class="v28-tab">'+H(m.t)+'</div>').join('')+'</div>'+
+   '<div class="v28-view"><svg viewBox="0 0 '+W0+' '+H0+'" preserveAspectRatio="xMidYMid meet"></svg></div>'+
+   '<div class="v28-cap"><b class="k"></b><p></p></div></div>'},
+ mount(r,d,api){
+  const M=(d.views&&d.views.length===5)?d.views:DEF,T=[...r.querySelectorAll('.v28-tab')],S=r.querySelector('svg'),CAP=r.querySelector('.v28-cap');
+  let cur={d:CAMS[0].d.slice(),u:CAMS[0].u.slice(),w:CAMS[0].w},raf=0;
+  S.innerHTML=render(cur);
+  T.forEach((t,j)=>t.addEventListener('click',e=>{e.stopPropagation();api.setStep(j)}));
+  function go(i){
+   cancelAnimationFrame(raf);
+   const a={d:cur.d.slice(),u:cur.u.slice(),w:cur.w},b=CAMS[i],t0=performance.now(),dur=matchMedia('(prefers-reduced-motion: reduce)').matches?1:750;
+   const tick=t=>{let k=Math.min(1,(t-t0)/dur);k=k*k*(3-2*k);
+    cur={d:N(L(a.d,b.d,k)),u:N(L(a.u,b.u,k)),w:a.w+(b.w-a.w)*k};S.innerHTML=render(cur);if(k<1)raf=requestAnimationFrame(tick)};
+   raf=requestAnimationFrame(tick)}
+  function step(i){
+   T.forEach((t,j)=>{t.classList.toggle('v28-on',j===i);t.classList.toggle('v28-was',j<i)});
+   const m=M[i];CAP.querySelector('.k').textContent=U(m.t);
+   CAP.querySelector('p').innerHTML=B(m.x)+(m.k?'<small>'+B(m.k)+'</small>':'');
+   go(i)}
+  return{count:4,step}}};
+})();
+}
+{
+/* sections/9-r5/widgets/antivirus39.js */
+/* ===== Програми протидії шкідливим програмам (урок 9-39) =====
+   W.antivirus39 — «Який модуль спрацював?»: угорі картка-загроза (що сталося), нижче — модулі антивіруса сіткою 3×3.
+     Клас називає модуль, пробіл — модуль підсвічується, на картці — штамп «ЗУПИНЕНО: <модуль>». Модулі — за § 5.3 (с. 227).
+     cats: [{t, x?: коротка підказка}] — модулі; items: [{t: що сталося, c: номер модуля з 0, x?: пояснення}];
+     start?: {k, say} — нульовий крок; ask?: текст питання (за замовчуванням «Який модуль антивіруса спрацював?»).
+     Кроки: для кожної ситуації два — питання і відповідь.
+   Класи — з префіксом av39- (CSS віджетів спільний на весь сайт). Кольори — лише змінними теми.
+   Учитель: пробіл або клік — далі. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.av39{display:flex;flex-direction:column;gap:9px;flex:1;min-height:0;justify-content:center}'+
+'.av39-thr{position:relative;align-self:center;width:86%;flex:none;min-height:70px;border:4px dashed var(--ink);background:var(--paper);'+
+  'padding:6px 22px 8px 64px;display:flex;align-items:center;font:700 22px/1.25 var(--body);color:var(--ink);transition:background .3s,border-style .3s}'+
+'.av39-thr::before{content:"!";position:absolute;left:14px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;'+
+  'background:var(--coral);color:var(--paper);font:900 26px/36px var(--body);text-align:center}'+
+'.av39-thr.av39-q{background:var(--sun-soft,var(--paper-alt))}'+
+'.av39-thr.av39-ok{border-style:solid;background:var(--mint-soft,var(--paper-alt))}'+
+'.av39-thr.av39-ok::before{content:"✓";background:var(--ink)}'+
+'.av39-thr.av39-end{visibility:hidden}'+
+'.av39-st{position:absolute;right:10px;bottom:-14px;border:3px solid var(--ink);background:var(--paper);padding:1px 10px;'+
+  'font:800 15px/1.3 var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);transform:rotate(-3deg);animation:av39s .5s}'+
+'@keyframes av39s{0%{transform:scale(1.8) rotate(-3deg);opacity:0}100%{transform:rotate(-3deg);opacity:1}}'+
+'.av39-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:none}'+
+'.av39-c{border:3px solid var(--line);background:var(--paper);padding:4px 10px 5px;display:flex;flex-direction:column;gap:0;'+
+  'transition:border-color .3s,background .3s,box-shadow .3s}'+
+'.av39-c>small{font:800 18px/1.15 var(--body);color:var(--ink)}'+
+'.av39-c>i{font:400 15px/1.2 var(--body);font-style:normal;color:var(--muted)}'+
+'.av39-c.av39-used{border-color:var(--ink)}'+
+'.av39-c.av39-hl{border-color:var(--ink);background:var(--sun-soft,var(--paper-alt));box-shadow:inset 0 0 0 2px var(--ink)}'+
+'.av39-cap{border:3px solid var(--ink);background:var(--paper-alt);padding:8px 18px;flex:none}'+
+'.av39-cap b.k{display:block;font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}'+
+'.av39-ask b.k{color:var(--coral)}'+
+'.av39-cap p{font-size:21px;line-height:1.25;margin:0}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .av39-grid{grid-template-columns:1fr 1fr;gap:5px}'+
+'.feed .stage .av39-c{min-height:0;padding:3px 7px 4px}.feed .stage .av39-c>small{font-size:14px}.feed .stage .av39-c>i{font-size:12px}'+
+'.feed .stage .av39-thr{font-size:16px;padding:6px 10px 10px 46px;min-height:0;width:100%}'+
+'.feed .stage .av39-thr::before{width:26px;height:26px;font-size:18px;line-height:26px;left:10px}'+
+'.feed .stage .av39-st{font-size:11px;bottom:-11px}.feed .stage .av39-cap p{font-size:16px}'+
+'</style>');
+
+/* збірка вже екранує рядки YAML (&gt;) — спершу повертаємо символи, потім екрануємо один раз */
+const U=s=>{const t=document.createElement('textarea');t.innerHTML=String(s==null?'':s);return t.value};
+const H=s=>U(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const B=s=>H(s).replace(/&lt;(\/?)b&gt;/g,'<$1b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+W.antivirus39={
+ html:d=>'<div class="av39"><div class="av39-thr av39-end"><span class="av39-t"></span></div><div class="av39-grid">'+
+   (d.cats||[]).map(c=>'<div class="av39-c"><small>'+H(c.t)+'</small>'+(c.x?'<i>'+H(c.x)+'</i>':'')+'</div>').join('')+
+   '</div><div class="av39-cap"><b class="k"></b><p></p></div></div>',
+ mount(r,d,api){
+  const items=d.items||[],cats=d.cats||[],C=[...r.querySelectorAll('.av39-c')],T=r.querySelector('.av39-thr'),
+   TX=r.querySelector('.av39-t'),CAP=r.querySelector('.av39-cap'),
+   intro=d.start||{k:'Який модуль спрацював?',say:'Прочитайте, що сталося, і назвіть модуль антивіруса.'};
+  function step(i){
+   const j=Math.floor((i-1)/2),ask=i>0&&i%2===1,done=i===0?0:(ask?j:j+1),it=items[j]||{};
+   C.forEach((c,n)=>{c.classList.toggle('av39-used',items.slice(0,done).some(x=>x.c===n));
+     c.classList.toggle('av39-hl',!ask&&i>0&&it.c===n)});
+   T.querySelectorAll('.av39-st').forEach(e=>e.remove());
+   T.classList.toggle('av39-end',i===0);T.classList.toggle('av39-q',ask);T.classList.toggle('av39-ok',i>0&&!ask);
+   TX.textContent=i===0?'':(j+1)+'. '+U(it.t);
+   if(i>0&&!ask){const s=document.createElement('span');s.className='av39-st';
+     s.textContent='Зупинено: '+U((cats[it.c]||{}).t||'');T.appendChild(s)}
+   CAP.classList.toggle('av39-ask',ask);
+   let k,say;
+   if(i===0){k=intro.k;say=intro.say}
+   else if(ask){k='Хто зупинить?';say=d.ask||'Який модуль антивіруса спрацював? Назвіть його.'}
+   else{k=U((cats[it.c]||{}).t||'');say=it.x||''}
+   CAP.querySelector('.k').textContent=U(k||'');CAP.querySelector('p').innerHTML=B(say||'')}
+  return{count:items.length*2,step}}};
+})();
+}
+{
+/* sections/9-r5/widgets/bezpeka4.js */
+/* ===== Етикет і безпека електронного спілкування (урок 7-4) =====
+   W.lyst74 — «Що не так з цим листом?» (етикет) і W.fish74 — «Ознаки фішингу»: той самий лист-розбір.
+     mail: {label?, vid?, komu?, tema?, text: [абзаци], files?: [імена]}; fixed?: те саме — виправлений лист;
+     у рядках позначки [[N|фрагмент]] або [[N|фрагмент|підказка під ним]] (N — номер ознаки);
+     side?: заголовок списку праворуч; steps: [{k, say, n?: номер у списку, hl?: [номери позначок], ask?, fix?: true}].
+   W.parol74 — «Скільки варіантів перебрати?»: паролі по одному зі смугою «наскільки довго підбирати».
+     speed: підпис угорі; rows: [{p, x, v, t, w: ширина смуги 0–100, bad?, good?}];
+     steps: [{k, say, show: скільки рядків видно, hl?: номер рядка з 0, ask?}].
+   Класи — з префіксом ml74-/pw74- (CSS віджетів спільний на весь сайт).
+   Учитель: пробіл або клік — далі. Кольори — лише змінними теми. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.ml74,.pw74{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;justify-content:center}'+
+'.ml74-cap,.pw74-cap{border:3px solid var(--ink);background:var(--paper-alt);padding:8px 18px;flex:none}'+
+'.ml74-cap b.k,.pw74-cap b.k{display:block;font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}'+
+'.ml74-ask b.k,.pw74-ask b.k{color:var(--coral)}'+
+'.ml74-cap p,.pw74-cap p{font-size:23px;line-height:1.28;margin:0}'+
+/* лист */
+'.ml74-row{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;flex:none;align-items:stretch}'+
+'.ml74-box{border:3px solid var(--ink);background:var(--paper);padding:6px 16px 8px;display:flex;flex-direction:column;gap:4px}'+
+'.ml74-box.ml74-off{display:none}'+
+'.ml74-box>small,.ml74-side>small{font:700 16px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}'+
+'.ml74-fixed{border-color:var(--mint,var(--ink))}.ml74-fixed>small{color:var(--ink)}'+
+'.ml74-l{display:flex;gap:10px;align-items:baseline;border-bottom:2px solid var(--line);padding-bottom:2px;font:600 21px/1.22 var(--body);color:var(--ink)}'+
+'.ml74-l i{font-style:normal;flex:none;width:56px;color:var(--muted)}'+
+'.ml74-l span.ml74-v{flex:1;min-width:0;overflow-wrap:anywhere}'+
+'.ml74-t{font:500 21px/1.3 var(--body);color:var(--ink)}.ml74-t p{margin:0 0 2px}'+
+'.ml74-files{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}'+
+'.ml74-file{border:2px solid var(--ink);border-radius:18px;padding:1px 12px;font:700 17px var(--mono);color:var(--ink);background:var(--paper-alt)}'+
+'.ml74-m{border-radius:4px;transition:background .3s,box-shadow .3s;box-decoration-break:clone;-webkit-box-decoration-break:clone}'+
+'.ml74-m.ml74-seen{box-shadow:inset 0 -3px 0 var(--coral)}'+
+'.ml74-m.ml74-hl{background:var(--sun-soft,var(--paper-alt));box-shadow:0 0 0 3px var(--coral)}'+
+'.ml74-m.ml74-b1.ml74-seen:before,.ml74-m.ml74-b1.ml74-hl:before{content:attr(data-m);display:inline-block;width:24px;height:24px;line-height:24px;'+
+  'margin-right:5px;border-radius:50%;background:var(--coral);color:var(--paper);font:800 15px/24px var(--body);text-align:center;vertical-align:2px}'+
+'.ml74-tip{display:none;font:700 18px/1.3 var(--mono);color:var(--coral);margin-top:2px}'+
+'.ml74-m.ml74-hl .ml74-tip{display:block}'+
+'.ml74-side{border:3px solid var(--line);background:var(--paper);padding:8px 14px;display:flex;flex-direction:column;gap:6px}'+
+'.ml74-side ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}'+
+'.ml74-side li{display:flex;gap:8px;align-items:baseline;font:700 21px/1.25 var(--body);color:var(--ink);animation:ml74f .9s}'+
+'.ml74-side li i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--coral);color:var(--paper);font:800 15px/24px var(--body);text-align:center}'+
+'.ml74-side li.ml74-now{background:var(--sun-soft,var(--paper-alt))}'+
+'@keyframes ml74f{0%{background:var(--sun)}100%{}}'+
+/* пароль */
+'.pw74-top{font:600 21px/1.3 var(--body);color:var(--muted);flex:none}'+
+'.pw74-list{display:flex;flex-direction:column;gap:6px;flex:none}'+
+'.pw74-r{display:grid;grid-template-columns:230px 190px minmax(0,1fr) 220px;gap:14px;align-items:center;border:3px solid var(--line);background:var(--paper);padding:3px 12px;transition:opacity .3s,border-color .3s}'+
+'.pw74-r.pw74-no{visibility:hidden}'+
+'.pw74-r.pw74-hl{border-color:var(--ink)}'+
+'.pw74-r code{font:800 23px var(--mono);color:var(--ink);overflow-wrap:anywhere}'+
+'.pw74-r small{font:600 18px/1.2 var(--body);color:var(--muted)}'+
+'.pw74-bar{height:22px;border:2px solid var(--ink);background:var(--paper-alt);position:relative}'+
+'.pw74-bar span{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);transition:width .8s ease}'+
+'.pw74-r.pw74-bad .pw74-bar span{background:var(--coral)}.pw74-r.pw74-good .pw74-bar span{background:var(--mint,var(--accent))}'+
+'.pw74-v{font:700 18px/1.2 var(--body);color:var(--muted)}'+
+'.pw74-t{font:800 21px/1.2 var(--body);color:var(--ink);text-align:right}'+
+'.pw74-r.pw74-bad .pw74-t{color:var(--coral)}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .ml74-row{grid-template-columns:1fr;gap:10px}'+
+'.feed .stage .ml74-l{font-size:16px}.feed .stage .ml74-l i{width:44px}.feed .stage .ml74-t{font-size:16px}'+
+'.feed .stage .ml74-file{font-size:14px}.feed .stage .ml74-tip{font-size:14px}.feed .stage .ml74-side li{font-size:16px}'+
+'.feed .stage .ml74-cap p,.feed .stage .pw74-cap p{font-size:19px}'+
+'.feed .stage .pw74-r{grid-template-columns:1fr auto;gap:4px 10px}'+
+'.feed .stage .pw74-bar{grid-column:1/-1;height:14px}.feed .stage .pw74-r code{font-size:18px}'+
+'.feed .stage .pw74-r small,.feed .stage .pw74-v{font-size:14px}.feed .stage .pw74-t{font-size:16px}.feed .stage .pw74-top{font-size:16px}'+
+'</style>');
+
+/* збірка вже екранує рядки YAML (&gt;) — спершу повертаємо символи, потім екрануємо один раз */
+const U=s=>{const t=document.createElement('textarea');t.innerHTML=String(s==null?'':s);return t.value};
+const E=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/&lt;(\/?)b&gt;/g,'<$1b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const B=s=>E(U(s));
+const H=s=>U(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+/* [[N|фрагмент|підказка]] → позначка; перша позначка з номером N отримує кружечок */
+function MK(s,seen){s=U(s);let out='',last=0,m;const re=/\[\[(\d+)\|([^|\]]+?)(?:\|([^\]]+?))?\]\]/g;
+  while((m=re.exec(s))){out+=E(s.slice(last,m.index));
+   const first=seen&&!seen[m[1]];if(seen)seen[m[1]]=1;
+   out+='<span class="ml74-m'+(first?' ml74-b1':'')+'" data-m="'+m[1]+'">'+E(m[2])+
+     (m[3]?'<span class="ml74-tip">'+E(m[3])+'</span>':'')+'</span>';last=re.lastIndex}
+  return out+E(s.slice(last))}
+function caption(c,s,ask){c.classList.toggle(ask,!!s.ask);
+  c.querySelector('.k').textContent=U(s.k||'');c.querySelector('p').innerHTML=B(s.say||'')}
+const CAP=p=>'<div class="'+p+'-cap"><b class="k"></b><p></p></div>';
+
+function letter(m,cls,label,seen){m=m||{};
+  const L=(n,v)=>v==null?'':'<div class="ml74-l"><i>'+n+'</i><span class="ml74-v">'+MK(v,seen)+'</span></div>';
+  return '<div class="ml74-box '+cls+'"><small>'+B(label)+'</small>'+L('Від',m.vid)+L('Кому',m.komu)+L('Тема',m.tema)+
+   '<div class="ml74-t">'+(m.text||[]).map(p=>'<p>'+MK(p,seen)+'</p>').join('')+'</div>'+
+   ((m.files||[]).length?'<div class="ml74-files">'+m.files.map(f=>'<span class="ml74-file">'+MK(f,seen)+'</span>').join('')+'</div>':'')+
+   '</div>'}
+
+const LYST={html:d=>'<div class="ml74"><div class="ml74-row"><div class="ml74-mail">'+
+   letter(d.mail,'ml74-orig',(d.mail||{}).label||'Лист',{})+(d.fixed?letter(d.fixed,'ml74-fixed ml74-off',(d.fixed||{}).label||'Виправлений лист',null):'')+
+   '</div><div class="ml74-side"><small>'+B(d.side||'Знайдено')+'</small><ol></ol></div></div>'+CAP('ml74')+'</div>',
+ mount(r,d,api){
+  const steps=d.steps||[{}],M=[...r.querySelectorAll('.ml74-orig .ml74-m')],OL=r.querySelector('.ml74-side ol');
+  const O=r.querySelector('.ml74-orig'),F=r.querySelector('.ml74-fixed'),C=r.querySelector('.ml74-cap');
+  function step(i){const s=steps[i]||{},hl=(s.hl||[]).map(String),seen={};
+   steps.slice(0,i).forEach(p=>(p.hl||[]).forEach(x=>seen[x]=1));
+   M.forEach(el=>{const n=el.dataset.m;el.classList.toggle('ml74-hl',hl.includes(n));el.classList.toggle('ml74-seen',!!seen[n]&&!hl.includes(n))});
+   const fix=!!s.fix&&!!F;O.classList.toggle('ml74-off',fix);if(F)F.classList.toggle('ml74-off',!fix);
+   OL.innerHTML=steps.slice(0,i+1).filter(p=>p.n!=null).map(p=>'<li'+(p===s?' class="ml74-now"':'')+'><i>'+H(p.n)+'</i><span>'+H(p.k)+'</span></li>').join('');
+   caption(C,s,'ml74-ask')}
+  return{count:steps.length-1,step}}};
+W.lyst74=LYST;
+W.fish74={html:LYST.html,mount:LYST.mount};
+
+W.parol74={html:d=>'<div class="pw74">'+(d.speed?'<div class="pw74-top">'+B(d.speed)+'</div>':'')+'<div class="pw74-list">'+
+  (d.rows||[]).map(w=>'<div class="pw74-r pw74-no'+(w.bad?' pw74-bad':'')+(w.good?' pw74-good':'')+'">'+
+   '<div><code>'+H(w.p)+'</code><br><small>'+H(w.x||'')+'</small></div>'+
+   '<div class="pw74-v">'+B(w.v||'')+'</div>'+
+   '<div class="pw74-bar"><span></span></div>'+
+   '<div class="pw74-t">'+B(w.t||'')+'</div></div>').join('')+
+  '</div>'+CAP('pw74')+'</div>',
+ mount(r,d,api){
+  const steps=d.steps||[{}],R=[...r.querySelectorAll('.pw74-r')],C=r.querySelector('.pw74-cap'),rows=d.rows||[];
+  function step(i){const s=steps[i]||{},n=s.show||0;
+   R.forEach((el,j)=>{const on=j<n;el.classList.toggle('pw74-no',!on);el.classList.toggle('pw74-hl',s.hl===j);
+    el.querySelector('.pw74-bar span').style.width=(on?Math.max(1,Math.min(100,+rows[j].w||0)):0)+'%'});
+   caption(C,s,'pw74-ask')}
+  return{count:steps.length-1,step}}};
+})();
+}
+{
+/* sections/9-r5/widgets/dani37.js */
+/* ===== Захист персональних даних (урок 9-37) =====
+   W.dani37 — «Персональні дані чи ні?»: відомість з’являється в рамці, клас називає групу, пробіл — вона лягає
+     в свою клітинку (групи персональних даних за Законом «Про захист персональних даних» і GDPR; остання — «не персональні»).
+     cats: [{t, e?: значок-слово}] — групи; items: [{t, c: номер групи з 0, x?: пояснення}];
+     start?: {k, say} — нульовий крок. Кроки: для кожної відомості два — «Куди?» (ask) і відповідь.
+   Класи — з префіксом dn37- (CSS віджетів спільний на весь сайт). Кольори — лише змінними теми.
+   Учитель: пробіл або клік — далі. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.dn37{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;justify-content:center}'+
+'.dn37-now{align-self:center;border:4px solid var(--ink);background:var(--paper);padding:6px 28px;font:800 30px/1.2 var(--body);'+
+  'color:var(--ink);min-width:44%;text-align:center;flex:none;transition:background .3s}'+
+'.dn37-now.dn37-q{background:var(--sun-soft,var(--paper-alt))}'+
+'.dn37-now.dn37-end{visibility:hidden}'+
+'.dn37-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none}'+
+'.dn37-c{border:3px solid var(--line);background:var(--paper);padding:5px 10px 7px;min-height:96px;display:flex;flex-direction:column;gap:5px;'+
+  'transition:border-color .3s,background .3s}'+
+'.dn37-c>small{font:800 17px/1.15 var(--body);letter-spacing:.02em;color:var(--muted)}'+
+'.dn37-c.dn37-no>small{color:var(--ink)}'+
+'.dn37-c.dn37-hl{border-color:var(--ink);background:var(--sun-soft,var(--paper-alt))}'+
+'.dn37-c.dn37-hl>small{color:var(--ink)}'+
+'.dn37-chips{display:flex;flex-wrap:wrap;gap:4px}'+
+'.dn37-chip{border:2px solid var(--ink);border-radius:16px;padding:0 10px;font:700 17px/1.4 var(--body);color:var(--ink);background:var(--paper-alt)}'+
+'.dn37-chip.dn37-new{animation:dn37f 1s}'+
+'@keyframes dn37f{0%{background:var(--sun);transform:scale(1.15)}100%{}}'+
+'.dn37-cap{border:3px solid var(--ink);background:var(--paper-alt);padding:8px 18px;flex:none}'+
+'.dn37-cap b.k{display:block;font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}'+
+'.dn37-ask b.k{color:var(--coral)}'+
+'.dn37-cap p{font-size:23px;line-height:1.28;margin:0}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .dn37-grid{grid-template-columns:1fr 1fr;gap:5px}'+
+'.feed .stage .dn37-c{min-height:0;padding:3px 7px 5px}.feed .stage .dn37-c>small{font-size:13px}'+
+'.feed .stage .dn37-chip{font-size:13px;padding:0 7px}.feed .stage .dn37-now{font-size:20px;padding:4px 14px}'+
+'.feed .stage .dn37-cap p{font-size:17px}'+
+'</style>');
+
+/* збірка вже екранує рядки YAML (&gt;) — спершу повертаємо символи, потім екрануємо один раз */
+const U=s=>{const t=document.createElement('textarea');t.innerHTML=String(s==null?'':s);return t.value};
+const H=s=>U(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const B=s=>H(s).replace(/&lt;(\/?)b&gt;/g,'<$1b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+W.dani37={
+ html:d=>'<div class="dn37"><div class="dn37-now dn37-end"></div><div class="dn37-grid">'+
+   (d.cats||[]).map((c,j,a)=>'<div class="dn37-c'+(j===a.length-1&&c.no!==false?' dn37-no':'')+'"><small>'+H(c.t)+'</small>'+
+     '<div class="dn37-chips"></div></div>').join('')+
+   '</div><div class="dn37-cap"><b class="k"></b><p></p></div></div>',
+ mount(r,d,api){
+  const items=d.items||[],cats=d.cats||[],C=[...r.querySelectorAll('.dn37-c')],NOW=r.querySelector('.dn37-now'),
+   CAP=r.querySelector('.dn37-cap'),intro=d.start||{k:'Персональні дані чи ні?',say:'Куди віднести кожну відомість?'};
+  function step(i){
+   const j=Math.floor((i-1)/2),ask=i>0&&i%2===1,placed=i===0?0:(ask?j:j+1);
+   C.forEach((c,n)=>{const box=c.querySelector('.dn37-chips');
+     box.innerHTML=items.slice(0,placed).map((it,m)=>it.c===n?'<span class="dn37-chip'+(m===placed-1&&!ask?' dn37-new':'')+'">'+H(it.t)+'</span>':'').join('');
+     c.classList.toggle('dn37-hl',!ask&&i>0&&items[j]&&items[j].c===n)});
+   const it=items[j]||{};
+   NOW.classList.toggle('dn37-end',i===0);NOW.classList.toggle('dn37-q',ask);NOW.textContent=i===0?'':U(it.t);
+   CAP.classList.toggle('dn37-ask',ask);
+   let k,say;
+   if(i===0){k=intro.k;say=intro.say}
+   else if(ask){k='Куди віднести?';say='«'+U(it.t)+'» — це персональні дані? Якщо так — яка група?'}
+   else{k=U((cats[it.c]||{}).t||'');say=it.x||''}
+   CAP.querySelector('.k').textContent=U(k||'');CAP.querySelector('p').innerHTML=B(say||'')}
+  return{count:items.length*2,step}}};
+})();
+}
+{
+/* sections/9-r5/widgets/malware38.js */
+/* ===== Шкідливе програмне забезпечення (урок 9-38) =====
+   W.malware38 — «Що це за шкідлива програма?»: у рамці з’являється опис того, що сталося з комп’ютером, клас називає тип,
+     пробіл — назва типу лягає в свою клітинку. Типи — за § 5.3 підручника (с. 224).
+     cats: [{t, x?: коротка підказка під назвою}] — типи; items: [{t: що сталося, c: номер типу з 0, x?: пояснення}];
+     start?: {k, say} — нульовий крок; ask?: текст питання (за замовчуванням «Яка це шкідлива програма?»).
+     Кроки: для кожного опису два — питання і відповідь.
+   Класи — з префіксом mw38- (CSS віджетів спільний на весь сайт). Кольори — лише змінними теми.
+   Учитель: пробіл або клік — далі. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.mw38{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;justify-content:center}'+
+'.mw38-now{align-self:center;border:4px solid var(--ink);background:var(--paper);padding:8px 26px;font:700 26px/1.25 var(--body);'+
+  'color:var(--ink);width:88%;text-align:center;flex:none;min-height:82px;display:flex;align-items:center;justify-content:center;transition:background .3s}'+
+'.mw38-now.mw38-q{background:var(--sun-soft,var(--paper-alt))}'+
+'.mw38-now.mw38-end{visibility:hidden}'+
+'.mw38-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none}'+
+'.mw38-c{border:3px solid var(--line);background:var(--paper);padding:5px 10px 7px;min-height:84px;display:flex;flex-direction:column;gap:3px;'+
+  'transition:border-color .3s,background .3s}'+
+'.mw38-c>small{font:800 19px/1.15 var(--body);color:var(--ink)}'+
+'.mw38-c>i{font:400 16px/1.2 var(--body);font-style:normal;color:var(--muted)}'+
+'.mw38-c .mw38-ok{font:700 16px/1.25 var(--body);color:var(--ink);background:var(--paper-alt);border:2px solid var(--ink);border-radius:14px;'+
+  'padding:1px 9px;align-self:flex-start;margin-top:auto}'+
+'.mw38-c .mw38-ok.mw38-new{animation:mw38f 1s}'+
+'.mw38-c.mw38-hl{border-color:var(--ink);background:var(--sun-soft,var(--paper-alt))}'+
+'@keyframes mw38f{0%{background:var(--sun);transform:scale(1.15)}100%{}}'+
+'.mw38-cap{border:3px solid var(--ink);background:var(--paper-alt);padding:8px 18px;flex:none}'+
+'.mw38-cap b.k{display:block;font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}'+
+'.mw38-ask b.k{color:var(--coral)}'+
+'.mw38-cap p{font-size:23px;line-height:1.28;margin:0}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .mw38-grid{grid-template-columns:1fr 1fr;gap:5px}'+
+'.feed .stage .mw38-c{min-height:0;padding:3px 7px 5px}.feed .stage .mw38-c>small{font-size:14px}.feed .stage .mw38-c>i{font-size:12px}'+
+'.feed .stage .mw38-c .mw38-ok{font-size:12px;padding:0 6px}.feed .stage .mw38-now{font-size:17px;padding:4px 10px;min-height:0;width:100%}'+
+'.feed .stage .mw38-cap p{font-size:16px}'+
+'</style>');
+
+/* збірка вже екранує рядки YAML (&gt;) — спершу повертаємо символи, потім екрануємо один раз */
+const U=s=>{const t=document.createElement('textarea');t.innerHTML=String(s==null?'':s);return t.value};
+const H=s=>U(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const B=s=>H(s).replace(/&lt;(\/?)b&gt;/g,'<$1b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+W.malware38={
+ html:d=>'<div class="mw38"><div class="mw38-now mw38-end"></div><div class="mw38-grid">'+
+   (d.cats||[]).map(c=>'<div class="mw38-c"><small>'+H(c.t)+'</small>'+(c.x?'<i>'+H(c.x)+'</i>':'')+'</div>').join('')+
+   '</div><div class="mw38-cap"><b class="k"></b><p></p></div></div>',
+ mount(r,d,api){
+  const items=d.items||[],cats=d.cats||[],C=[...r.querySelectorAll('.mw38-c')],NOW=r.querySelector('.mw38-now'),
+   CAP=r.querySelector('.mw38-cap'),intro=d.start||{k:'Що це за шкідлива програма?',say:'Прочитайте, що сталося, і назвіть тип.'};
+  function step(i){
+   const j=Math.floor((i-1)/2),ask=i>0&&i%2===1,placed=i===0?0:(ask?j:j+1);
+   C.forEach((c,n)=>{c.querySelectorAll('.mw38-ok').forEach(e=>e.remove());
+     const hit=items.slice(0,placed).map((it,m)=>it.c===n?m:-1).filter(m=>m>=0);
+     if(hit.length){const s=document.createElement('span');s.className='mw38-ok'+(hit.includes(placed-1)&&!ask?' mw38-new':'');
+       s.textContent='✓ '+hit.map(m=>m+1).join(', ');c.appendChild(s)}
+     c.classList.toggle('mw38-hl',!ask&&i>0&&items[j]&&items[j].c===n)});
+   const it=items[j]||{};
+   NOW.classList.toggle('mw38-end',i===0);NOW.classList.toggle('mw38-q',ask);NOW.textContent=i===0?'':(j+1)+'. '+U(it.t);
+   CAP.classList.toggle('mw38-ask',ask);
+   let k,say;
+   if(i===0){k=intro.k;say=intro.say}
+   else if(ask){k='Хто це?';say=d.ask||'Яка це шкідлива програма? Назвіть тип.'}
+   else{k=U((cats[it.c]||{}).t||'');say=it.x||''}
+   CAP.querySelector('.k').textContent=U(k||'');CAP.querySelector('p').innerHTML=B(say||'')}
+  return{count:items.length*2,step}}};
+})();
+}
+{
+/* sections/9-r5/widgets/slid36.js */
+/* ===== Цифровий слід (урок 9-36) =====
+   W.slid36 — «Що про вас уже знає сайт»: справжні дані браузера, на якому відкрито урок (дошка — комп'ютер класу,
+     учнівська версія — телефон учня). Нічого нікуди не надсилається; лічильник відвідин — у localStorage цього браузера,
+     так само сайти запам'ятовують відвідувача у файлах cookie.
+     rows: [{key, t}] — key: device | os | browser | lang | tz | screen | time | visits | ip; t — підпис рядка;
+     steps: [{k, say, show: скільки рядків видно, hl?: номер рядка з 0, ask?}].
+   Класи — з префіксом sl36- (CSS віджетів спільний на весь сайт). Кольори — лише змінними теми.
+   Учитель: пробіл або клік — далі. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.sl36{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;justify-content:center}'+
+'.sl36-list{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;flex:none}'+
+'.sl36-r{display:flex;flex-direction:column;gap:2px;border:3px solid var(--line);background:var(--paper);padding:6px 14px;'+
+  'transition:border-color .3s,opacity .3s}'+
+'.sl36-r.sl36-no{visibility:hidden}'+
+'.sl36-r.sl36-hl{border-color:var(--ink);background:var(--sun-soft,var(--paper-alt))}'+
+'.sl36-r small{font:700 17px/1.2 var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}'+
+'.sl36-r b{font:800 25px/1.25 var(--body);color:var(--ink);overflow-wrap:anywhere}'+
+'.sl36-r i{font:600 18px/1.25 var(--body);font-style:normal;color:var(--muted)}'+
+'.sl36-new{animation:sl36f 1s}'+
+'@keyframes sl36f{0%{background:var(--sun)}100%{}}'+
+'.sl36-cap{border:3px solid var(--ink);background:var(--paper-alt);padding:8px 18px;flex:none}'+
+'.sl36-cap b.k{display:block;font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}'+
+'.sl36-ask b.k{color:var(--coral)}'+
+'.sl36-cap p{font-size:23px;line-height:1.28;margin:0}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .sl36-list{grid-template-columns:1fr;gap:6px}'+
+'.feed .stage .sl36-r{padding:4px 10px}.feed .stage .sl36-r b{font-size:18px}'+
+'.feed .stage .sl36-r small,.feed .stage .sl36-r i{font-size:13px}.feed .stage .sl36-cap p{font-size:17px}'+
+'</style>');
+
+/* збірка вже екранує рядки YAML (&gt;) — спершу повертаємо символи, потім екрануємо один раз */
+const U=s=>{const t=document.createElement('textarea');t.innerHTML=String(s==null?'':s);return t.value};
+const H=s=>U(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+/* жирний: і **…** з YAML, і <b>, який уже зробила збірка */
+const B=s=>H(s).replace(/&lt;(\/?)b&gt;/g,'<$1b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* ---- справжні дані браузера ---- */
+const UA=navigator.userAgent||'';
+function os(){
+  if(/iPhone|iPad|iPod/.test(UA))return 'iOS (iPhone чи iPad)';
+  if(/Android/.test(UA))return 'Android';
+  if(/Windows/.test(UA))return 'Windows';
+  if(/Mac OS X/.test(UA))return 'macOS';
+  if(/CrOS/.test(UA))return 'ChromeOS';
+  if(/Linux/.test(UA))return 'Linux';
+  return 'невідома'}
+function device(){
+  const tel=/Mobi|iPhone|Android/.test(UA)||(navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<600);
+  return tel?'телефон':(/iPad|Tablet/.test(UA)?'планшет':'комп’ютер')}
+function browser(){
+  const v=re=>{const m=UA.match(re);return m?m[1]:''};
+  if(/Edg\//.test(UA))return 'Microsoft Edge '+v(/Edg\/(\d+)/);
+  if(/OPR\//.test(UA))return 'Opera '+v(/OPR\/(\d+)/);
+  if(/SamsungBrowser\//.test(UA))return 'Samsung Internet '+v(/SamsungBrowser\/(\d+)/);
+  if(/Firefox\//.test(UA))return 'Firefox '+v(/Firefox\/(\d+)/);
+  if(/CriOS\//.test(UA))return 'Chrome '+v(/CriOS\/(\d+)/);
+  if(/Chrome\//.test(UA))return 'Chrome '+v(/Chrome\/(\d+)/);
+  if(/Safari\//.test(UA))return 'Safari '+v(/Version\/(\d+)/);
+  return 'невідомий'}
+const LANG={uk:'українська',en:'англійська',pl:'польська',de:'німецька',ru:'російська',fr:'французька'};
+function lang(){const l=(navigator.language||'').toLowerCase();return (LANG[l.slice(0,2)]||l||'—')+(l?' ('+l+')':'')}
+function tz(){let z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+  const off=-new Date().getTimezoneOffset()/60;return [z||'—','UTC'+(off>=0?'+':'')+off]}
+function visits(){let n=1;try{n=(+localStorage.getItem('sl36-visits')||0)+1;localStorage.setItem('sl36-visits',n)}catch(e){}return n}
+const RAZ=n=>{const a=n%10,b=n%100;return n+' '+(a===1&&b!==11?'раз':(a>=2&&a<=4&&(b<12||b>14)?'рази':'разів'))};
+
+function value(key,st){
+  switch(key){
+    case 'device':return [device(),'за розміром екрана й сенсором'];
+    case 'os':return [os(),'операційна система'];
+    case 'browser':return [browser(),'назва й версія'];
+    case 'lang':return [lang(),'мова інтерфейсу'];
+    case 'tz':{const t=tz();return [t[0],t[1]+' — звідси видно країну']}
+    case 'screen':return [screen.width+' × '+screen.height,'пікселів'];
+    case 'time':return ['<span class="sl36-sec">0</span> с','і рахує далі'];
+    case 'visits':return [RAZ(st.visits),'запам’ятав цей браузер'];
+    case 'ip':return ['бачить завжди','адреса в мережі — тут не показуємо'];
+  }
+  return ['—','']}
+
+W.slid36={
+ html:d=>'<div class="sl36"><div class="sl36-list">'+(d.rows||[]).map(r=>
+   '<div class="sl36-r sl36-no" data-key="'+H(r.key)+'"><small>'+H(r.t||'')+'</small><b></b><i></i></div>').join('')+
+   '</div><div class="sl36-cap"><b class="k"></b><p></p></div></div>',
+ mount(r,d,api){
+  const steps=d.steps||[{}],R=[...r.querySelectorAll('.sl36-r')],C=r.querySelector('.sl36-cap');
+  const st={visits:visits(),t0:Date.now()};
+  R.forEach(el=>{const v=value(el.dataset.key,st);el.querySelector('b').innerHTML=el.dataset.key==='time'?v[0]:H(v[0]);
+    el.querySelector('i').textContent=v[1]});
+  const sec=r.querySelector('.sl36-sec');
+  if(sec)setInterval(()=>{sec.textContent=Math.round((Date.now()-st.t0)/1000)},1000);
+  let shown=0;
+  function step(i){const s=steps[i]||{},n=s.show||0;
+   R.forEach((el,j)=>{const on=j<n;el.classList.toggle('sl36-no',!on);el.classList.toggle('sl36-hl',s.hl===j);
+    el.classList.toggle('sl36-new',on&&j>=shown)});
+   shown=n;
+   C.classList.toggle('sl36-ask',!!s.ask);
+   C.querySelector('.k').textContent=U(s.k||'');C.querySelector('p').innerHTML=B(s.say||'')}
+  return{count:steps.length-1,step}}};
+})();
+}
+{
+/* sections/9-r6/widgets/datamodels40.js */
+/* ===== Поняття та призначення баз даних (урок 9-40) =====
+   W.datamodels40 — «Як зв’язати дані?»: ті самі шкільні дані (учні, класи, учителі) показано за чотирма моделями,
+     за якими СКБД поділяють за видом зв’язків між даними (§ 6.1, с. 236): ієрархічна, мережна, реляційна, об’єктно-реляційна.
+     start?: {k, say} — нульовий крок; models: [{t, x, ex?}] — назва, пояснення, приклад (рівно 4, порядок як вище).
+     Кроки: 0 — вступ, 1–4 — моделі по черзі.
+   Класи — з префіксом dm40- (CSS віджетів спільний на весь сайт). Кольори — лише змінними теми.
+   Учитель: пробіл або клік — далі. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.dm40{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}'+
+'.dm40-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none}'+
+'.dm40-tab{border:3px solid var(--line);background:var(--paper);padding:6px 10px;text-align:center;font:800 21px/1.15 var(--body);'+
+  'color:var(--muted);transition:border-color .3s,background .3s,color .3s}'+
+'.dm40-tab.dm40-on{border-color:var(--ink);background:var(--sun-soft,var(--paper-alt));color:var(--ink)}'+
+'.dm40-tab.dm40-was{color:var(--ink)}'+
+'.dm40-view{flex:1;min-height:0;border:3px solid var(--line);background:var(--paper);position:relative;display:flex;align-items:center;justify-content:center;padding:8px}'+
+'.dm40-pane{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .45s;pointer-events:none}'+
+'.dm40-pane.dm40-on{opacity:1}'+
+'.dm40-pane>svg{width:100%;height:100%}'+
+'.dm40 svg .ln{stroke:var(--ink);stroke-width:3;fill:none}'+
+'.dm40 svg .ln2{stroke:var(--accent);stroke-width:3;fill:none}'+
+'.dm40 svg .bx{fill:var(--paper-alt);stroke:var(--ink);stroke-width:3}'+
+'.dm40 svg .bx2{fill:var(--sun-soft,var(--paper-alt));stroke:var(--ink);stroke-width:3}'+
+'.dm40 svg text{font:700 26px var(--body);fill:var(--ink);text-anchor:middle;dominant-baseline:central}'+
+'.dm40 svg text.sm{font-size:19px;font-weight:600;fill:var(--muted)}'+
+'.dm40-chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:92%}'+
+'.dm40-chip{border:2px solid var(--ink);border-radius:18px;padding:2px 14px;font:700 24px/1.35 var(--body);color:var(--ink);background:var(--paper-alt)}'+
+'.dm40-tbls{display:flex;gap:28px;align-items:flex-start;justify-content:center;width:100%}'+
+'.dm40-t{border-collapse:collapse;font:600 22px/1.25 var(--body);color:var(--ink);background:var(--paper)}'+
+'.dm40-t caption{font:800 19px var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:left;padding-bottom:4px}'+
+'.dm40-t th,.dm40-t td{border:2px solid var(--ink);padding:4px 12px;text-align:left;vertical-align:middle}'+
+'.dm40-t th{background:var(--paper-alt);font-weight:800}'+
+'.dm40-t .k{background:var(--sun-soft,var(--paper-alt))}'+
+'.dm40-pane .dm40-ph{display:inline-block;width:34px;height:40px;vertical-align:middle}'+
+'.dm40-ph circle,.dm40-ph path{fill:var(--accent)}'+
+'.dm40-ul{margin:0;padding-left:20px;font-size:inherit}'+
+'.dm40-cap{border:3px solid var(--ink);background:var(--paper-alt);padding:8px 18px;flex:none}'+
+'.dm40-cap b.k{display:block;font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}'+
+'.dm40-cap p{font-size:23px;line-height:1.28;margin:0}'+
+'.dm40-cap p small{display:block;font-size:19px;color:var(--muted);margin-top:2px}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .dm40-tab{font-size:12px;padding:3px 2px;border-width:2px}'+
+'.feed .stage .dm40-view{min-height:210px}'+
+'.feed .stage .dm40-chip{font-size:14px;padding:1px 8px}'+
+'.feed .stage .dm40-tbls{gap:8px;flex-wrap:wrap}'+
+'.feed .stage .dm40-t{font-size:12px}.feed .stage .dm40-t th,.feed .stage .dm40-t td{padding:2px 5px}'+
+'.feed .stage .dm40-t caption{font-size:11px}.feed .stage .dm40-ul{font-size:11px;padding-left:12px}'+
+'.feed .stage .dm40-pane .dm40-ph{width:18px;height:22px}'+
+'.feed .stage .dm40-cap p{font-size:16px}.feed .stage .dm40-cap p small{font-size:13px}'+
+'</style>');
+
+const U=s=>{const t=document.createElement('textarea');t.innerHTML=String(s==null?'':s);return t.value};
+const H=s=>U(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const B=s=>H(s).replace(/&lt;(\/?)b&gt;/g,'<$1b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* вузол-прямокутник з підписом */
+const node=(x,y,w,t,cls)=>'<rect class="'+(cls||'bx')+'" x="'+(x-w/2)+'" y="'+(y-28)+'" width="'+w+'" height="56" rx="10"/>'+
+  '<text x="'+x+'" y="'+y+'">'+t+'</text>';
+const line=(a,b,c,d,cls)=>'<line class="'+(cls||'ln')+'" x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'"/>';
+
+const TREE='<svg viewBox="0 0 900 320" preserveAspectRatio="xMidYMid meet">'+
+  line(450,68,250,132)+line(450,68,650,132)+
+  line(250,188,140,252)+line(250,188,360,252)+line(650,188,540,252)+line(650,188,760,252)+
+  node(450,40,180,'Школа','bx2')+node(250,160,130,'9-А')+node(650,160,130,'9-Б')+
+  node(140,280,170,'Оля')+node(360,280,170,'Петро')+node(540,280,170,'Ігор')+node(760,280,170,'Марія')+'</svg>';
+
+const NET='<svg viewBox="0 0 900 320" preserveAspectRatio="xMidYMid meet">'+
+  line(200,82,150,238,'ln2')+line(200,82,450,238,'ln2')+line(200,82,750,238,'ln2')+
+  line(700,82,150,238)+line(700,82,450,238)+line(700,82,750,238)+
+  node(200,54,300,'Коваль','bx2')+'<text class="sm" x="200" y="104">математика</text>'+
+  node(700,54,300,'Бондар','bx2')+'<text class="sm" x="700" y="104">інформатика</text>'+
+  node(150,266,150,'9-А')+node(450,266,150,'9-Б')+node(750,266,220,'гурток')+'</svg>';
+
+const REL='<div class="dm40-tbls">'+
+  '<table class="dm40-t"><caption>Учні</caption><tr><th>Прізвище</th><th>Ім’я</th><th class="k">Клас</th></tr>'+
+  '<tr><td>Мельник</td><td>Оля</td><td class="k">9-А</td></tr><tr><td>Ткач</td><td>Петро</td><td class="k">9-А</td></tr>'+
+  '<tr><td>Шевчук</td><td>Ігор</td><td class="k">9-Б</td></tr><tr><td>Коваленко</td><td>Марія</td><td class="k">9-Б</td></tr></table>'+
+  '<table class="dm40-t"><caption>Класи</caption><tr><th class="k">Клас</th><th>Класний керівник</th></tr>'+
+  '<tr><td class="k">9-А</td><td>Коваль</td></tr><tr><td class="k">9-Б</td><td>Бондар</td></tr></table></div>';
+
+const PH='<svg class="dm40-ph" viewBox="0 0 34 40"><circle cx="17" cy="12" r="9"/><path d="M2 40c0-11 7-17 15-17s15 6 15 17z"/></svg>';
+const OBJ='<div class="dm40-tbls">'+
+  '<table class="dm40-t"><caption>Учні</caption><tr><th>Прізвище</th><th>Клас</th><th>Фото</th><th>Гуртки</th></tr>'+
+  '<tr><td>Мельник</td><td>9-А</td><td>'+PH+'</td><td><ul class="dm40-ul"><li>шахи</li><li>роботи</li></ul></td></tr>'+
+  '<tr><td>Шевчук</td><td>9-Б</td><td>'+PH+'</td><td><ul class="dm40-ul"><li>футбол</li></ul></td></tr></table></div>';
+
+const DATA='<div class="dm40-chips">'+['Школа','9-А','9-Б','Оля','Петро','Ігор','Марія','Коваль — математика','Бондар — інформатика','гурток']
+  .map(t=>'<span class="dm40-chip">'+t+'</span>').join('')+'</div>';
+
+const DEF=[
+ {t:'Ієрархічна',x:'Дерево: кожен елемент має **одного** «батька».',ex:'Як папки на диску.'},
+ {t:'Мережна',x:'Елемент може бути зв’язаний з **багатьма** іншими.',ex:'Учитель — у кількох класах, клас — у кількох учителів.'},
+ {t:'Реляційна',x:'Дані — у **таблицях**, таблиці зв’язані спільним стовпцем.',ex:'Найпоширеніша: MySQL, PostgreSQL, LibreOffice Base.'},
+ {t:'Об’єктно-реляційна',x:'Таблиці, у клітинках яких — **складні дані**: фото, списки.',ex:'PostgreSQL, Oracle.'}];
+
+W.datamodels40={
+ html:d=>{const M=(d.models&&d.models.length===4)?d.models:DEF;
+  return '<div class="dm40"><div class="dm40-tabs">'+M.map(m=>'<div class="dm40-tab">'+H(m.t)+'</div>').join('')+'</div>'+
+   '<div class="dm40-view">'+[DATA,TREE,NET,REL,OBJ].map(v=>'<div class="dm40-pane">'+v+'</div>').join('')+'</div>'+
+   '<div class="dm40-cap"><b class="k"></b><p></p></div></div>'},
+ mount(r,d,api){
+  const M=(d.models&&d.models.length===4)?d.models:DEF,T=[...r.querySelectorAll('.dm40-tab')],P=[...r.querySelectorAll('.dm40-pane')],
+   CAP=r.querySelector('.dm40-cap'),intro=d.start||{k:'Як зв’язати дані?',say:'Ті самі шкільні дані можна впорядкувати по-різному.'};
+  T.forEach((t,j)=>t.addEventListener('click',()=>api.setStep(j+1)));
+  function step(i){
+   T.forEach((t,j)=>{t.classList.toggle('dm40-on',j===i-1);t.classList.toggle('dm40-was',j<i-1)});
+   P.forEach((p,j)=>p.classList.toggle('dm40-on',j===i));
+   const m=i>0?M[i-1]:null;
+   CAP.querySelector('.k').textContent=U(m?m.t+' модель':intro.k);
+   CAP.querySelector('p').innerHTML=m?B(m.x)+(m.ex?'<small>'+B(m.ex)+'</small>':''):B(intro.say)}
+  return{count:4,step}}};
+})();
+}
+{
+/* sections/9-r6/widgets/dbobjects41.js */
+/* ===== Ознайомлення з системою керування базами даних (урок 9-41) =====
+   W.dbobjects41 — «Який об’єкт потрібен?»: чотири об’єкти бази даних (таблиця, запит, форма, звіт) і шкільні ситуації.
+     Для кожної ситуації два кроки: спершу питання (клас думає), потім підсвічено правильний об’єкт і пояснення.
+     start?: {k, say} — нульовий крок; objs?: [{t, x}] — рівно 4, порядок: таблиця, запит, форма, звіт;
+     items: [{q, a: 0–3, x?}] — ситуація, номер об’єкта, пояснення.
+   Класи — з префіксом do41- (CSS віджетів спільний на весь сайт). Кольори — лише змінними теми.
+   Учитель: пробіл або клік — далі; клік по плитці об’єкта нічого не змінює (показує вчитель, не учні). */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.do41{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}'+
+'.do41-q{border:3px solid var(--ink);background:var(--paper-alt);padding:12px 20px;flex:none;min-height:96px;display:flex;flex-direction:column;justify-content:center}'+
+'.do41-q b.k{display:block;font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}'+
+'.do41-q p{font:700 28px/1.25 var(--body);margin:0;color:var(--ink)}'+
+'.do41-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;flex:1;min-height:0}'+
+'.do41-o{border:3px solid var(--line);background:var(--paper);padding:12px 12px;display:flex;flex-direction:column;align-items:center;'+
+  'justify-content:center;gap:8px;text-align:center;transition:border-color .3s,background .3s,opacity .3s}'+
+'.do41-o svg{width:64px;height:64px;flex:none}'+
+'.do41-o svg .s{fill:none;stroke:var(--ink);stroke-width:3}'+
+'.do41-o svg .f{fill:var(--accent)}'+
+'.do41-o b{font:800 27px/1.1 var(--body);color:var(--ink)}'+
+'.do41-o small{font:600 20px/1.25 var(--body);color:var(--muted)}'+
+'.do41.do41-ask .do41-o{opacity:1}'+
+'.do41.do41-ans .do41-o{opacity:.38}'+
+'.do41.do41-ans .do41-o.do41-on{opacity:1;border-color:var(--ink);background:var(--sun-soft,var(--paper-alt))}'+
+'.do41-x{border:3px solid var(--line);background:var(--paper);padding:8px 18px;flex:none;min-height:58px;font:600 23px/1.28 var(--body);color:var(--ink);'+
+  'display:flex;align-items:center;transition:opacity .3s}'+
+'.do41-x.do41-hide{opacity:0}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .do41{gap:6px}'+
+'.feed .stage .do41-q{min-height:56px;padding:6px 10px;border-width:2px}'+
+'.feed .stage .do41-q p{font-size:16px}.feed .stage .do41-q b.k{font-size:11px}'+
+'.feed .stage .do41-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}'+
+'.feed .stage .do41-o{padding:5px;gap:3px;border-width:2px}.feed .stage .do41-o svg{width:30px;height:30px}'+
+'.feed .stage .do41-o b{font-size:15px}.feed .stage .do41-o small{font-size:11px}'+
+'.feed .stage .do41-x{font-size:13px;min-height:34px;padding:4px 8px;border-width:2px}'+
+'</style>');
+
+const U=s=>{const t=document.createElement('textarea');t.innerHTML=String(s==null?'':s);return t.value};
+const H=s=>U(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const B=s=>H(s).replace(/&lt;(\/?)b&gt;/g,'<$1b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+const SVG=[
+ /* таблиця */ '<rect class="s" x="6" y="10" width="52" height="44" rx="3"/><rect class="f" x="6" y="10" width="52" height="11" rx="3"/>'+
+   '<line class="s" x1="6" y1="32" x2="58" y2="32"/><line class="s" x1="6" y1="43" x2="58" y2="43"/><line class="s" x1="24" y1="21" x2="24" y2="54"/><line class="s" x1="41" y1="21" x2="41" y2="54"/>',
+ /* запит */ '<circle class="s" cx="27" cy="27" r="16"/><line class="s" x1="39" y1="39" x2="56" y2="56" style="stroke-width:6"/><rect class="f" x="19" y="22" width="16" height="3"/><rect class="f" x="19" y="29" width="11" height="3"/>',
+ /* форма */ '<rect class="s" x="8" y="6" width="48" height="52" rx="3"/><rect class="f" x="15" y="15" width="12" height="4"/><rect class="s" x="30" y="12" width="20" height="10"/>'+
+   '<rect class="f" x="15" y="31" width="12" height="4"/><rect class="s" x="30" y="28" width="20" height="10"/><rect class="f" x="15" y="46" width="34" height="6" rx="2"/>',
+ /* звіт */ '<path class="s" d="M12 6h30l10 10v42H12z"/><path class="s" d="M42 6v10h10"/><rect class="f" x="18" y="22" width="22" height="4"/>'+
+   '<rect class="f" x="18" y="31" width="28" height="3"/><rect class="f" x="18" y="38" width="28" height="3"/><rect class="f" x="18" y="45" width="20" height="3"/>'];
+const OBJ=[{t:'Таблиця',x:'зберігає дані'},{t:'Запит',x:'вибирає потрібні дані'},{t:'Форма',x:'вводить і показує по одному'},{t:'Звіт',x:'подає для друку'}];
+
+W.dbobjects41={
+ html:d=>{const O=(d.objs&&d.objs.length===4)?d.objs:OBJ;
+  return '<div class="do41 do41-ask"><div class="do41-q"><b class="k"></b><p></p></div><div class="do41-grid">'+
+   O.map((o,j)=>'<div class="do41-o"><svg viewBox="0 0 64 64">'+SVG[j]+'</svg><b>'+H(o.t)+'</b><small>'+H(o.x)+'</small></div>').join('')+
+   '</div><div class="do41-x do41-hide"></div></div>'},
+ mount(r,d,api){
+  const W0=r.querySelector('.do41'),O=[...r.querySelectorAll('.do41-o')],Q=r.querySelector('.do41-q'),X=r.querySelector('.do41-x'),
+   items=d.items||[],intro=d.start||{k:'Який об’єкт потрібен?',say:'Для кожного завдання — свій об’єкт бази даних.'};
+  function step(i){
+   const n=Math.ceil(i/2),it=n>0?items[n-1]:null,ans=i>0&&i%2===0;
+   W0.classList.toggle('do41-ans',ans);W0.classList.toggle('do41-ask',!ans);
+   O.forEach((o,j)=>o.classList.toggle('do41-on',ans&&it&&it.a===j));
+   Q.querySelector('.k').textContent=it?'Ситуація '+n+' з '+items.length:U(intro.k);
+   Q.querySelector('p').innerHTML=it?B(it.q):B(intro.say);
+   X.classList.toggle('do41-hide',!(ans&&it));
+   X.innerHTML=ans&&it?B(it.x||''):''}
+  return{count:items.length*2,step}}};
+})();
+}
+{
+/* sections/9-r6/widgets/fieldtypes42.js */
+/* ===== Поняття таблиці, поля, запису, ключа (урок 9-42) =====
+   W.fieldtypes42 — «Який тип поля?»: п’ять типів даних dat.A (Текст, Ціле число, Дійсне число, Дата, Так/Ні)
+     і поля шкільних таблиць з прикладом значення. Для кожного поля два кроки: спершу питання (клас думає),
+     потім підсвічено правильний тип і пояснення.
+     start?: {k, say} — нульовий крок; types?: [{t, x}] — рівно 5, порядок той самий;
+     items: [{f, v, a: 0–4, x?}] — назва поля, приклад значення, номер типу, пояснення.
+   Класи — з префіксом ft42- (CSS віджетів спільний на весь сайт). Кольори — лише змінними теми.
+   Учитель: пробіл або клік — далі; клік по плитці типу нічого не змінює (показує вчитель, не учні). */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.ft42{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}'+
+'.ft42-q{border:3px solid var(--ink);background:var(--paper-alt);padding:12px 20px;flex:none;min-height:104px;display:flex;flex-direction:column;justify-content:center}'+
+'.ft42-q b.k{display:block;font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}'+
+'.ft42-q p{font:700 28px/1.25 var(--body);margin:0;color:var(--ink)}'+
+'.ft42-q p i{font-style:normal;font-family:var(--mono,monospace);background:var(--paper);border:2px solid var(--line);padding:0 10px;margin-left:6px}'+
+'.ft42-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;flex:1;min-height:0}'+
+'.ft42-o{border:3px solid var(--line);background:var(--paper);padding:12px 10px;display:flex;flex-direction:column;align-items:center;'+
+  'justify-content:center;gap:10px;text-align:center;transition:border-color .3s,background .3s,opacity .3s}'+
+'.ft42-o div.ic{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:62px;min-width:96px;font:800 30px/1 var(--body);color:var(--accent);border:3px solid var(--ink);padding:0 10px;background:var(--paper-alt)}'+
+'.ft42-o b{font:800 26px/1.1 var(--body);color:var(--ink)}'+
+'.ft42-o small{font:600 20px/1.25 var(--body);color:var(--muted)}'+
+'.ft42.ft42-ans .ft42-o{opacity:.38}'+
+'.ft42.ft42-ans .ft42-o.ft42-on{opacity:1;border-color:var(--ink);background:var(--sun-soft,var(--paper-alt))}'+
+'.ft42-x{border:3px solid var(--line);background:var(--paper);padding:8px 18px;flex:none;min-height:58px;font:600 23px/1.28 var(--body);color:var(--ink);'+
+  'display:flex;align-items:center;transition:opacity .3s}'+
+'.ft42-x.ft42-hide{opacity:0}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .ft42{gap:6px}'+
+'.feed .stage .ft42-q{min-height:56px;padding:6px 10px;border-width:2px}'+
+'.feed .stage .ft42-q p{font-size:16px}.feed .stage .ft42-q b.k{font-size:11px}'+
+'.feed .stage .ft42-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}'+
+'.feed .stage .ft42-o{padding:5px;gap:3px;border-width:2px}.feed .stage .ft42-o .ic{font-size:16px;min-width:44px;padding:4px;border-width:2px}'+
+'.feed .stage .ft42-o b{font-size:14px}.feed .stage .ft42-o small{font-size:11px}'+
+'.feed .stage .ft42-x{font-size:13px;min-height:34px;padding:4px 8px;border-width:2px}'+
+'</style>');
+
+const U=s=>{const t=document.createElement('textarea');t.innerHTML=String(s==null?'':s);return t.value};
+const H=s=>U(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const B=s=>H(s).replace(/&lt;(\/?)b&gt;/g,'<$1b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+const TYPES=[{t:'Текст',x:'слова, назви, коди',ic:'Аб'},{t:'Ціле число',x:'без дробової частини',ic:'42'},
+ {t:'Дійсне число',x:'з дробовою частиною',ic:'4.5'},{t:'Дата',x:'рік, місяць, день',ic:'31.12'},{t:'Так/Ні',x:'лише два значення',ic:'так'}];
+
+W.fieldtypes42={
+ html:d=>{const T=(d.types&&d.types.length===5)?d.types.map((o,j)=>({...TYPES[j],...o})):TYPES;
+  return '<div class="ft42"><div class="ft42-q"><b class="k"></b><p></p></div><div class="ft42-grid">'+
+   T.map(o=>'<div class="ft42-o"><div class="ic">'+H(o.ic)+'</div><b>'+H(o.t)+'</b><small>'+H(o.x)+'</small></div>').join('')+
+   '</div><div class="ft42-x ft42-hide"></div></div>'},
+ mount(r,d,api){
+  const W0=r.querySelector('.ft42'),O=[...r.querySelectorAll('.ft42-o')],Q=r.querySelector('.ft42-q'),X=r.querySelector('.ft42-x'),
+   items=d.items||[],intro=d.start||{k:'Який тип поля?',say:'Для кожного поля таблиці — свій тип даних.'};
+  function step(i){
+   const n=Math.ceil(i/2),it=n>0?items[n-1]:null,ans=i>0&&i%2===0;
+   W0.classList.toggle('ft42-ans',ans);
+   O.forEach((o,j)=>o.classList.toggle('ft42-on',ans&&it&&it.a===j));
+   Q.querySelector('.k').textContent=it?'Поле '+n+' з '+items.length:U(intro.k);
+   Q.querySelector('p').innerHTML=it?'Поле «'+H(it.f)+'», наприклад:<i>'+H(it.v)+'</i>':B(intro.say);
+   X.classList.toggle('ft42-hide',!(ans&&it));
+   X.innerHTML=ans&&it?B(it.x||''):''}
+  return{count:items.length*2,step}}};
+})();
+}
+{
+/* sections/9-r6/widgets/query44.js */
+/* ===== Автоматизоване створення запитів (урок 9-44) =====
+   W.query44 — «Що поверне запит?»: ліворуч — таблиця «Монітори» (12 записів з мал. 6.13, як у dat.A),
+     праворуч — рядки конструктора запиту dat.A (Поле · Упорядкування · Критерій · Підсумки). Для кожного запиту два кроки:
+     спершу питання (клас передбачає, скільки записів і які стовпці поверне запит), потім відповідь:
+     записи, що підходять, підсвічено, праворуч — таблиця результату й «Знайдено записів: N» (як у вікні результату dat.A).
+     start?: {k, say} — нульовий крок;
+     items: [{rows: [{f, sort?: ASC|DESC, op?, v?, fn?: COUNT|SUM|AVG|MIN|MAX, as?, group?: true, hide?: true}], x?}]
+   Як у dat.A: «==» для тексту — з різницею великих і малих літер («samsung» ≠ Samsung → «Запит виконано без отримання
+   даних»); LIKE з % ; IN — перелік через кому; BETWEEN «a AND b»; > < для чисел; рядки з групою — GROUP BY.
+   Класи — з префіксом q44- (CSS віджетів спільний на весь сайт). Кольори — лише змінними теми.
+   Учитель: пробіл або клік — далі. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.q44{display:flex;gap:16px;flex:1;min-height:0;align-items:stretch}'+
+'.q44-t{flex:none;border-collapse:collapse;font:600 19px/1 var(--body);color:var(--ink);align-self:flex-start}'+
+'.q44-t th{font:800 16px/1 var(--body);text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;padding:5px 9px;border-bottom:3px solid var(--ink)}'+
+'.q44-t td{padding:2px 9px;height:22px;border-bottom:2px solid var(--line);white-space:nowrap;transition:opacity .3s,background .3s}'+
+'.q44-t td.n{text-align:right;font-variant-numeric:tabular-nums}'+
+'.q44-t th.hl,.q44-t td.hl{background:var(--paper-alt)}'+
+'.q44.q44-ans .q44-src tr.off td{opacity:.28}'+
+'.q44.q44-ans .q44-src tr.on td{background:var(--sun-soft,var(--paper-alt));font-weight:800}'+
+'.q44-side{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:10px}'+
+'.q44-q{border:3px solid var(--ink);background:var(--paper-alt);padding:10px 16px}'+
+'.q44-q b.k{display:block;font:700 16px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}'+
+'.q44-q p{font:700 22px/1.3 var(--body);margin:0;color:var(--ink)}'+
+'.q44-d{border-collapse:collapse;font:600 18px/1.1 var(--body);color:var(--ink);width:100%}'+
+'.q44-d th{font:800 14px/1 var(--body);text-transform:uppercase;letter-spacing:.02em;color:var(--muted);text-align:left;padding:4px 8px;border-bottom:2px solid var(--ink)}'+
+'.q44-d td{padding:3px 8px;border-bottom:2px solid var(--line)}'+
+'.q44-d td i{font-style:normal;font-family:var(--mono,monospace);background:var(--paper);border:2px solid var(--line);padding:0 6px;white-space:nowrap}'+
+'.q44-r{border:3px solid var(--ink);background:var(--paper);padding:8px 14px;transition:opacity .3s;flex:none}'+
+'.q44-r b.c{display:block;font:800 21px/1.2 var(--body);color:var(--accent);margin-bottom:4px}'+
+'.q44-r .q44-t{font-size:17px}.q44-r .q44-t td{height:19px;padding:1px 9px}.q44-r .q44-t th{font-size:15px;padding:4px 9px}'+
+'.q44-x{border:3px solid var(--line);background:var(--paper);padding:5px 14px;font:600 19px/1.3 var(--body);color:var(--ink);transition:opacity .3s}'+
+'.q44-hide{opacity:0}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .q44{flex-direction:column;gap:6px}'+
+'.feed .stage .q44-src{font-size:16px;align-self:stretch}.feed .stage .q44-t th{font-size:13px;padding:3px 4px;border-bottom-width:2px}'+
+'.feed .stage .q44-t td{padding:2px 4px;height:auto;border-bottom-width:1px}'+
+'.feed .stage .q44-side{gap:5px}'+
+'.feed .stage .q44-q{padding:6px 10px;border-width:2px}.feed .stage .q44-q p{font-size:19px}.feed .stage .q44-q b.k{font-size:13px;margin-bottom:2px}'+
+'.feed .stage .q44-d{font-size:15px}.feed .stage .q44-d th{font-size:12px;padding:2px 4px}.feed .stage .q44-d td{padding:2px 4px}'+
+'.feed .stage .q44-r{padding:5px 10px;border-width:2px;flex:none}.feed .stage .q44-r b.c{font-size:19px}'+
+'.feed .stage .q44-r .q44-t{font-size:15px}'+
+'.feed .stage .q44-x{font-size:17px;padding:5px 10px;border-width:2px}'+
+'</style>');
+
+const U=s=>{const t=document.createElement('textarea');t.innerHTML=String(s==null?'':s);return t.value};
+const H=s=>U(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const B=s=>H(s).replace(/&lt;(\/?)b&gt;/g,'<$1b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* id, Виробник, Модель, Діагональ, Ціна, Кількість — таблиця «Монітори» (9-42, мал. 6.13) */
+const ROWS=[[1,'MSI','MAG 275QF',27,11885,7],[2,'Xiaomi','ELA5585EU',27,12867,10],
+ [3,'Dell','S2725QC',27,15740,5],[4,'Asus','ProArt PA278CGV',27,16640,9],
+ [5,'Samsung','Odyssey G7',32,20924,12],[6,'Samsung','Odyssey G3',24,6717,4],
+ [7,'ViewSonic','VA220-H',22,4315,6],[8,'Lenovo','ThinkVision E22-28',22,4985,2],
+ [9,'Philips','40B1U5600',40,22376,3],[10,'LG','38WR85QC-W',38,49953,2],
+ [11,'Acer','Predator X39',39,48340,3],[12,'AOC','AG405UXC',40,19870,2]];
+const COLS=['id','Виробник','Модель','Діагональ','Ціна','Кількість'],NUM=[0,3,4,5];
+const SHORT={'Діагональ':'Діаг.','Кількість':'К-сть'};
+
+function test(row,r){
+ const j=COLS.indexOf(U(r.f)),op=U(r.op||''),v=U(r.v||'');if(j<0||!op)return true;
+ const x=row[j],s=String(x),n=parseFloat(v);
+ switch(op){
+  case '==':return s===v;case '!=':return s!==v;
+  case '>':return x>n;case '<':return x<n;case '>=':return x>=n;case '<=':return x<=n;
+  case 'LIKE':{const re=new RegExp('^'+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/%/g,'.*').replace(/_/g,'.')+'$','i');return re.test(s)}
+  case 'IN':return v.split(',').map(t=>t.trim()).includes(s);
+  case 'BETWEEN':{const m=v.split(/\s+AND\s+/i).map(parseFloat);return x>=m[0]&&x<=m[1]}}
+ return true}
+function agg(fn,vals){
+ switch(fn){case 'COUNT':return vals.length;case 'SUM':return vals.reduce((a,b)=>a+b,0);
+  case 'AVG':return vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length*100)/100:'';
+  case 'MIN':return Math.min(...vals);case 'MAX':return Math.max(...vals)}return ''}
+function run(rows){
+ const ok=w=>rows.every(r=>test(w,r)),hit=ROWS.filter(ok);
+ const vis=rows.filter(r=>!r.hide),idx=r=>COLS.indexOf(U(r.f));
+ const head=vis.map(r=>U(r.as)||(r.fn?U(r.fn).toLowerCase()+'_0':U(r.f)));
+ let out;
+ if(rows.some(r=>r.fn)){
+  const gs=rows.filter(r=>r.group).map(idx),groups=new Map();
+  hit.forEach(w=>{const k=gs.map(j=>w[j]).join('|');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(w)});
+  if(!hit.length&&!gs.length)groups.set('',[]);
+  out=[...groups.values()].map(g=>vis.map(r=>r.fn?agg(U(r.fn),g.map(w=>w[idx(r)])):(g[0]?g[0][idx(r)]:'')));
+ }else out=hit.map(w=>vis.map(r=>w[idx(r)]));
+ const sr=vis.map((r,k)=>[k,U(r.sort||'')]).filter(z=>z[1]);
+ if(sr.length){const [k,o]=sr[0],d=o==='DESC'?-1:1;out.sort((a,b)=>a[k]<b[k]?-d:a[k]>b[k]?d:0)}
+ return{ok,head,out,num:vis.map(r=>r.fn||NUM.includes(idx(r)))}}
+
+const crit=r=>r.op?'<i>'+H(r.op)+' '+H(r.v)+'</i>':'';
+const sortT=s=>U(s)==='DESC'?'за спаданням':U(s)==='ASC'?'за зростанням':'';
+function design(rows){
+ return '<table class="q44-d"><thead><tr><th>Поле</th><th>Упорядкування</th><th>Критерій</th><th>Підсумки</th></tr></thead><tbody>'+
+  rows.map(r=>'<tr><td>'+H(r.f)+(r.hide?' <small>(невидиме)</small>':'')+(r.group?' <small>(група)</small>':'')+'</td><td>'+sortT(r.sort)+'</td><td>'+crit(r)+'</td><td>'+
+   (r.fn?H(r.fn)+(r.as?' → '+H(r.as):''):'')+'</td></tr>').join('')+'</tbody></table>'}
+
+W.query44={
+ html:d=>'<div class="q44"><table class="q44-t q44-src"><thead><tr>'+COLS.map(c=>'<th>'+H(SHORT[c]||c)+'</th>').join('')+
+  '</tr></thead><tbody></tbody></table><div class="q44-side"><div class="q44-q"><b class="k"></b><p></p></div>'+
+  '<div class="q44-r q44-hide"></div><div class="q44-x q44-hide"></div></div></div>',
+ mount(r,d,api){
+  const W0=r.querySelector('.q44'),TB=r.querySelector('.q44-src tbody'),TH=[...r.querySelectorAll('.q44-src th')],
+   Q=r.querySelector('.q44-q'),R=r.querySelector('.q44-r'),X=r.querySelector('.q44-x'),
+   items=d.items||[],intro=d.start||{k:'Що поверне запит?',say:'Таблиця «Монітори» з 12 записів.'};
+  function draw(mark,hl){
+   TB.innerHTML=ROWS.map(w=>'<tr class="'+(mark?(mark(w)?'on':'off'):'')+'">'+w.map((v,j)=>'<td class="'+
+    (NUM.includes(j)?'n':'')+(hl.includes(j)?' hl':'')+'">'+H(v)+'</td>').join('')+'</tr>').join('');
+   TH.forEach((t,j)=>t.classList.toggle('hl',hl.includes(j)))}
+  function step(i){
+   const n=Math.ceil(i/2),it=n>0?items[n-1]:null,ans=i>0&&i%2===0;
+   W0.classList.toggle('q44-ans',ans);
+   R.classList.toggle('q44-hide',!(ans&&it));X.classList.toggle('q44-hide',!(ans&&it&&it.x));
+   X.innerHTML=ans&&it&&it.x?B(it.x):'';
+   if(!it){draw(null,[]);Q.querySelector('.k').textContent=U(intro.k);Q.querySelector('p').innerHTML=B(intro.say);R.innerHTML='';return}
+   const rows=it.rows||[],hl=rows.map(x=>COLS.indexOf(U(x.f))).filter(j=>j>=0);
+   Q.querySelector('.k').textContent='Запит · '+n+' з '+items.length+' · скільки записів поверне?';
+   Q.querySelector('p').innerHTML=design(rows);
+   const res=run(rows);
+   draw(ans?res.ok:null,hl);
+   if(!ans){R.innerHTML='';return}
+   R.innerHTML=res.out.length?'<b class="c">Знайдено записів: '+res.out.length+'</b><table class="q44-t"><thead><tr>'+
+    res.head.map(h=>'<th>'+H(h)+'</th>').join('')+'</tr></thead><tbody>'+res.out.slice(0,7).map(w=>'<tr>'+
+    w.map((v,k)=>'<td class="'+(res.num[k]?'n':'')+'">'+H(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':
+    '<b class="c">Запит виконано без отримання даних</b>'}
+  return{count:items.length*2,step}}};
+})();
+}
+{
+/* sections/9-r6/widgets/sortfilter43.js */
+/* ===== Фільтрація і сортування даних (урок 9-43) =====
+   W.sortfilter43 — «Що покаже СКБД?»: ліворуч — таблиця «Монітори» (12 записів з мал. 6.13, як у dat.A),
+     праворуч — умова фільтра або сортування. Для кожної умови два кроки: спершу питання (клас рахує записи
+     або шукає перший рядок), потім відповідь: записи, що підходять, підсвічено, решту притьмарено («Показано: N з 12»);
+     у сортуванні рядки переставлено, перший підсвічено.
+     start?: {k, say} — нульовий крок;
+     items: [{f, op, v, and?: {f, op, v}, x?}] — фільтр (op: =, !=, >, <, >=, <=, містить, починається з)
+          або [{sort: поле, desc?: true, x?}] — сортування.
+   Як у dat.A: «=» і «містить» — без різниці великих і малих літер; > < порівнюють числа; сортування стійке.
+   Класи — з префіксом sf43- (CSS віджетів спільний на весь сайт). Кольори — лише змінними теми.
+   Учитель: пробіл або клік — далі. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.sf43{display:flex;gap:16px;flex:1;min-height:0;align-items:stretch}'+
+'.sf43-t{flex:none;border-collapse:collapse;font:600 21px/1 var(--body);color:var(--ink);align-self:flex-start}'+
+'.sf43-t th{font:800 18px/1 var(--body);text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;padding:6px 10px;border-bottom:3px solid var(--ink)}'+
+'.sf43-t td{padding:4px 10px;height:26px;border-bottom:2px solid var(--line);white-space:nowrap;transition:opacity .3s,background .3s}'+
+'.sf43-t td.n{text-align:right;font-variant-numeric:tabular-nums}'+
+'.sf43-t th.hl,.sf43-t td.hl{background:var(--paper-alt)}'+
+'.sf43.sf43-ans tr.off td{opacity:.28}'+
+'.sf43.sf43-ans tr.on td{background:var(--sun-soft,var(--paper-alt));font-weight:800}'+
+'.sf43-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}'+
+'.sf43-q{border:3px solid var(--ink);background:var(--paper-alt);padding:12px 18px;min-height:150px;display:flex;flex-direction:column;justify-content:center}'+
+'.sf43-q b.k{display:block;font:700 17px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}'+
+'.sf43-q p{font:700 27px/1.3 var(--body);margin:0;color:var(--ink)}'+
+'.sf43-q p i{font-style:normal;font-family:var(--mono,monospace);background:var(--paper);border:2px solid var(--line);padding:0 8px;white-space:nowrap}'+
+'.sf43-c{border:3px solid var(--ink);background:var(--paper);padding:10px 18px;font:800 30px/1.2 var(--body);color:var(--accent);transition:opacity .3s}'+
+'.sf43-x{border:3px solid var(--line);background:var(--paper);padding:8px 16px;font:600 23px/1.3 var(--body);color:var(--ink);transition:opacity .3s;flex:1;min-height:0}'+
+'.sf43-hide{opacity:0}'+
+/* учнівська стрічка (телефон вертикально) */
+'.feed .stage .sf43{flex-direction:column;gap:6px}'+
+'.feed .stage .sf43-t{font-size:17px;align-self:stretch}.feed .stage .sf43-t th{font-size:14px;padding:3px 5px;border-bottom-width:2px}'+
+'.feed .stage .sf43-t td{padding:2px 5px;height:auto;border-bottom-width:1px}'+
+'.feed .stage .sf43-side{gap:5px}'+
+'.feed .stage .sf43-q{min-height:0;padding:6px 10px;border-width:2px}.feed .stage .sf43-q p{font-size:21px}.feed .stage .sf43-q b.k{font-size:14px;margin-bottom:2px}'+
+'.feed .stage .sf43-c{font-size:22px;padding:5px 10px;border-width:2px}'+
+'.feed .stage .sf43-x{font-size:19px;padding:5px 10px;border-width:2px;flex:none;min-height:60px}'+
+'</style>');
+
+const U=s=>{const t=document.createElement('textarea');t.innerHTML=String(s==null?'':s);return t.value};
+const H=s=>U(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const B=s=>H(s).replace(/&lt;(\/?)b&gt;/g,'<$1b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* id, Виробник, Модель, Діагональ, Ціна, Дата — таблиця «Монітори» (9-42, мал. 6.13) */
+const ROWS=[[1,'MSI','MAG 275QF',27,11885,'2024-08-30'],[2,'Xiaomi','ELA5585EU',27,12867,'2024-08-30'],
+ [3,'Dell','S2725QC',27,15740,'2025-05-15'],[4,'Asus','ProArt PA278CGV',27,16640,'2025-08-28'],
+ [5,'Samsung','Odyssey G7',32,20924,'2025-02-07'],[6,'Samsung','Odyssey G3',24,6717,'2024-09-02'],
+ [7,'ViewSonic','VA220-H',22,4315,'2025-05-30'],[8,'Lenovo','ThinkVision E22-28',22,4985,'2024-11-30'],
+ [9,'Philips','40B1U5600',40,22376,'2025-03-02'],[10,'LG','38WR85QC-W',38,49953,'2025-06-13'],
+ [11,'Acer','Predator X39',39,48340,'2025-05-01'],[12,'AOC','AG405UXC',40,19870,'2025-07-24']];
+const COLS=['id','Виробник','Модель','Діагональ','Ціна','Дата'],NUM=[0,3,4];
+
+function test(row,c){
+ const j=COLS.indexOf(U(c.f));if(j<0)return true;   /* компілятор передає > < як &gt; &lt; — розкодувати */
+ const s=String(row[j]).toLowerCase(),v=U(c.v).toLowerCase(),a=parseFloat(row[j]),b=parseFloat(U(c.v));
+ switch(U(c.op)){
+  case '=':return s===v;case '!=':return s!==v;
+  case '>':return a>b;case '<':return a<b;case '>=':return a>=b;case '<=':return a<=b;
+  case 'містить':return s.includes(v);case 'починається з':return s.startsWith(v);}
+ return true}
+const cond=c=>'<i>'+H(c.f)+' '+H(c.op)+' '+H(c.v)+'</i>';
+
+W.sortfilter43={
+ html:d=>'<div class="sf43"><table class="sf43-t"><thead><tr>'+COLS.map((c,j)=>'<th data-c="'+j+'">'+H(c==='Діагональ'?'Діаг.':c)+'</th>').join('')+
+  '</tr></thead><tbody></tbody></table><div class="sf43-side"><div class="sf43-q"><b class="k"></b><p></p></div>'+
+  '<div class="sf43-c sf43-hide"></div><div class="sf43-x sf43-hide"></div></div></div>',
+ mount(r,d,api){
+  const W0=r.querySelector('.sf43'),TB=r.querySelector('tbody'),TH=[...r.querySelectorAll('th')],
+   Q=r.querySelector('.sf43-q'),C=r.querySelector('.sf43-c'),X=r.querySelector('.sf43-x'),
+   items=d.items||[],intro=d.start||{k:'Що покаже СКБД?',say:'Таблиця «Монітори» з 12 записів.'};
+  function draw(rows,mark,hl){
+   TB.innerHTML=rows.map(w=>'<tr class="'+(mark?(mark(w)?'on':'off'):'')+'">'+w.map((v,j)=>'<td class="'+
+    (NUM.includes(j)?'n':'')+(hl.includes(j)?' hl':'')+'">'+H(v)+'</td>').join('')+'</tr>').join('');
+   TH.forEach((t,j)=>t.classList.toggle('hl',hl.includes(j)))}
+  function step(i){
+   const n=Math.ceil(i/2),it=n>0?items[n-1]:null,ans=i>0&&i%2===0;
+   W0.classList.toggle('sf43-ans',ans);
+   C.classList.toggle('sf43-hide',!(ans&&it));X.classList.toggle('sf43-hide',!(ans&&it&&it.x));
+   X.innerHTML=ans&&it&&it.x?B(it.x):'';
+   if(!it){draw(ROWS,null,[]);Q.querySelector('.k').textContent=U(intro.k);Q.querySelector('p').innerHTML=B(intro.say);return}
+   Q.querySelector('.k').textContent=(it.sort?'Сортування':'Фільтр')+' · '+n+' з '+items.length;
+   if(it.sort){
+    const j=COLS.indexOf(U(it.sort)),o=it.desc?-1:1;
+    Q.querySelector('p').innerHTML='Сортувати по <i>'+H(it.sort)+'</i>, '+(it.desc?'за спаданням':'за зростанням')+'. Який запис буде першим?';
+    if(ans){const s=[...ROWS].sort((a,b)=>a[j]<b[j]?-o:a[j]>b[j]?o:0);draw(s,w=>w===s[0],[j]);
+     C.textContent='Першим — '+s[0][1]+' '+s[0][2]}
+    else draw(ROWS,null,[j]);
+    return}
+   const cs=[it,...(it.and?[it.and]:[])],hl=cs.map(c=>COLS.indexOf(U(c.f)));
+   Q.querySelector('p').innerHTML=cs.map(cond).join(' <b>і</b> ')+' Скільки записів покаже фільтр?';
+   const ok=w=>cs.every(c=>test(w,c));
+   draw(ROWS,ans?ok:null,hl);
+   if(ans)C.textContent='Показано: '+ROWS.filter(ok).length+' з '+ROWS.length+' записів'}
+  return{count:items.length*2,step}}};
+})();
+}
+{
+/* sections/9-r7/widgets/integrate46.js */
+/* ===== 9 клас, урок 9-46 «Етапи виконання проєкту. Створення інтегрованих інформаційних продуктів, імпорт та експорт даних» =====
+   Дві демонстрації, якими керує вчитель (полів у YAML немає):
+   W.ole46    — «Як вставити об’єкт?»: 6 ситуацій; крок — відповідь «Копія» (Буфер обміну), «Вбудувати» або «Зв’язати»
+                з поясненням (технологія OLE, § 7.1, с. 263–265).
+   W.impexp46 — «Імпорт чи експорт?»: 6 дій у знайомих програмах (dat.A, Excel, Word, PowerPoint, Blockbench);
+                крок — відповідь з поясненням (означення, § 7.1, с. 266).
+   Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксом cl46: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.cl46{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}'+
+'.cl46-c{border:3px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:8px;min-height:200px}'+
+'.cl46-n{font:800 24px var(--display);line-height:1.2}'+
+'.cl46-a{display:none;font-size:21px;line-height:1.3}'+
+'.cl46-c.show .cl46-a{display:block}'+
+'.cl46-k{display:inline-block;font:800 21px var(--display);padding:2px 10px;border-radius:9px;margin-right:6px;color:var(--paper)}'+
+'.cl46-c.show.t0{border-color:var(--accent)}.cl46-c.t0 .cl46-k{background:var(--accent)}'+
+'.cl46-c.show.t1{border-color:var(--mint)}.cl46-c.t1 .cl46-k{background:var(--mint)}'+
+'.cl46-c.show.t2{border-color:var(--coral)}.cl46-c.t2 .cl46-k{background:var(--coral)}'+
+'.cl46-c.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.cl46-c b{color:var(--ink)}'+
+'.feed .stage .cl46{grid-template-columns:1fr;gap:6px}.feed .stage .cl46-c{min-height:0;padding:5px 8px;border-width:2px;gap:3px}'+
+'.feed .stage .cl46-n{font-size:21px}.feed .stage .cl46-a{font-size:20px}.feed .stage .cl46-k{font-size:18px;padding:1px 7px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* картки-ситуації: t — номер відповіді в K, a — пояснення */
+function cards(id,K,IT){
+ return{html:()=>'<div class="cl46">'+IT.map((x,i)=>'<div class="cl46-c t'+x.t+'" id="'+id+'C'+i+'"><div class="cl46-n">'+B(x.n)+'</div>'+
+   '<div class="cl46-a"><span class="cl46-k">'+K[x.t]+'</span>'+B(x.a)+'</div></div>').join('')+'</div>',
+  mount(r){
+   const q=k=>r.querySelector('#'+id+'C'+k);
+   return{count:IT.length,step(i){IT.forEach((_,k)=>{const c=q(k);c.classList.toggle('show',k<i);c.classList.toggle('cur',k===i&&i<IT.length);});}}}};
+}
+
+W.ole46=cards('ol46',['Копія','Вбудувати','Зв’язати'],[
+ {n:'Логотип школи з Paint — на титульну сторінку. Змінювати його не будемо.',t:0,a:'досить **Копіювати → Вставити**: малюнок стає частиною документа.'},
+ {n:'Діаграма у звіті має сама оновлюватися, коли в Excel змінюють дані.',t:2,a:'**зв’язування**: зміни в документі-джерелі видно в приймачі.'},
+ {n:'Документ з таблицею Excel надсилаєте другові. Файлу Excel у нього немає.',t:1,a:'**вбудовування**: копія об’єкта їде в документі, редагувати можна засобами Excel.'},
+ {n:'Щотижня в ту саму книгу Excel додають нові оцінки, а звіт у Word має їх показувати.',t:2,a:'**зв’язування**: звіт щоразу бере свіжі дані з книги.'},
+ {n:'Таблицю з Excel хочемо згодом правити формулами Excel просто в документі.',t:1,a:'**вбудовування**: подвійний клік — і об’єкт відкривається засобами Excel.'},
+ {n:'Документ скопіювали на флешку без книги Excel, і діаграма зникла. Як її вставили?',t:2,a:'**зв’язуванням**: файл-джерело не поруч — зв’язок розірвано.'}]);
+
+W.impexp46=cards('ie46',['Імпорт','Експорт'],[
+ {n:'dat.A: «Дані → Робота з даними» → «Експорт в CSV»',t:1,a:'база **зберігає** дані у файл не свого формату — CSV.'},
+ {n:'Excel: «Дані» → «З тексту/CSV» → файл .csv',t:0,a:'Excel **відкриває** дані з файлу іншої програми.'},
+ {n:'dat.A: «Таблиці» → «Імпорт з CSV»',t:0,a:'з файлу CSV у базі з’являється **нова таблиця**.'},
+ {n:'Word: «Зберегти як» → тип файлу PDF',t:1,a:'документ **зберігається** у форматі, який не є основним для Word.'},
+ {n:'PowerPoint: «Зберегти як» → «Малюнок у форматі JPEG»',t:1,a:'кожен слайд — **окремий файл-малюнок** у папці.'},
+ {n:'Blockbench: «Файл» → «Експорт» → OBJ',t:1,a:'модель **зберігається** у форматі, який відкриють інші 3D-редактори.'}]);
+})();
+}
+{
+/* sections/9-r7/widgets/review52.js */
+/* ===== 9 клас, урок 9-52 «Узагальнення та систематизація знань, умінь і навичок» =====
+   Дві вікторини на повторення року, якими керує вчитель (полів у YAML немає):
+   W.terms52 — «До якого розділу?»: 8 понять з усіх розділів 9 класу; крок — розділ і коротке пояснення.
+   W.tools52 — «Яка програма допоможе?»: 6 завдань; крок — програма чи сервіс, з якими працювали на уроках, і шлях до дії.
+   Пробіл або клік — далі. Кольори — лише токени теми. Класи з префіксом rv52: CSS віджетів спільний для всього сайту. */
+(function(){
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.rv52{display:grid;gap:14px}'+
+'.rv52.c4{grid-template-columns:repeat(4,1fr)}.rv52.c3{grid-template-columns:repeat(3,1fr)}'+
+'.rv52-c{border:3px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:8px;min-height:170px}'+
+'.rv52-n{font:800 24px var(--display);line-height:1.2}'+
+'.rv52-a{display:none;font-size:20px;line-height:1.3}'+
+'.rv52-c.show{border-color:var(--accent)}'+
+'.rv52-c.show .rv52-a{display:block}'+
+'.rv52-k{display:inline-block;font:800 20px var(--display);padding:2px 10px;border-radius:9px;margin:0 6px 4px 0;color:var(--paper);background:var(--accent)}'+
+'.rv52-c.cur{box-shadow:0 0 0 4px var(--sun)}'+
+'.rv52-c b{color:var(--ink)}'+
+'.feed .stage .rv52.c4,.feed .stage .rv52.c3{grid-template-columns:1fr;gap:6px}.feed .stage .rv52-c{min-height:0;padding:5px 8px;border-width:2px;gap:3px}'+
+'.feed .stage .rv52-n{font-size:21px}.feed .stage .rv52-a{font-size:19px}.feed .stage .rv52-k{font-size:17px;padding:1px 7px}'+
+'</style>');
+const B=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+
+/* картки: n — питання, k — відповідь на плашці, a — пояснення; cols — кількість стовпців */
+function cards(id,cols,IT){
+ return{html:()=>'<div class="rv52 c'+cols+'">'+IT.map((x,i)=>'<div class="rv52-c" id="'+id+'C'+i+'"><div class="rv52-n">'+B(x.n)+'</div>'+
+   '<div class="rv52-a"><span class="rv52-k">'+B(x.k)+'</span><br>'+B(x.a)+'</div></div>').join('')+'</div>',
+  mount(r){
+   const q=k=>r.querySelector('#'+id+'C'+k);
+   return{count:IT.length,step(i){IT.forEach((_,k)=>{const c=q(k);c.classList.toggle('show',k<i);c.classList.toggle('cur',k===i&&i<IT.length);});}}}};
+}
+
+W.terms52=cards('tr52',4,[
+ {n:'Драйвер',k:'Програмне забезпечення',a:'програма, що узгоджує роботу **ОС і пристрою**.'},
+ {n:'Колонтитул',k:'Текстові документи',a:'службовий текст на **полях сторінки**.'},
+ {n:'a.append(5)',k:'Алгоритми та програми',a:'додає елемент **у кінець списку**.'},
+ {n:'Примітив',k:'3D-графіка',a:'проста фігура: **куб**, сфера, циліндр.'},
+ {n:'Фішинг',k:'Інформаційна безпека',a:'лист чи сайт, що **виманює паролі**.'},
+ {n:'Ключове поле',k:'Бази даних',a:'значення **не повторюються** в записах.'},
+ {n:'Зв’язаний об’єкт',k:'Практикум',a:'змінюється разом з **оригіналом** (OLE).'},
+ {n:'Екранна лупа',k:'Програмне забезпечення',a:'збільшує частину екрана: **Win + «+»**.'}]);
+
+W.tools52=cards('tl52',3,[
+ {n:'Зробити зміст реферату з номерами сторінок',k:'Word',a:'**Посилання → Зміст**; заголовки — стилями.'},
+ {n:'Знайти найвищу оцінку в списку оцінок',k:'ЄPython',a:'функція **max(a)**, кількість — **a.count(…)**.'},
+ {n:'Змоделювати стілець з кубів',k:'Blockbench',a:'**Додати куб**, Позиція, Розмір, Обертання.'},
+ {n:'Перевірити папку «Завантаження» на віруси',k:'Безпека у Windows',a:'Microsoft Defender: **Швидка перевірка** або меню файлу.'},
+ {n:'Вибрати з бази монітори, дешевші за 10 000 грн',k:'dat.A',a:'**запит** з критерієм у полі «Ціна».'},
+ {n:'Набрати текст голосом',k:'Google Документи',a:'**Інструменти → Голосовий ввід**, мова — українська.'}]);
 })();
 }
 start();

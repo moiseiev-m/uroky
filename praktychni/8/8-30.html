@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="uk" data-topic="code">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 30. Практичне завдання — Цикл з передумовою</title>
+<link rel="stylesheet" href="../../assets/fonts.css">
+<link rel="stylesheet" href="../../assets/praktychna.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" id="bitSprite"><symbol id="b-sq-base"><rect class="b-foot" x="64" y="260" width="28" height="18"/><rect class="b-foot" x="148" y="260" width="28" height="18"/><rect class="b-body" x="20" y="60" width="200" height="200" rx="32"/></symbol><symbol id="b-sq-hi" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="28"/><circle class="b-eye" cx="155" cy="140" r="28"/><circle class="b-pupil" cx="90" cy="144" r="12"/><circle class="b-pupil" cx="160" cy="144" r="12"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-mouth" d="M96 196Q120 216 144 196" stroke-width="8"/></symbol><symbol id="b-sq-think" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="28"/><circle class="b-eye" cx="155" cy="140" r="28"/><circle class="b-pupil" cx="96" cy="128" r="12"/><circle class="b-pupil" cx="166" cy="128" r="12"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-stroke" d="M100 204L140 198" stroke-width="8"/></symbol><symbol id="b-sq-happy" viewBox="0 0 240 280"><use href="#b-sq-base"/><path class="b-stroke" d="M62 146Q85 116 108 146" stroke-width="9"/><path class="b-stroke" d="M132 146Q155 116 178 146" stroke-width="9"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-mouth" d="M88 188Q120 236 152 188Z" stroke-width="6"/></symbol><symbol id="b-sq-oops" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="30"/><circle class="b-eye" cx="155" cy="140" r="30"/><circle class="b-pupil" cx="85" cy="140" r="8"/><circle class="b-pupil" cx="155" cy="140" r="8"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><circle class="b-stroke" cx="120" cy="204" r="14" stroke-width="8"/></symbol><symbol id="b-sq-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 62V30" stroke-width="8"/><circle class="b-ball" cx="120" cy="22" r="18" stroke-width="4"/></symbol><symbol id="b-sq-g7" viewBox="0 0 240 280"><path class="b-band" d="M18 150V112Q18 26 120 26Q222 26 222 112V150" stroke-width="12"/><rect class="b-pad" x="2" y="118" width="34" height="72" rx="10" stroke-width="4"/><rect class="b-pad" x="204" y="118" width="34" height="72" rx="10" stroke-width="4"/></symbol><symbol id="b-sq-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 62V30" stroke-width="8"/><circle class="b-ball" cx="120" cy="22" r="18" stroke-width="4"/><rect class="b-frame" x="52" y="106" width="68" height="68" rx="10" stroke-width="7"/><rect class="b-frame" x="122" y="106" width="68" height="68" rx="10" stroke-width="7"/></symbol><symbol id="b-sq-g9" viewBox="0 0 240 280"><rect class="b-ant" x="66" y="40" width="108" height="30"/><polygon class="b-ant" points="120,2 236,34 120,66 4,34"/><path class="b-tassel" d="M120 34L214 44L214 92" stroke-width="6"/><circle class="b-ball" cx="214" cy="100" r="11" stroke-width="4"/></symbol><symbol id="b-hd-base"><ellipse class="b-foot" cx="86" cy="266" rx="20" ry="10"/><ellipse class="b-foot" cx="154" cy="266" rx="20" ry="10"/><path class="b-body" stroke-width="6" stroke-linejoin="round" d="M42 66C80 58 160 58 200 64C214 66 220 76 220 92C222 136 222 190 218 232C216 248 206 256 190 257C150 260 92 260 52 257C34 256 24 246 22 230C18 188 18 132 22 92C24 76 30 68 42 66Z"/><path class="b-hatch" stroke-width="3" d="M178 238L202 214M162 248L206 204M150 252L208 194"/></symbol><symbol id="b-hd-hi" viewBox="0 0 240 280"><use href="#b-hd-base"/><ellipse class="b-pupil" cx="88" cy="140" rx="11" ry="14"/><ellipse class="b-pupil" cx="152" cy="140" rx="11" ry="14"/><circle class="b-shine" cx="92" cy="135" r="4"/><circle class="b-shine" cx="156" cy="135" r="4"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-stroke" d="M100 190Q120 208 140 190" stroke-width="7"/></symbol><symbol id="b-hd-think" viewBox="0 0 240 280"><use href="#b-hd-base"/><ellipse class="b-pupil" cx="94" cy="132" rx="11" ry="14"/><ellipse class="b-pupil" cx="158" cy="132" rx="11" ry="14"/><circle class="b-shine" cx="98" cy="127" r="4"/><circle class="b-shine" cx="162" cy="127" r="4"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-stroke" d="M104 198L138 192" stroke-width="7"/></symbol><symbol id="b-hd-happy" viewBox="0 0 240 280"><use href="#b-hd-base"/><path class="b-stroke" d="M74 146Q88 126 102 146" stroke-width="7"/><path class="b-stroke" d="M138 146Q152 126 166 146" stroke-width="7"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-mouth" d="M96 182Q120 222 144 182Z" stroke-width="4"/></symbol><symbol id="b-hd-oops" viewBox="0 0 240 280"><use href="#b-hd-base"/><circle class="b-eye" cx="88" cy="140" r="20" stroke-width="5"/><circle class="b-eye" cx="152" cy="140" r="20" stroke-width="5"/><circle class="b-pupil" cx="88" cy="140" r="7"/><circle class="b-pupil" cx="152" cy="140" r="7"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><circle class="b-stroke" cx="120" cy="200" r="11" stroke-width="6"/></symbol><symbol id="b-hd-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 60C114 48 126 42 120 32" stroke-width="6"/><circle class="b-ball" cx="120" cy="22" r="14" stroke-width="4"/></symbol><symbol id="b-hd-g7" viewBox="0 0 240 280"><path class="b-band" d="M20 150V114Q20 28 120 28Q220 28 220 114V150" stroke-width="10"/><rect class="b-pad" x="6" y="112" width="30" height="70" rx="12" stroke-width="4"/><rect class="b-pad" x="204" y="112" width="30" height="70" rx="12" stroke-width="4"/></symbol><symbol id="b-hd-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 60C114 48 126 42 120 32" stroke-width="6"/><circle class="b-ball" cx="120" cy="22" r="14" stroke-width="4"/><circle class="b-frame" cx="88" cy="140" r="26" stroke-width="6"/><circle class="b-frame" cx="152" cy="140" r="26" stroke-width="6"/><path class="b-frame" d="M114 136Q120 130 126 136" stroke-width="6"/></symbol><symbol id="b-hd-g9" viewBox="0 0 240 280"><rect class="b-ant" x="70" y="44" width="100" height="26" rx="6"/><polygon class="b-ant" points="120,6 232,38 120,70 8,38"/><path class="b-tassel" d="M120 38L210 50L210 94" stroke-width="6"/><circle class="b-ball" cx="210" cy="102" r="11" stroke-width="4"/></symbol><symbol id="b-ab-base"><ellipse class="b-foot" cx="88" cy="264" rx="20" ry="11"/><ellipse class="b-foot" cx="152" cy="264" rx="20" ry="11"/><path class="b-body" stroke-width="6" d="M120 60C178 58 220 96 218 158C216 222 178 260 120 258C62 256 22 222 24 160C26 98 62 62 120 60Z"/></symbol><symbol id="b-ab-hi" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="24" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="24" stroke-width="5"/><circle class="b-pupil" cx="96" cy="150" r="10"/><circle class="b-pupil" cx="152" cy="150" r="10"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-stroke" d="M100 198Q120 216 140 198" stroke-width="7"/></symbol><symbol id="b-ab-think" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="24" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="24" stroke-width="5"/><circle class="b-pupil" cx="102" cy="138" r="10"/><circle class="b-pupil" cx="158" cy="138" r="10"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-stroke" d="M104 206L138 199" stroke-width="7"/></symbol><symbol id="b-ab-happy" viewBox="0 0 240 280"><use href="#b-ab-base"/><path class="b-stroke" d="M70 152Q92 124 114 152" stroke-width="8"/><path class="b-stroke" d="M126 152Q148 124 170 152" stroke-width="8"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-mouth" d="M94 190Q120 234 146 190Z" stroke-width="5"/></symbol><symbol id="b-ab-oops" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="26" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="26" stroke-width="5"/><circle class="b-pupil" cx="92" cy="146" r="7"/><circle class="b-pupil" cx="148" cy="146" r="7"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><circle class="b-stroke" cx="120" cy="208" r="13" stroke-width="7"/></symbol><symbol id="b-ab-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 62C106 50 134 42 122 32" stroke-width="6"/><circle class="b-ball" cx="122" cy="22" r="14" stroke-width="4"/></symbol><symbol id="b-ab-g7" viewBox="0 0 240 280"><path class="b-band" d="M26 156V120Q26 30 120 30Q214 30 214 120V156" stroke-width="12"/><rect class="b-pad" x="8" y="118" width="34" height="74" rx="16" stroke-width="5"/><rect class="b-pad" x="198" y="118" width="34" height="74" rx="16" stroke-width="5"/></symbol><symbol id="b-ab-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 62C106 50 134 42 122 32" stroke-width="6"/><circle class="b-ball" cx="122" cy="22" r="14" stroke-width="4"/><circle class="b-frame" cx="92" cy="146" r="31" stroke-width="7"/><circle class="b-frame" cx="148" cy="146" r="31" stroke-width="7"/></symbol><symbol id="b-ab-g9" viewBox="0 0 240 280"><rect class="b-ant" x="70" y="44" width="100" height="30" rx="8"/><polygon class="b-ant" points="120,8 232,38 120,68 8,38"/><path class="b-tassel" d="M120 38L210 48L210 94" stroke-width="6"/><circle class="b-ball" cx="210" cy="102" r="11" stroke-width="4"/></symbol><symbol id="b-pose-wave-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 176Q2 196 4 232"/><path class="b-arm-in" d="M30 176Q2 196 4 232"/><circle class="b-hand" cx="4" cy="236" r="11"/><path class="b-arm" d="M206 170Q252 150 246 100"/><path class="b-arm-in" d="M206 170Q252 150 246 100"/><circle class="b-hand" cx="246" cy="94" r="11"/></symbol><symbol id="b-pose-wave-front" viewBox="0 0 240 280" overflow="visible"><path class="b-motion" d="M262 74q8 10 2 22"/><path class="b-motion" d="M230 62q-6-10 2-20"/></symbol><symbol id="b-pose-point-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M34 170Q-2 162 -6 132"/><path class="b-arm-in" d="M34 170Q-2 162 -6 132"/><circle class="b-hand" cx="-6" cy="126" r="11"/><path class="b-finger" d="M-7 117L-11 101"/><path class="b-arm" d="M210 176Q238 196 236 232"/><path class="b-arm-in" d="M210 176Q238 196 236 232"/><circle class="b-hand" cx="236" cy="236" r="11"/></symbol><symbol id="b-pose-point-front" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-think-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M210 176Q238 196 236 232"/><path class="b-arm-in" d="M210 176Q238 196 236 232"/><circle class="b-hand" cx="236" cy="236" r="11"/></symbol><symbol id="b-pose-think-front" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 188Q40 236 92 214"/><path class="b-arm-in" d="M30 188Q40 236 92 214"/><circle class="b-hand" cx="96" cy="212" r="11"/></symbol><symbol id="b-pose-cheer-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M34 168Q-8 136 2 92"/><path class="b-arm-in" d="M34 168Q-8 136 2 92"/><circle class="b-hand" cx="2" cy="86" r="11"/><path class="b-arm" d="M206 168Q248 136 238 92"/><path class="b-arm-in" d="M206 168Q248 136 238 92"/><circle class="b-hand" cx="238" cy="86" r="11"/></symbol><symbol id="b-pose-cheer-front" viewBox="0 0 240 280" overflow="visible"><path class="b-motion" d="M40 44l-12-12M200 44l12-12"/></symbol><symbol id="b-pose-pencil-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 176Q2 196 4 232"/><path class="b-arm-in" d="M30 176Q2 196 4 232"/><circle class="b-hand" cx="4" cy="236" r="11"/></symbol><symbol id="b-pose-pencil-front" viewBox="0 0 240 280" overflow="visible"><path class="b-prop" d="M162 248L218 186L230 198L174 260Z"/><path class="b-ant" d="M162 248L156 268L174 260Z"/><path class="b-prop2" d="M218 186L226 178L238 190L230 198Z"/><path class="b-arm" d="M206 178Q244 204 206 224"/><path class="b-arm-in" d="M206 178Q244 204 206 224"/><circle class="b-hand" cx="202" cy="224" r="11"/></symbol><symbol id="b-pose-laptop-back" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-laptop-front" viewBox="0 0 240 280" overflow="visible"><path class="b-prop2" d="M66 204H174V240H66Z"/><circle class="b-prop" cx="120" cy="222" r="7"/><path class="b-prop2" d="M52 240H188L200 256H40Z"/><path class="b-arm" d="M28 180Q18 216 60 226"/><path class="b-arm-in" d="M28 180Q18 216 60 226"/><circle class="b-hand" cx="62" cy="226" r="11"/><path class="b-arm" d="M212 180Q222 216 180 226"/><path class="b-arm-in" d="M212 180Q222 216 180 226"/><circle class="b-hand" cx="178" cy="226" r="11"/></symbol><symbol id="b-pose-peek-back" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-peek-front" viewBox="0 0 240 280" overflow="visible"><circle class="b-hand" cx="64" cy="196" r="13"/><circle class="b-hand" cx="176" cy="196" r="13"/></symbol></svg>
+<div class="sheet">
+<header class="hdr"><span class="hdr-l">Урок №30 · Практичне завдання</span><span class="logo">Інформатика · 8 клас</span></header>
+<div class="ttl"><div class="num"><b>30</b><i>урок</i></div><div class="plate"><p class="kick">Практичне завдання</p><h1>Цикл з передумовою</h1><p class="tp">Тема: Алгоритми та програми</p></div></div>
+<nav class="var-sw" aria-label="Як виконувати"><button type="button" data-var="pc" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span>За комп’ютером</span></button><button type="button" data-var="tel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></svg><span>З телефона</span></button></nav><p class="var-hint">Немає комп’ютера — виберіть «З телефона»: завдання на ту саму тему, їх можна виконати на телефоні.</p>
+<div class="var" data-var="pc">
+<div class="uvaga"><b aria-hidden="true">!</b><p><strong>Увага!</strong> Під час роботи з комп’ютером дотримуйтеся вимог безпеки життєдіяльності та санітарно-гігієнічних норм.</p></div>
+<main>
+<p>Працюємо в <b>ЄPython</b>. У кожному завданні є кнопка <b>▶ Відкрити заготовку в ЄPython</b> — код одразу з’явиться в редакторі.</p>
+<p>Обов’язкове — завдання <b>⭐</b>. Зробили й перевірили себе — переходьте до <b>⭐⭐</b>, далі <b>⭐⭐⭐</b>.</p>
+<div class="tip"><span class="av" aria-hidden="true"><svg viewBox="14 8 212 212"><use href="#b-hd-hi" width="240" height="280"/><use href="#b-hd-g8" width="240" height="280"/></svg></span><p>Цикл <b>while</b> повторює тіло, <b>поки</b> умова True. Тіло має змінювати змінну з умови — інакше цикл не закінчиться. Якщо програма «зависла» й нічого не показує — клацніть червоний квадрат <b>■</b> (<b>Припинити</b>) праворуч унизу.</p></div>
+<section class="zav">
+<h2><mark>Завдання 1 · рівень 1 ⭐ «Вклад у банку» (обов’язкове)</mark></h2>
+<p class="zt">Вкладник поклав у банк <b>x</b> грн під <b>p %</b> річних. Проєкт має визначити, на скільки років треба покласти гроші, щоб отримати не менше <b>a</b> грн. Поки що він завжди показує <b>0</b>.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAgOC0zMC4g0JfQsNCy0LTQsNC90L3RjyAxOiDQstC60LvQsNC0INGDINCx0LDQvdC60YMKZnJvbSB0a2ludGVyIGltcG9ydCAqCgpkZWYgY2xpY2soKToKICAgIHggPSBmbG9hdChlbnQxLmdldCgpKQogICAgcCA9IGZsb2F0KGVudDIuZ2V0KCkpCiAgICBhID0gZmxvYXQoZW50My5nZXQoKSkKICAgIG4gPSAwCiAgICB3aGlsZSB4IDwgYToKICAgICAgICB4ID0geCArIHggKiBwIC8gMTAwCiAgICBlbnQ0LmRlbGV0ZSgwLCBFTkQpCiAgICBlbnQ0Lmluc2VydCgwLCBzdHIobikpCgpyb290ID0gVGsoKQpyb290Lmdlb21ldHJ5KCczMDB4MjgwJykKbGIxID0gTGFiZWwodGV4dCA9ICfQn9C%2B0LrQu9Cw0LTQtdC90L4g0LIg0LHQsNC90LosINCz0YDQvScpCmxiMS5wYWNrKCkKZW50MSA9IEVudHJ5KCkKZW50MS5wYWNrKCkKbGIyID0gTGFiZWwodGV4dCA9ICfQktGW0LTRgdC%2B0YLQvtC6INC30LAg0YDRltC6JykKbGIyLnBhY2soKQplbnQyID0gRW50cnkoKQplbnQyLnBhY2soKQpsYjMgPSBMYWJlbCh0ZXh0ID0gJ9Cl0L7Rh9C10LzQviDQvtGC0YDQuNC80LDRgtC4LCDQs9GA0L0nKQpsYjMucGFjaygpCmVudDMgPSBFbnRyeSgpCmVudDMucGFjaygpCmJ0ID0gQnV0dG9uKHRleHQgPSAn0J7QsdGH0LjRgdC70LjRgtC4JywgY29tbWFuZCA9IGNsaWNrKQpidC5wYWNrKHBhZHkgPSAxMCkKbGI0ID0gTGFiZWwodGV4dCA9ICfQmtGW0LvRjNC60ZbRgdGC0Ywg0YDQvtC60ZbQsicpCmxiNC5wYWNrKCkKZW50NCA9IEVudHJ5KCkKZW50NC5wYWNrKCkKcm9vdC5tYWlubG9vcCgpCg%3D%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична 8-30. Завдання 1: вклад у банку
+from tkinter import *
+
+def click():
+    x = float(ent1.get())
+    p = float(ent2.get())
+    a = float(ent3.get())
+    n = 0
+    while x &lt; a:
+        x = x + x * p / 100
+    ent4.delete(0, END)
+    ent4.insert(0, str(n))
+
+root = Tk()
+root.geometry('300x280')
+lb1 = Label(text = 'Покладено в банк, грн')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Відсоток за рік')
+lb2.pack()
+ent2 = Entry()
+ent2.pack()
+lb3 = Label(text = 'Хочемо отримати, грн')
+lb3.pack()
+ent3 = Entry()
+ent3.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb4 = Label(text = 'Кількість років')
+lb4.pack()
+ent4 = Entry()
+ent4.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть (<b>F5</b>), уведіть <b>1000</b>, <b>20</b> і <b>1300</b>, клацніть <b>Обчислити</b>. Проєкт показав <b>0</b> — роки не рахуються.</li><li>Закрийте вікно програми. Після рядка <b>x = x + x * p / 100</b> допишіть у тілі циклу (з тим самим відступом) рядок <b>n = n + 1</b> — ще один рік.</li><li>Перевірте для 1000 грн і 20 %: хочемо <b>500</b> — тіло жодного разу (0 років), <b>1100</b> — 1 раз, <b>1300</b> — 2 рази. Спершу порахуйте самі.</li><li>Ще тест: 1000 грн під <b>10 %</b> — за скільки років сума стане не меншою за <b>2000</b> грн? Збережіть: <b>⋮</b> → <b>Файли</b> → <b>Зберегти</b>, ім’я <b>практична30_1</b>.</li></ol>
+<figure class="vid"><figcaption>Як запустити проєкт і перевірити результат</figcaption><video src="img/8-30-vklad.mp4#t=0.1" controls muted loop playsinline preload="metadata"></video></figure>
+<p>Встигли? Що станеться, якщо ввести відсоток <b>0</b> і хочемо 2000? Спробуйте, а потім зупиніть програму червоним квадратом <b>■</b>. Чому так?</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-30-1.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Заготовка для 1000, 20 і 1300 показує <b>0</b>. Після змін: 500 — <b>0</b> років, 1100 — <b>1</b> (1200 грн), 1300 — <b>2</b> (1440 грн), 2000 — <b>4</b> (2073.6 грн); 1000 грн під 10 % до 2000 грн — <b>8</b> років. «Встигли?»: з відсотком 0 сума не росте, умова 1000 &lt; 2000 завжди True — цикл нескінченний, поле «Кількість років» лишається порожнім, допомагає лише <b>■</b>.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 2 · рівень 2 ⭐⭐ «Дрони: своя мета»</mark></h2>
+<p class="zt">Задача з уроку: фірма переказує на дрони перший місяць <b>x</b> грн, кожен наступний — на <b>y</b> грн більше. У вікні з’явилося поле <b>Мета, грн</b>, але проєкт його не використовує — рахує, як і раніше, до 100 000.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAgOC0zMC4g0JfQsNCy0LTQsNC90L3RjyAyOiDQtNGA0L7QvdC4LCDRgdCy0L7RjyDQvNC10YLQsApmcm9tIHRraW50ZXIgaW1wb3J0ICoKCmRlZiBjbGljaygpOgogICAgeCA9IGZsb2F0KGVudDEuZ2V0KCkpCiAgICB5ID0gZmxvYXQoZW50Mi5nZXQoKSkKICAgIG0gPSBmbG9hdChlbnQzLmdldCgpKQogICAgcyA9IHgKICAgIG4gPSAxCiAgICB3aGlsZSBzIDw9IDEwMDAwMDoKICAgICAgICB4ID0geCArIHkKICAgICAgICBzID0gcyArIHgKICAgICAgICBuID0gbiArIDEKICAgIGxiNFsndGV4dCddID0gJ9Cc0ZbRgdGP0YbRltCyOiAnICsgc3RyKG4pICsgJywg0YHRg9C80LA6ICcgKyBzdHIocykgKyAnINCz0YDQvScKCnJvb3QgPSBUaygpCnJvb3QuZ2VvbWV0cnkoJzM0MHgyNjAnKQpsYjEgPSBMYWJlbCh0ZXh0ID0gJ9CjINC%2F0LXRgNGI0LjQuSDQvNGW0YHRj9GG0YwsINCz0YDQvScpCmxiMS5wYWNrKCkKZW50MSA9IEVudHJ5KCkKZW50MS5wYWNrKCkKbGIyID0gTGFiZWwodGV4dCA9ICfQqdC%2B0LzRltGB0Y%2FRhtGPINCx0ZbQu9GM0YjQtSDQvdCwLCDQs9GA0L0nKQpsYjIucGFjaygpCmVudDIgPSBFbnRyeSgpCmVudDIucGFjaygpCmxiMyA9IExhYmVsKHRleHQgPSAn0JzQtdGC0LAsINCz0YDQvScpCmxiMy5wYWNrKCkKZW50MyA9IEVudHJ5KCkKZW50My5wYWNrKCkKYnQgPSBCdXR0b24odGV4dCA9ICfQntCx0YfQuNGB0LvQuNGC0LgnLCBjb21tYW5kID0gY2xpY2spCmJ0LnBhY2socGFkeSA9IDEwKQpsYjQgPSBMYWJlbChmZyA9ICdibHVlJykKbGI0LnBhY2soKQpyb290Lm1haW5sb29wKCkK" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична 8-30. Завдання 2: дрони, своя мета
+from tkinter import *
+
+def click():
+    x = float(ent1.get())
+    y = float(ent2.get())
+    m = float(ent3.get())
+    s = x
+    n = 1
+    while s &lt;= 100000:
+        x = x + y
+        s = s + x
+        n = n + 1
+    lb4['text'] = 'Місяців: ' + str(n) + ', сума: ' + str(s) + ' грн'
+
+root = Tk()
+root.geometry('340x260')
+lb1 = Label(text = 'У перший місяць, грн')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Щомісяця більше на, грн')
+lb2.pack()
+ent2 = Entry()
+ent2.pack()
+lb3 = Label(text = 'Мета, грн')
+lb3.pack()
+ent3 = Entry()
+ent3.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb4 = Label(fg = 'blue')
+lb4.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>20000</b>, <b>10000</b> і мету <b>50000</b>, клацніть <b>Обчислити</b>. Проєкт показав 4 місяці — він порахував до 100 000, а не до 50 000.</li><li>Закрийте вікно програми. У заголовку циклу замініть число <b>100000</b> на змінну <b>m</b>: <b>while s &lt;= m:</b></li><li>Перевірте для 20 000 і 10 000: мета <b>50000</b> (тіло 2 рази), <b>10000</b> (жодного разу), <b>100000</b> (3 рази). Спершу порахуйте самі.</li><li>Доберіть мету, для якої тіло циклу виконається <b>5</b> разів. Збережіть з іменем <b>практична30_2</b>.</li></ol>
+<figure class="vid"><figcaption>Як працює проєкт «Дрони» з уроку</figcaption><video src="img/8-30-drony.mp4#t=0.1" controls muted loop playsinline preload="metadata"></video></figure>
+<p>Встигли? Замініть у заголовку <b>&lt;=</b> на <b>&lt;</b> і введіть 20000, 10000 і мету <b>50000</b>. Чому відповідь змінилася? Що правильно за умовою «перевищить»?</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-30-2.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Заготовка для 20000, 10000 і 50000 показує <b>Місяців: 4, сума: 140000.0 грн</b> — мету не враховано. Після змін: мета 50000 — <b>3</b> місяці (90000.0 грн), 10000 — <b>1</b> (20000.0), 100000 — <b>4</b> (140000.0). Тіло 5 разів — мета від <b>200000</b> до <b>269999</b>: 6 місяців, 270000.0 грн. «Встигли?»: з <b>&lt;</b> для мети 50000 — 2 місяці і 50000.0 грн, але 50 000 не <b>перевищує</b> 50 000 — правильно <b>&lt;=</b>.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 3 · рівень 3 ⭐⭐⭐ «Сума квадратів»</mark></h2>
+<p class="zt">Вправа 2б до § 4.9 як проєкт: додавати квадрати чисел <b>1, 4, 9, 16…</b>, <b>поки</b> квадрат менший за число <b>m</b>. Вікно вже готове — напишіть цикл самі.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAgOC0zMC4g0JfQsNCy0LTQsNC90L3RjyAzOiDRgdGD0LzQsCDQutCy0LDQtNGA0LDRgtGW0LIsINC80LXQvdGI0LjRhSDQt9CwIG0gKNCy0L%2FRgNCw0LLQsCAy0LEg0LTQviDCpyA0LjkpCiMg0JzQvtC00LXQu9GMOiDQstGF0ZbQtNC90ZYg0LTQsNC90ZYg4oCUIG07INGA0LXQt9GD0LvRjNGC0LDRgiDigJQgcyAo0YHRg9C80LAg0LrQstCw0LTRgNCw0YLRltCyIDEsIDQsIDnigKYg0LzQtdC90YjQuNGFINC30LAgbSkKZnJvbSB0a2ludGVyIGltcG9ydCAqCgpkZWYgY2xpY2soKToKICAgIG0gPSBpbnQoZW50MS5nZXQoKSkKICAgIHMgPSAwCiAgICBrID0gMQogICAgYSA9IDEKICAgICMg0LTQvtC%2F0LjRiNGW0YLRjCDRhtC40LrQuzog0L%2FQvtC60LggYSA8IG0g4oCUINC00L7QtNCw0YLQuCBhINC00L4gcywg0LfQsdGW0LvRjNGI0LjRgtC4IGsg0L3QsCAxLCBhID0gayAqIGsKICAgIGxiMlsndGV4dCddID0gJ9Ch0YPQvNCwINC60LLQsNC00YDQsNGC0ZbQsjogJyArIHN0cihzKQoKcm9vdCA9IFRrKCkKcm9vdC50aXRsZSgn0JrQstCw0LTRgNCw0YLQuCcpCnJvb3QuZ2VvbWV0cnkoJzMyMHgxNTAnKQpsYjEgPSBMYWJlbCh0ZXh0ID0gJ9Cn0LjRgdC70L4gbScpCmxiMS5wYWNrKCkKZW50MSA9IEVudHJ5KCkKZW50MS5wYWNrKCkKYnQgPSBCdXR0b24odGV4dCA9ICfQntCx0YfQuNGB0LvQuNGC0LgnLCBjb21tYW5kID0gY2xpY2spCmJ0LnBhY2socGFkeSA9IDEwKQpsYjIgPSBMYWJlbChmb250ID0gJ0FyaWFsIDE0JywgZmcgPSAnYmx1ZScpCmxiMi5wYWNrKCkKcm9vdC5tYWlubG9vcCgpCg%3D%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична 8-30. Завдання 3: сума квадратів, менших за m (вправа 2б до § 4.9)
+# Модель: вхідні дані — m; результат — s (сума квадратів 1, 4, 9… менших за m)
+from tkinter import *
+
+def click():
+    m = int(ent1.get())
+    s = 0
+    k = 1
+    a = 1
+    # допишіть цикл: поки a &lt; m — додати a до s, збільшити k на 1, a = k * k
+    lb2['text'] = 'Сума квадратів: ' + str(s)
+
+root = Tk()
+root.title('Квадрати')
+root.geometry('320x150')
+lb1 = Label(text = 'Число m')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb2 = Label(font = 'Arial 14', fg = 'blue')
+lb2.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>1</b> і клацніть <b>Обчислити</b>. Для m = 1 відповідь уже правильна: <b>0</b> — квадрата, меншого за 1, немає.</li><li>Замість рядка <b># допишіть цикл…</b> напишіть заголовок <b>while a &lt; m:</b> і з відступом три рядки: <b>s = s + a</b>, <b>k = k + 1</b>, <b>a = k * k</b>.</li><li>Перевірте: <b>m = 2</b> (тіло 1 раз), <b>5</b> (2 рази: 1 + 4), <b>10</b> (3 рази), <b>50</b> (як у вправі 2б). Спершу порахуйте самі.</li><li>Збережіть з іменем <b>практична30_3</b>.</li></ol>
+<p>Встигли? Поміняйте місцями рядки <b>k = k + 1</b> і <b>a = k * k</b>. Що покаже проєкт для m = 10 і чому?</p>
+<p>Ще одне: цю задачу можна розв’язати й циклом <b>for</b>? Чого для цього не вистачає?</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-30-3.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">m = 1 — <b>0</b>; m = 2 — <b>1</b>; m = 5 — <b>5</b> (1 + 4); m = 10 — <b>14</b> (1 + 4 + 9); m = 50 — <b>140</b> (1 + 4 + 9 + 16 + 25 + 36 + 49), як у вправі 2б. «Встигли?»: з переставленими рядками для m = 10 — <b>15</b> = 1 + 1 + 4 + 9: a рахується ще зі старого k, тож квадрат 1 додається двічі. Порядок команд у тілі важливий. Циклом for — лише якщо заздалегідь порахувати, скільки квадратів менші за m; у while цього знати не треба.</p></div>
+</section>
+<p class="end">Перевірте, що в папці <b>Завантаження</b> є <b>практична30_1.py</b> (і <b>практична30_2.py</b>, <b>практична30_3.py</b>, якщо робили). Закрийте вкладку браузера й повідомте вчителя про завершення роботи.</p>
+</main>
+</div>
+<div class="var" data-var="tel" hidden>
+<div class="uvaga"><b aria-hidden="true">!</b><p><strong>Увага!</strong> Працюйте з телефоном сидячи, тримайте екран на відстані 30–40 см від очей і кожні 15–20 хвилин робіть перерву: подивіться вдалину.</p></div>
+<main>
+<p>Працюємо в <b>ЄPython</b> у браузері телефона (Chrome або Safari) — нічого встановлювати не треба. Кнопка <b>▶ Відкрити заготовку в ЄPython</b> відкриває код завдання.</p>
+<p>Запуск — зелена кнопка <b>▶</b> унизу праворуч. Вікно програми відкривається <b>на весь екран</b>: щоб увести число, торкніться поля — з’явиться клавіатура. Чорний хрестик <b>×</b> угорі закриває вікно програми, червоний <b>×</b> — повертає до коду.</p>
+<p>Обов’язкове — завдання <b>⭐</b>. Зробили й перевірили себе — переходьте до <b>⭐⭐</b>, далі <b>⭐⭐⭐</b>.</p>
+<div class="tip"><span class="av" aria-hidden="true"><svg viewBox="14 8 212 212"><use href="#b-hd-hi" width="240" height="280"/><use href="#b-hd-g8" width="240" height="280"/></svg></span><p>Код пишеться англійськими літерами. Знак <b>#</b>, знаки <b>&lt;</b> і <b>&gt;</b>, зірочку й дужки шукайте на клавіатурі символів (кнопка <b>?123</b> або <b>123</b>). Прибираючи <b>#</b>, не стирайте пробіли перед ним — відступ має лишитися. Уводьте лише числа, більші за 0.</p></div>
+<section class="zav">
+<h2><mark>Завдання 1 · рівень 1 ⭐ «Вклад у банку» (обов’язкове)</mark></h2>
+<p class="zt">Вкладник поклав у банк <b>x</b> грн під <b>p %</b> річних. Проєкт визначає, на скільки років треба покласти гроші, щоб отримати не менше <b>a</b> грн. Рядок, який рахує роки, вимкнено знаком <b>#</b>.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQktC60LvQsNC0INGDINCx0LDQvdC60YMKZnJvbSB0a2ludGVyIGltcG9ydCAqCgpkZWYgY2xpY2soKToKICAgIHggPSBmbG9hdChlbnQxLmdldCgpKQogICAgcCA9IGZsb2F0KGVudDIuZ2V0KCkpCiAgICBhID0gZmxvYXQoZW50My5nZXQoKSkKICAgIG4gPSAwCiAgICB3aGlsZSB4IDwgYToKICAgICAgICB4ID0geCArIHggKiBwIC8gMTAwCiAgICAgICAgI24gPSBuICsgMQogICAgZW50NC5kZWxldGUoMCwgRU5EKQogICAgZW50NC5pbnNlcnQoMCwgc3RyKG4pKQoKcm9vdCA9IFRrKCkKbGIxID0gTGFiZWwodGV4dCA9ICfQn9C%2B0LrQu9Cw0LTQtdC90L4g0LIg0LHQsNC90LosINCz0YDQvScpCmxiMS5wYWNrKCkKZW50MSA9IEVudHJ5KCkKZW50MS5wYWNrKCkKbGIyID0gTGFiZWwodGV4dCA9ICfQktGW0LTRgdC%2B0YLQvtC6INC30LAg0YDRltC6JykKbGIyLnBhY2soKQplbnQyID0gRW50cnkoKQplbnQyLnBhY2soKQpsYjMgPSBMYWJlbCh0ZXh0ID0gJ9Cl0L7Rh9C10LzQviDQvtGC0YDQuNC80LDRgtC4LCDQs9GA0L0nKQpsYjMucGFjaygpCmVudDMgPSBFbnRyeSgpCmVudDMucGFjaygpCmJ0ID0gQnV0dG9uKHRleHQgPSAn0J7QsdGH0LjRgdC70LjRgtC4JywgY29tbWFuZCA9IGNsaWNrKQpidC5wYWNrKHBhZHkgPSAxMCkKbGI0ID0gTGFiZWwodGV4dCA9ICfQmtGW0LvRjNC60ZbRgdGC0Ywg0YDQvtC60ZbQsicpCmxiNC5wYWNrKCkKZW50NCA9IEVudHJ5KCkKZW50NC5wYWNrKCkKcm9vdC5tYWlubG9vcCgpCg%3D%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Вклад у банку
+from tkinter import *
+
+def click():
+    x = float(ent1.get())
+    p = float(ent2.get())
+    a = float(ent3.get())
+    n = 0
+    while x &lt; a:
+        x = x + x * p / 100
+        #n = n + 1
+    ent4.delete(0, END)
+    ent4.insert(0, str(n))
+
+root = Tk()
+lb1 = Label(text = 'Покладено в банк, грн')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Відсоток за рік')
+lb2.pack()
+ent2 = Entry()
+ent2.pack()
+lb3 = Label(text = 'Хочемо отримати, грн')
+lb3.pack()
+ent3 = Entry()
+ent3.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb4 = Label(text = 'Кількість років')
+lb4.pack()
+ent4 = Entry()
+ent4.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Відкрийте заготовку й запустіть <b>▶</b>. Уведіть <b>1000</b>, <b>20</b> і <b>1300</b>, торкніться <b>Обчислити</b>. 1000 → 1200 → 1440: має бути 2 роки. Що показав проєкт?</li><li>Червоний <b>×</b> — назад до коду. Приберіть <b>#</b> на початку рядка <b>#n = n + 1</b> (пробіли перед <b>#</b> лишіть).</li><li>Запустіть ще раз і перевірте для 1000 і 20: хочемо <b>500</b>, <b>1100</b>, <b>1300</b>. Спершу порахуйте самі.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-30-t1.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Поки стоїть <b>#</b>, проєкт завжди показує <b>0</b>. Після змін: 500 — <b>0</b> років (тіло жодного разу), 1100 — <b>1</b>, 1300 — <b>2</b>.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 2 · рівень 2 ⭐⭐ «Дрони: своя мета»</mark></h2>
+<p class="zt">Задача з уроку: перший місяць <b>x</b> грн, кожен наступний — на <b>y</b> грн більше. Проєкт має рахувати місяці, поки сума не перевищить <b>мету m</b>. Але в умові циклу досі стоїть <b>100000</b>.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQlNGA0L7QvdC4OiDRgdCy0L7RjyDQvNC10YLQsApmcm9tIHRraW50ZXIgaW1wb3J0ICoKCmRlZiBjbGljaygpOgogICAgeCA9IGZsb2F0KGVudDEuZ2V0KCkpCiAgICB5ID0gZmxvYXQoZW50Mi5nZXQoKSkKICAgIG0gPSBmbG9hdChlbnQzLmdldCgpKQogICAgcyA9IHgKICAgIG4gPSAxCiAgICB3aGlsZSBzIDw9IDEwMDAwMDoKICAgICAgICB4ID0geCArIHkKICAgICAgICBzID0gcyArIHgKICAgICAgICBuID0gbiArIDEKICAgIGxiNFsndGV4dCddID0gJ9Cc0ZbRgdGP0YbRltCyOiAnICsgc3RyKG4pCgpyb290ID0gVGsoKQpsYjEgPSBMYWJlbCh0ZXh0ID0gJ9CjINC%2F0LXRgNGI0LjQuSDQvNGW0YHRj9GG0YwsINCz0YDQvScpCmxiMS5wYWNrKCkKZW50MSA9IEVudHJ5KCkKZW50MS5wYWNrKCkKbGIyID0gTGFiZWwodGV4dCA9ICfQqdC%2B0LzRltGB0Y%2FRhtGPINCx0ZbQu9GM0YjQtSDQvdCwLCDQs9GA0L0nKQpsYjIucGFjaygpCmVudDIgPSBFbnRyeSgpCmVudDIucGFjaygpCmxiMyA9IExhYmVsKHRleHQgPSAn0JzQtdGC0LAsINCz0YDQvScpCmxiMy5wYWNrKCkKZW50MyA9IEVudHJ5KCkKZW50My5wYWNrKCkKYnQgPSBCdXR0b24odGV4dCA9ICfQntCx0YfQuNGB0LvQuNGC0LgnLCBjb21tYW5kID0gY2xpY2spCmJ0LnBhY2socGFkeSA9IDEwKQpsYjQgPSBMYWJlbChmb250ID0gJ0FyaWFsIDE0JywgZmcgPSAnYmx1ZScpCmxiNC5wYWNrKCkKcm9vdC5tYWlubG9vcCgpCg%3D%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Дрони: своя мета
+from tkinter import *
+
+def click():
+    x = float(ent1.get())
+    y = float(ent2.get())
+    m = float(ent3.get())
+    s = x
+    n = 1
+    while s &lt;= 100000:
+        x = x + y
+        s = s + x
+        n = n + 1
+    lb4['text'] = 'Місяців: ' + str(n)
+
+root = Tk()
+lb1 = Label(text = 'У перший місяць, грн')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Щомісяця більше на, грн')
+lb2.pack()
+ent2 = Entry()
+ent2.pack()
+lb3 = Label(text = 'Мета, грн')
+lb3.pack()
+ent3 = Entry()
+ent3.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb4 = Label(font = 'Arial 14', fg = 'blue')
+lb4.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>20000</b>, <b>10000</b> і мету <b>50000</b>, торкніться <b>Обчислити</b>. Суми: 20 000, 50 000, 90 000 — має бути 3 місяці. Що показав проєкт?</li><li>Поверніться до коду. У рядку <b>while s &lt;= 100000:</b> замініть число <b>100000</b> на букву <b>m</b>.</li><li>Перевірте для 20000 і 10000: мета <b>50000</b>, <b>10000</b> і <b>100000</b>.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-30-t2.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Заготовка завжди рахує до 100 000: для мети 50000 — <b>4</b> місяці. Після змін: мета 50000 — <b>3</b>, 10000 — <b>1</b> (тіло жодного разу), 100000 — <b>4</b>.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 3 · рівень 3 ⭐⭐⭐ «Сума квадратів»</mark></h2>
+<p class="zt">Вправа 2б до § 4.9: додавати квадрати <b>1, 4, 9, 16…</b>, <b>поки</b> квадрат менший за <b>m</b>. У програмі помилка в умові циклу — через неї тіло не виконується жодного разу.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQodGD0LzQsCDQutCy0LDQtNGA0LDRgtGW0LIsINC80LXQvdGI0LjRhSDQt9CwIG0KZnJvbSB0a2ludGVyIGltcG9ydCAqCgpkZWYgY2xpY2soKToKICAgIG0gPSBpbnQoZW50MS5nZXQoKSkKICAgIHMgPSAwCiAgICBrID0gMQogICAgYSA9IDEKICAgIHdoaWxlIGEgPiBtOgogICAgICAgIHMgPSBzICsgYQogICAgICAgIGsgPSBrICsgMQogICAgICAgIGEgPSBrICogawogICAgbGIyWyd0ZXh0J10gPSAn0KHRg9C80LAg0LrQstCw0LTRgNCw0YLRltCyOiAnICsgc3RyKHMpCgpyb290ID0gVGsoKQpsYjEgPSBMYWJlbCh0ZXh0ID0gJ9Cn0LjRgdC70L4gbScpCmxiMS5wYWNrKCkKZW50MSA9IEVudHJ5KCkKZW50MS5wYWNrKCkKYnQgPSBCdXR0b24odGV4dCA9ICfQntCx0YfQuNGB0LvQuNGC0LgnLCBjb21tYW5kID0gY2xpY2spCmJ0LnBhY2socGFkeSA9IDEwKQpsYjIgPSBMYWJlbChmb250ID0gJ0FyaWFsIDE0JywgZmcgPSAnYmx1ZScpCmxiMi5wYWNrKCkKcm9vdC5tYWlubG9vcCgpCg%3D%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Сума квадратів, менших за m
+from tkinter import *
+
+def click():
+    m = int(ent1.get())
+    s = 0
+    k = 1
+    a = 1
+    while a &gt; m:
+        s = s + a
+        k = k + 1
+        a = k * k
+    lb2['text'] = 'Сума квадратів: ' + str(s)
+
+root = Tk()
+lb1 = Label(text = 'Число m')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+bt = Button(text = 'Обчислити', command = click)
+bt.pack(pady = 10)
+lb2 = Label(font = 'Arial 14', fg = 'blue')
+lb2.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>10</b> і торкніться <b>Обчислити</b>. Має бути 1 + 4 + 9 = 14. Що показав проєкт?</li><li>Поверніться до коду. Умова <b>a &gt; m</b> для a = 1 і m = 10 одразу False. Замініть у заголовку циклу знак <b>&gt;</b> на <b>&lt;</b>.</li><li>Перевірте: <b>m = 10</b>, <b>m = 5</b> і <b>m = 50</b>. Спершу порахуйте самі.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-30-t3.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Заготовка для 10 показує <b>0</b> — тіло не виконалося жодного разу. Після змін: m = 10 — <b>14</b>, m = 5 — <b>5</b>, m = 50 — <b>140</b>.</p></div>
+</section>
+<p class="end">Для кожного зробленого завдання зробіть два знімки екрана — код і результат (на більшості телефонів — одночасно кнопка живлення й гучність униз). У Google Classroom відкрийте це завдання, у блоці <b>Ваша робота</b> натисніть <b>Додати</b> → <b>Файл</b>, виберіть знімки й натисніть <b>Здати</b>.</p>
+</main>
+</div>
+</div>
+<script>document.addEventListener("click",function(e){var f=e.target.closest(".rez.big");if(f){f.classList.remove("big");return;}var b=e.target.closest(".rez-b");if(b){b.parentNode.classList.add("big");}});document.addEventListener("keydown",function(e){if(e.key==="Escape"){document.querySelectorAll(".rez.big").forEach(function(f){f.classList.remove("big");});}});document.addEventListener("contextmenu",function(e){if(e.target.closest(".rez"))e.preventDefault();});</script>
+<script>(function(){var bs=document.querySelectorAll(".var-sw button"),vs=document.querySelectorAll(".var");function show(k,save){var i;for(i=0;i<vs.length;i++)vs[i].hidden=vs[i].getAttribute("data-var")!==k;for(i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",bs[i].getAttribute("data-var")===k?"true":"false");if(save){try{localStorage.setItem("praktychna-var",k);}catch(e){}try{history.replaceState(null,"",k==="tel"?"#telefon":"#komp");}catch(e){}}}function fromHash(){return location.hash==="#telefon"?"tel":location.hash==="#komp"?"pc":null;}var k=fromHash();if(!k){try{k=localStorage.getItem("praktychna-var");}catch(e){}}show(k==="tel"?"tel":"pc",false);for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){show(this.getAttribute("data-var"),true);});window.addEventListener("hashchange",function(){var h=fromHash();if(h)show(h,false);});})();</script>
+</body>
+</html>

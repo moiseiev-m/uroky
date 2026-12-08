@@ -79,6 +79,13 @@ img{max-width:100%}
 .slide li::marker{color:var(--accent)}
 .small{font-size:21px!important;color:var(--muted)}
 .mono{font-family:var(--mono)}
+a.lnk{color:inherit;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:.09em;text-underline-offset:.16em;cursor:pointer}
+a.lnk:hover{color:var(--accent)}
+/* степені й індекси (2¹⁰, CO₂): компілятор пише звичайні цифри в sup/sub.idx — у шрифтах сайту є лише ¹²³(⁴),
+   решта бралась з іншого шрифту й «стрибала» (8-5, учитель 19.11.2026); line-height:0 — рядок не розсувається */
+sup.idx,sub.idx{font-size:.62em;line-height:0;position:relative;vertical-align:baseline}
+sup.idx{top:-.55em}
+sub.idx{top:.25em}
 /* код показуємо як набирають: без лігатур JetBrains Mono (>= не стає ≥, == не зливається, != не стає ≠) */
 *,*::before,*::after{font-variant-ligatures:none!important;font-feature-settings:"calt" 0,"liga" 0!important}
 .warn{color:var(--negative);font-weight:800}
@@ -270,7 +277,8 @@ table.t tr.f{transform:none}
 .inner img{display:block;width:100%;height:auto;max-width:none}
 .spot{position:absolute;border:3px solid var(--coral);border-radius:6px;box-shadow:0 0 0 3000px rgba(30,20,80,.3);pointer-events:none;opacity:0;transition:opacity .3s}
 .spot.on{opacity:1}
-/* учнівська версія: рука «натискає» перший пункт, доки учень сам не натисне; рядок-підказка — лише в стрічці */
+/* учнівська версія: перший пункт пульсує, на дотик рука ще й «натискає» його (на комп’ютері руки немає, 19.11.2026),
+   до першого кроку слайда; рядок-підказка — лише в стрічці */
 .hs-hint{display:none}
 .feed .stage .hs-hint{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:22px!important;line-height:1.3;font-weight:700;color:var(--ink-muted)}
 .hs-ico{flex:none;width:34px;height:34px}

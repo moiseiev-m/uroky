@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бюджет-челендж · Фінансовий тиждень 2026</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="deck">
+<div class="top">
+  <span class="brand">Фінстарт_ок!</span><span>Фінансовий тиждень 2026 · 9 грудня</span>
+  <span class="sp"></span>
+  <a href="index.html">Усі дні</a>
+  <button id="fs" type="button" title="На весь екран (F)">⛶</button>
+</div>
+<main>
+
+<section class="screen">
+  <div class="blob" style="width:340px;height:300px;right:-80px;top:-70px;background:var(--mint)"></div>
+  <div class="blob" style="width:260px;height:220px;left:-90px;bottom:-80px;background:var(--blush)"></div>
+  <div class="hero">
+  <div class="hero-txt">
+    <p class="kicker">Фінансовий тиждень · хвилинка 1</p>
+    <h1>Бюджет-челендж</h1>
+    <div class="big-q">Тобі подарували 3000 грн.<br>Які твої дії?</div>
+    <p class="lead">Подумай 30 секунд і скажи сусідові: що зробиш <b>найперше</b>?</p>
+    <p class="hint">Далі — розподілимо ці гроші по «банках» і перевіримо, що з покупок потрібне, а що — бажане.</p>
+  </div>
+  <img class="hero-img" src="budget-gift.webp" alt="Подарунок з грошима, скарбничка й банки з монетами">
+  </div>
+</section>
+
+<section class="screen">
+  <p class="kicker">Крок 1</p>
+  <h2>Розклади 3000 грн по банках</h2>
+  <div class="jars" id="jars"></div>
+  <div class="bar" id="bar"></div>
+  <div class="row"><span class="left" id="left"></span><span class="sp"></span><button class="btn light" id="reset" type="button">Почати знову</button></div>
+  <div class="verdict" id="verdict"></div>
+</section>
+
+<section class="screen">
+  <p class="kicker">Крок 2</p>
+  <h2>Потреба чи бажання?</h2>
+  <p class="lead">Торкнись картки: один раз — <span class="tag" style="background:var(--sky)">потреба</span>, ще раз — <span class="tag" style="background:var(--blush)">бажання</span>.</p>
+  <div class="cards" id="cards"></div>
+  <div class="row"><button class="btn" id="check" type="button">Перевірити</button><span class="score" id="cscore"></span></div>
+  <p class="hint">Потреба — без неї важко жити чи вчитися. Бажання — приємно, але можна почекати.</p>
+</section>
+
+<section class="screen">
+  <div class="blob" style="width:300px;height:260px;right:-70px;bottom:-60px;background:var(--sun)"></div>
+  <p class="kicker">Крок 3</p>
+  <h2>Перш ніж купити — три питання</h2>
+  <ol class="rules">
+    <li><span class="n">1</span><span><b>Мені це потрібно чи просто хочеться?</b><br>Спершу — потреби, потім — бажання.</span></li>
+    <li><span class="n">2</span><span><b>Чи захочу я цього через три дні?</b><br>Відклади велику покупку на кілька днів — бажання часто минає.</span></li>
+    <li><span class="n">3</span><span><b>Чи можна дешевше?</b><br>Порівняй ціни в кількох магазинах, пошукай знижку чи вживану річ.</span></li>
+    <li><span class="n">%</span><span><b>Спершу відклади, потім витрачай.</b><br>Навіть 10–20 % з кожного подарунка за рік складаються у велику мету.</span></li>
+  </ol>
+  <p class="lead">Чи змінюєш свій розподіл після цих питань? Повернись на крок 1 і спробуй.</p>
+</section>
+
+</main>
+<div class="nav"><button id="prev" type="button" aria-label="Назад">←</button><span class="pg" id="pg"></span><button id="next" type="button" aria-label="Далі">→</button></div>
+
+<script>
+(function () {
+  var TOTAL = 3000, STEP = 100;
+  var JARS = [
+    {id: 'want', e: '🎮', n: 'Бажання', s: 'ігри, солодощі, розваги', c: 'var(--blush)'},
+    {id: 'need', e: '🧥', n: 'Потреби', s: 'одяг, проїзд, речі для школи', c: 'var(--sky)'},
+    {id: 'save', e: '🐷', n: 'Заощадити', s: 'на велику мету', c: 'var(--mint)'},
+    {id: 'learn', e: '📚', n: 'Навчання', s: 'курси, книжки, гурток', c: 'var(--lilac)'},
+    {id: 'gift', e: '🎁', n: 'Подарунки', s: 'рідним і друзям', c: 'var(--sun)'},
+    {id: 'help', e: '💙', n: 'Допомогти', s: 'донат, благодійність', c: 'var(--coral)'}
+  ];
+  var val = {};
+  var jars = document.getElementById('jars'), bar = document.getElementById('bar'), left = document.getElementById('left'), verdict = document.getElementById('verdict');
+  JARS.forEach(function (j) {
+    val[j.id] = 0;
+    var d = document.createElement('div');
+    d.className = 'jar';
+    d.innerHTML = '<span class="ico" style="background:' + j.c + '">' + j.e + '</span>' +
+      '<span class="nm">' + j.n + '<small>' + j.s + '</small></span>' +
+      '<span class="ctl"><button type="button" data-d="-1" aria-label="Менше">−</button><span class="sum" id="s-' + j.id + '"></span><button type="button" data-d="1" aria-label="Більше">+</button></span>';
+    d.querySelectorAll('button').forEach(function (b) {
+      b.onclick = function () {
+        var dd = +b.getAttribute('data-d') * STEP, rest = TOTAL - used();
+        if (dd > 0 && rest <= 0) return;
+        val[j.id] = Math.max(0, val[j.id] + dd);
+        draw();
+      };
+    });
+    jars.appendChild(d);
+  });
+  function used() { return JARS.reduce(function (a, j) { return a + val[j.id]; }, 0); }
+  function money(x) { return x.toLocaleString('uk-UA').replace(/ /g, ' ') + ' грн'; }
+  function draw() {
+    var u = used(), rest = TOTAL - u;
+    bar.innerHTML = '';
+    JARS.forEach(function (j) {
+      document.getElementById('s-' + j.id).textContent = money(val[j.id]);
+      var row = document.getElementById('s-' + j.id).parentNode;
+      row.querySelector('[data-d="-1"]').disabled = val[j.id] === 0;
+      row.querySelector('[data-d="1"]').disabled = rest === 0;
+      if (val[j.id]) {
+        var s = document.createElement('span');
+        s.style.width = (val[j.id] / TOTAL * 100) + '%';
+        s.style.background = j.c;
+        s.title = j.n;
+        bar.appendChild(s);
+      }
+    });
+    left.textContent = rest ? 'Ще розподілити: ' + money(rest) : 'Усі 3000 грн розподілено!';
+    left.className = 'left' + (rest ? '' : ' zero');
+    verdict.className = 'verdict' + (rest ? '' : ' on');
+    if (!rest) verdict.innerHTML = judge();
+  }
+  function pct(id) { return Math.round(val[id] / TOTAL * 100); }
+  function judge() {
+    var save = pct('save'), want = pct('want'), future = save + pct('learn');
+    var t = '<b>Твій план:</b> заощаджено ' + save + ' %, на бажання — ' + want + ' %, на навчання — ' + pct('learn') + ' %. ';
+    if (save === 0) t += 'Нічого не відкладено — спробуй залишити хоча б 300 грн (10 %) на мету.';
+    else if (want > 50) t += 'Більше половини — на бажання. Подумай: що з цього захочеться через тиждень?';
+    else if (future >= 20) t += 'Чудово: ти думаєш про майбутнє — відкладаєш і вкладаєш у себе.';
+    else t += 'Непогано! Фінансисти радять відкладати 10–20 % від кожних грошей.';
+    return t;
+  }
+  document.getElementById('reset').onclick = function () { JARS.forEach(function (j) { val[j.id] = 0; }); draw(); };
+  draw();
+
+  var ITEMS = [
+    ['🥾', 'Зимові черевики замість порваних', 'need', 'без них узимку не можна'],
+    ['🕹️', 'Новий скін у грі', 'want', 'гра працює й без нього'],
+    ['🚌', 'Проїзний до школи', 'need', 'щодня треба доїхати'],
+    ['🍕', 'Піца з друзями', 'want', 'приємно, але не щодня'],
+    ['🎧', 'Навушники, коли старі зламались', 'need', 'для уроків онлайн — потрібні'],
+    ['✨', 'Ще одні навушники, бо в друга кращі', 'want', 'старі працюють'],
+    ['✏️', 'Ручки й олівці для школи', 'need', 'без них не повчишся'],
+    ['👕', 'Третій однаковий худі', 'want', 'два вже є'],
+    ['💊', 'Ліки, які порадив лікар', 'need', 'здоров’я — найперше'],
+    ['🍫', 'Шоколадка щодня', 'want', 'смачно, але за місяць — велика сума']
+  ];
+  var state = ITEMS.map(function () { return 0; });
+  var box = document.getElementById('cards'), cs = document.getElementById('cscore');
+  var NAMES = ['?', 'потреба', 'бажання'];
+  ITEMS.forEach(function (it, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'card';
+    b.innerHTML = '<span class="e">' + it[0] + '</span><span>' + it[1] + '</span><span class="st">?</span><span class="ans"></span>';
+    b.onclick = function () {
+      state[i] = state[i] % 2 + 1;
+      paint();
+    };
+    box.appendChild(b);
+  });
+  var checked = false;
+  function paint() {
+    [].forEach.call(box.children, function (b, i) {
+      var s = state[i];
+      b.classList.toggle('need', s === 1);
+      b.classList.toggle('want', s === 2);
+      b.querySelector('.st').textContent = NAMES[s];
+      b.classList.remove('right', 'wrong');
+      if (checked && s) b.classList.add((s === 1 ? 'need' : 'want') === ITEMS[i][2] ? 'right' : 'wrong');
+      b.querySelector('.ans').textContent = checked ? (ITEMS[i][2] === 'need' ? 'потреба: ' : 'бажання: ') + ITEMS[i][3] : '';
+    });
+  }
+  document.getElementById('check').onclick = function () {
+    checked = true;
+    box.classList.add('checked');
+    var ok = ITEMS.filter(function (it, i) { return state[i] && (state[i] === 1 ? 'need' : 'want') === it[2]; }).length;
+    cs.textContent = 'Збіглося: ' + ok + ' з ' + ITEMS.length + '. Інша думка? Поясни чому — буває по-різному!';
+    paint();
+  };
+})();
+</script>
+<script src="deck.js"></script>
+</body>
+</html>

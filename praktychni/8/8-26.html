@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="uk" data-topic="code">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 26. Практичне завдання — Використання перемикачів у проєктах з розгалуженнями</title>
+<link rel="stylesheet" href="../../assets/fonts.css">
+<link rel="stylesheet" href="../../assets/praktychna.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" id="bitSprite"><symbol id="b-sq-base"><rect class="b-foot" x="64" y="260" width="28" height="18"/><rect class="b-foot" x="148" y="260" width="28" height="18"/><rect class="b-body" x="20" y="60" width="200" height="200" rx="32"/></symbol><symbol id="b-sq-hi" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="28"/><circle class="b-eye" cx="155" cy="140" r="28"/><circle class="b-pupil" cx="90" cy="144" r="12"/><circle class="b-pupil" cx="160" cy="144" r="12"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-mouth" d="M96 196Q120 216 144 196" stroke-width="8"/></symbol><symbol id="b-sq-think" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="28"/><circle class="b-eye" cx="155" cy="140" r="28"/><circle class="b-pupil" cx="96" cy="128" r="12"/><circle class="b-pupil" cx="166" cy="128" r="12"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-stroke" d="M100 204L140 198" stroke-width="8"/></symbol><symbol id="b-sq-happy" viewBox="0 0 240 280"><use href="#b-sq-base"/><path class="b-stroke" d="M62 146Q85 116 108 146" stroke-width="9"/><path class="b-stroke" d="M132 146Q155 116 178 146" stroke-width="9"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-mouth" d="M88 188Q120 236 152 188Z" stroke-width="6"/></symbol><symbol id="b-sq-oops" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="30"/><circle class="b-eye" cx="155" cy="140" r="30"/><circle class="b-pupil" cx="85" cy="140" r="8"/><circle class="b-pupil" cx="155" cy="140" r="8"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><circle class="b-stroke" cx="120" cy="204" r="14" stroke-width="8"/></symbol><symbol id="b-sq-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 62V30" stroke-width="8"/><circle class="b-ball" cx="120" cy="22" r="18" stroke-width="4"/></symbol><symbol id="b-sq-g7" viewBox="0 0 240 280"><path class="b-band" d="M18 150V112Q18 26 120 26Q222 26 222 112V150" stroke-width="12"/><rect class="b-pad" x="2" y="118" width="34" height="72" rx="10" stroke-width="4"/><rect class="b-pad" x="204" y="118" width="34" height="72" rx="10" stroke-width="4"/></symbol><symbol id="b-sq-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 62V30" stroke-width="8"/><circle class="b-ball" cx="120" cy="22" r="18" stroke-width="4"/><rect class="b-frame" x="52" y="106" width="68" height="68" rx="10" stroke-width="7"/><rect class="b-frame" x="122" y="106" width="68" height="68" rx="10" stroke-width="7"/></symbol><symbol id="b-sq-g9" viewBox="0 0 240 280"><rect class="b-ant" x="66" y="40" width="108" height="30"/><polygon class="b-ant" points="120,2 236,34 120,66 4,34"/><path class="b-tassel" d="M120 34L214 44L214 92" stroke-width="6"/><circle class="b-ball" cx="214" cy="100" r="11" stroke-width="4"/></symbol><symbol id="b-hd-base"><ellipse class="b-foot" cx="86" cy="266" rx="20" ry="10"/><ellipse class="b-foot" cx="154" cy="266" rx="20" ry="10"/><path class="b-body" stroke-width="6" stroke-linejoin="round" d="M42 66C80 58 160 58 200 64C214 66 220 76 220 92C222 136 222 190 218 232C216 248 206 256 190 257C150 260 92 260 52 257C34 256 24 246 22 230C18 188 18 132 22 92C24 76 30 68 42 66Z"/><path class="b-hatch" stroke-width="3" d="M178 238L202 214M162 248L206 204M150 252L208 194"/></symbol><symbol id="b-hd-hi" viewBox="0 0 240 280"><use href="#b-hd-base"/><ellipse class="b-pupil" cx="88" cy="140" rx="11" ry="14"/><ellipse class="b-pupil" cx="152" cy="140" rx="11" ry="14"/><circle class="b-shine" cx="92" cy="135" r="4"/><circle class="b-shine" cx="156" cy="135" r="4"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-stroke" d="M100 190Q120 208 140 190" stroke-width="7"/></symbol><symbol id="b-hd-think" viewBox="0 0 240 280"><use href="#b-hd-base"/><ellipse class="b-pupil" cx="94" cy="132" rx="11" ry="14"/><ellipse class="b-pupil" cx="158" cy="132" rx="11" ry="14"/><circle class="b-shine" cx="98" cy="127" r="4"/><circle class="b-shine" cx="162" cy="127" r="4"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-stroke" d="M104 198L138 192" stroke-width="7"/></symbol><symbol id="b-hd-happy" viewBox="0 0 240 280"><use href="#b-hd-base"/><path class="b-stroke" d="M74 146Q88 126 102 146" stroke-width="7"/><path class="b-stroke" d="M138 146Q152 126 166 146" stroke-width="7"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-mouth" d="M96 182Q120 222 144 182Z" stroke-width="4"/></symbol><symbol id="b-hd-oops" viewBox="0 0 240 280"><use href="#b-hd-base"/><circle class="b-eye" cx="88" cy="140" r="20" stroke-width="5"/><circle class="b-eye" cx="152" cy="140" r="20" stroke-width="5"/><circle class="b-pupil" cx="88" cy="140" r="7"/><circle class="b-pupil" cx="152" cy="140" r="7"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><circle class="b-stroke" cx="120" cy="200" r="11" stroke-width="6"/></symbol><symbol id="b-hd-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 60C114 48 126 42 120 32" stroke-width="6"/><circle class="b-ball" cx="120" cy="22" r="14" stroke-width="4"/></symbol><symbol id="b-hd-g7" viewBox="0 0 240 280"><path class="b-band" d="M20 150V114Q20 28 120 28Q220 28 220 114V150" stroke-width="10"/><rect class="b-pad" x="6" y="112" width="30" height="70" rx="12" stroke-width="4"/><rect class="b-pad" x="204" y="112" width="30" height="70" rx="12" stroke-width="4"/></symbol><symbol id="b-hd-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 60C114 48 126 42 120 32" stroke-width="6"/><circle class="b-ball" cx="120" cy="22" r="14" stroke-width="4"/><circle class="b-frame" cx="88" cy="140" r="26" stroke-width="6"/><circle class="b-frame" cx="152" cy="140" r="26" stroke-width="6"/><path class="b-frame" d="M114 136Q120 130 126 136" stroke-width="6"/></symbol><symbol id="b-hd-g9" viewBox="0 0 240 280"><rect class="b-ant" x="70" y="44" width="100" height="26" rx="6"/><polygon class="b-ant" points="120,6 232,38 120,70 8,38"/><path class="b-tassel" d="M120 38L210 50L210 94" stroke-width="6"/><circle class="b-ball" cx="210" cy="102" r="11" stroke-width="4"/></symbol><symbol id="b-ab-base"><ellipse class="b-foot" cx="88" cy="264" rx="20" ry="11"/><ellipse class="b-foot" cx="152" cy="264" rx="20" ry="11"/><path class="b-body" stroke-width="6" d="M120 60C178 58 220 96 218 158C216 222 178 260 120 258C62 256 22 222 24 160C26 98 62 62 120 60Z"/></symbol><symbol id="b-ab-hi" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="24" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="24" stroke-width="5"/><circle class="b-pupil" cx="96" cy="150" r="10"/><circle class="b-pupil" cx="152" cy="150" r="10"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-stroke" d="M100 198Q120 216 140 198" stroke-width="7"/></symbol><symbol id="b-ab-think" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="24" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="24" stroke-width="5"/><circle class="b-pupil" cx="102" cy="138" r="10"/><circle class="b-pupil" cx="158" cy="138" r="10"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-stroke" d="M104 206L138 199" stroke-width="7"/></symbol><symbol id="b-ab-happy" viewBox="0 0 240 280"><use href="#b-ab-base"/><path class="b-stroke" d="M70 152Q92 124 114 152" stroke-width="8"/><path class="b-stroke" d="M126 152Q148 124 170 152" stroke-width="8"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-mouth" d="M94 190Q120 234 146 190Z" stroke-width="5"/></symbol><symbol id="b-ab-oops" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="26" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="26" stroke-width="5"/><circle class="b-pupil" cx="92" cy="146" r="7"/><circle class="b-pupil" cx="148" cy="146" r="7"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><circle class="b-stroke" cx="120" cy="208" r="13" stroke-width="7"/></symbol><symbol id="b-ab-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 62C106 50 134 42 122 32" stroke-width="6"/><circle class="b-ball" cx="122" cy="22" r="14" stroke-width="4"/></symbol><symbol id="b-ab-g7" viewBox="0 0 240 280"><path class="b-band" d="M26 156V120Q26 30 120 30Q214 30 214 120V156" stroke-width="12"/><rect class="b-pad" x="8" y="118" width="34" height="74" rx="16" stroke-width="5"/><rect class="b-pad" x="198" y="118" width="34" height="74" rx="16" stroke-width="5"/></symbol><symbol id="b-ab-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 62C106 50 134 42 122 32" stroke-width="6"/><circle class="b-ball" cx="122" cy="22" r="14" stroke-width="4"/><circle class="b-frame" cx="92" cy="146" r="31" stroke-width="7"/><circle class="b-frame" cx="148" cy="146" r="31" stroke-width="7"/></symbol><symbol id="b-ab-g9" viewBox="0 0 240 280"><rect class="b-ant" x="70" y="44" width="100" height="30" rx="8"/><polygon class="b-ant" points="120,8 232,38 120,68 8,38"/><path class="b-tassel" d="M120 38L210 48L210 94" stroke-width="6"/><circle class="b-ball" cx="210" cy="102" r="11" stroke-width="4"/></symbol><symbol id="b-pose-wave-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 176Q2 196 4 232"/><path class="b-arm-in" d="M30 176Q2 196 4 232"/><circle class="b-hand" cx="4" cy="236" r="11"/><path class="b-arm" d="M206 170Q252 150 246 100"/><path class="b-arm-in" d="M206 170Q252 150 246 100"/><circle class="b-hand" cx="246" cy="94" r="11"/></symbol><symbol id="b-pose-wave-front" viewBox="0 0 240 280" overflow="visible"><path class="b-motion" d="M262 74q8 10 2 22"/><path class="b-motion" d="M230 62q-6-10 2-20"/></symbol><symbol id="b-pose-point-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M34 170Q-2 162 -6 132"/><path class="b-arm-in" d="M34 170Q-2 162 -6 132"/><circle class="b-hand" cx="-6" cy="126" r="11"/><path class="b-finger" d="M-7 117L-11 101"/><path class="b-arm" d="M210 176Q238 196 236 232"/><path class="b-arm-in" d="M210 176Q238 196 236 232"/><circle class="b-hand" cx="236" cy="236" r="11"/></symbol><symbol id="b-pose-point-front" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-think-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M210 176Q238 196 236 232"/><path class="b-arm-in" d="M210 176Q238 196 236 232"/><circle class="b-hand" cx="236" cy="236" r="11"/></symbol><symbol id="b-pose-think-front" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 188Q40 236 92 214"/><path class="b-arm-in" d="M30 188Q40 236 92 214"/><circle class="b-hand" cx="96" cy="212" r="11"/></symbol><symbol id="b-pose-cheer-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M34 168Q-8 136 2 92"/><path class="b-arm-in" d="M34 168Q-8 136 2 92"/><circle class="b-hand" cx="2" cy="86" r="11"/><path class="b-arm" d="M206 168Q248 136 238 92"/><path class="b-arm-in" d="M206 168Q248 136 238 92"/><circle class="b-hand" cx="238" cy="86" r="11"/></symbol><symbol id="b-pose-cheer-front" viewBox="0 0 240 280" overflow="visible"><path class="b-motion" d="M40 44l-12-12M200 44l12-12"/></symbol><symbol id="b-pose-pencil-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 176Q2 196 4 232"/><path class="b-arm-in" d="M30 176Q2 196 4 232"/><circle class="b-hand" cx="4" cy="236" r="11"/></symbol><symbol id="b-pose-pencil-front" viewBox="0 0 240 280" overflow="visible"><path class="b-prop" d="M162 248L218 186L230 198L174 260Z"/><path class="b-ant" d="M162 248L156 268L174 260Z"/><path class="b-prop2" d="M218 186L226 178L238 190L230 198Z"/><path class="b-arm" d="M206 178Q244 204 206 224"/><path class="b-arm-in" d="M206 178Q244 204 206 224"/><circle class="b-hand" cx="202" cy="224" r="11"/></symbol><symbol id="b-pose-laptop-back" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-laptop-front" viewBox="0 0 240 280" overflow="visible"><path class="b-prop2" d="M66 204H174V240H66Z"/><circle class="b-prop" cx="120" cy="222" r="7"/><path class="b-prop2" d="M52 240H188L200 256H40Z"/><path class="b-arm" d="M28 180Q18 216 60 226"/><path class="b-arm-in" d="M28 180Q18 216 60 226"/><circle class="b-hand" cx="62" cy="226" r="11"/><path class="b-arm" d="M212 180Q222 216 180 226"/><path class="b-arm-in" d="M212 180Q222 216 180 226"/><circle class="b-hand" cx="178" cy="226" r="11"/></symbol><symbol id="b-pose-peek-back" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-peek-front" viewBox="0 0 240 280" overflow="visible"><circle class="b-hand" cx="64" cy="196" r="13"/><circle class="b-hand" cx="176" cy="196" r="13"/></symbol></svg>
+<div class="sheet">
+<header class="hdr"><span class="hdr-l">Урок №26 · Практичне завдання</span><span class="logo">Інформатика · 8 клас</span></header>
+<div class="ttl"><div class="num"><b>26</b><i>урок</i></div><div class="plate"><p class="kick">Практичне завдання</p><h1>Використання перемикачів у проєктах з розгалуженнями</h1><p class="tp">Тема: Алгоритми та програми</p></div></div>
+<nav class="var-sw" aria-label="Як виконувати"><button type="button" data-var="pc" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span>За комп’ютером</span></button><button type="button" data-var="tel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></svg><span>З телефона</span></button></nav><p class="var-hint">Немає комп’ютера — виберіть «З телефона»: завдання на ту саму тему, їх можна виконати на телефоні.</p>
+<div class="var" data-var="pc">
+<div class="uvaga"><b aria-hidden="true">!</b><p><strong>Увага!</strong> Під час роботи з комп’ютером дотримуйтеся вимог безпеки життєдіяльності та санітарно-гігієнічних норм.</p></div>
+<main>
+<p>Працюємо в <b>ЄPython</b>. У кожному завданні є кнопка <b>▶ Відкрити заготовку в ЄPython</b> — код одразу з’явиться в редакторі.</p>
+<p>Обов’язкове — завдання <b>⭐</b>. Зробили й перевірили себе — переходьте до <b>⭐⭐</b>, далі <b>⭐⭐⭐</b>.</p>
+<div class="tip"><span class="av" aria-hidden="true"><svg viewBox="14 8 212 212"><use href="#b-hd-hi" width="240" height="280"/><use href="#b-hd-g8" width="240" height="280"/></svg></span><p>Усі перемикачі однієї групи — з <b>однією</b> змінною <b>IntVar()</b> (пишемо її лише після рядка <b>root = Tk()</b>), а значення <b>value</b> — у кожного своє: 1, 2, 3. Номер вибраного — <b>choice.get()</b>. Порівнюємо двома знаками: <b>==</b>. Перевіряйте кожен перемикач по черзі і випадок «нічого не вибрано».</p></div>
+<section class="zav">
+<h2><mark>Завдання 1 · рівень 1 ⭐ «Змінюємо вікно перемикачами» (обов’язкове)</mark></h2>
+<p class="zt">Проєкт змінює вікно за вибраним перемикачем: <b>Заголовок</b> — новий заголовок, <b>Колір</b> — червоне тло. Допишіть третій перемикач <b>Розміри</b>, який змінює розміри вікна на 600 × 300.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAgOC0yNi4g0JfQsNCy0LTQsNC90L3RjyAxOiDQt9C80ZbQvdGO0ZTQvNC%2BINCy0ZbQutC90L4KZnJvbSB0a2ludGVyIGltcG9ydCAqCgpkZWYgY2xpY2soKToKICAgIGlmIGNob2ljZS5nZXQoKSA9PSAxOgogICAgICAgIHJvb3QudGl0bGUoJ9CX0LDQs9C%2B0LvQvtCy0L7QuiDQt9C80ZbQvdC10L3QvicpCiAgICBlbGlmIGNob2ljZS5nZXQoKSA9PSAyOgogICAgICAgIHJvb3RbJ2JnJ10gPSAncmVkJwoKcm9vdCA9IFRrKCkKY2hvaWNlID0gSW50VmFyKCkKc3dpdGNoMSA9IFJhZGlvYnV0dG9uKHRleHQgPSAn0JfQsNCz0L7Qu9C%2B0LLQvtC6JywgdmFyaWFibGUgPSBjaG9pY2UsIHZhbHVlID0gMSkKc3dpdGNoMS5wYWNrKHBhZHkgPSAxMCkKc3dpdGNoMiA9IFJhZGlvYnV0dG9uKHRleHQgPSAn0JrQvtC70ZbRgCcsIHZhcmlhYmxlID0gY2hvaWNlLCB2YWx1ZSA9IDIpCnN3aXRjaDIucGFjayhwYWR5ID0gMTApCmJ1dHRvbiA9IEJ1dHRvbih0ZXh0ID0gJ9CX0LzRltC90LjRgtC4JywgY29tbWFuZCA9IGNsaWNrKQpidXR0b24ucGFjayhwYWR5ID0gMjApCnJvb3QubWFpbmxvb3AoKQo%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична 8-26. Завдання 1: змінюємо вікно
+from tkinter import *
+
+def click():
+    if choice.get() == 1:
+        root.title('Заголовок змінено')
+    elif choice.get() == 2:
+        root['bg'] = 'red'
+
+root = Tk()
+choice = IntVar()
+switch1 = Radiobutton(text = 'Заголовок', variable = choice, value = 1)
+switch1.pack(pady = 10)
+switch2 = Radiobutton(text = 'Колір', variable = choice, value = 2)
+switch2.pack(pady = 10)
+button = Button(text = 'Змінити', command = click)
+button.pack(pady = 20)
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть (<b>F5</b>), виберіть <b>Колір</b> і клацніть <b>Змінити</b>. Потім виберіть <b>Заголовок</b> — що сталося з позначкою біля «Колір»? Клацніть <b>Змінити</b> ще раз.</li><li>Перед рядком <b>button = Button(…)</b> допишіть третій перемикач за зразком перших двох: <b>switch3 = Radiobutton(text = 'Розміри', variable = choice, value = 3)</b> і <b>switch3.pack(pady = 10)</b>.</li><li>У функцію <b>click()</b> після гілки з <b>'red'</b> допишіть <b>elif choice.get() == 3:</b> і з нового рядка з відступом <b>root.geometry('600x300')</b>. Пишіть латинську <b>x</b>, а не українську «х».</li><li>Закрийте вікно програми й перевірте: одразу <b>Змінити</b>, нічого не вибравши; лише <b>Розміри</b>; лише <b>Колір</b>. Збережіть: <b>⋮</b> → <b>Файли</b> → <b>Зберегти</b>, ім’я <b>практична26_1</b>.</li></ol>
+<figure class="vid"><figcaption>Як запустити проєкт і вибрати перемикач</figcaption><video src="img/8-26-run.mp4#t=0.1" controls muted loop playsinline preload="metadata"></video></figure>
+<p>Встигли? Замініть рядок <b>elif choice.get() == 3:</b> на <b>else:</b> і знову клацніть <b>Змінити</b>, нічого не вибравши. Що змінилося? Поверніть <b>elif</b>.</p>
+<p>Ще одне: зробіть, щоб одразу після запуску був вибраний перемикач <b>Колір</b>: після рядка <b>switch2.pack(pady = 10)</b> допишіть <b>choice.set(2)</b>.</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-26-1.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Вибрали інший перемикач — позначка з попереднього зникає сама: у групі вибраний лише один. <b>Колір</b> — тло червоне; <b>Заголовок</b> — заголовок «Заголовок змінено»; <b>Розміри</b> — вікно 600 × 300. Нічого не вибрано — нічого не змінюється: <b>choice.get()</b> дорівнює <b>0</b>. «Встигли?»: з <b>else</b> без вибору вікно стає 600 × 300 — тому для перемикачів краще ще один <b>elif</b>; після <b>choice.set(2)</b> «Колір» вибраний одразу після запуску.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 2 · рівень 2 ⭐⭐ «Калькулятор з перемикачами»</mark></h2>
+<p class="zt">Вправа 7 до § 4.7: проєкт обчислює <b>або</b> суму, <b>або</b> різницю, <b>або</b> добуток, <b>або</b> частку двох чисел — залежно від вибраного перемикача. Поки що в заготовці є перемикачі <b>Сума</b> і <b>Різниця</b>.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAgOC0yNi4g0JfQsNCy0LTQsNC90L3RjyAyOiDQutCw0LvRjNC60YPQu9GP0YLQvtGAICjQstC%2F0YDQsNCy0LAgNC43LjcpCmZyb20gdGtpbnRlciBpbXBvcnQgKgpkZWYgY2xpY2soKToKICAgIGEgPSBmbG9hdChlbnQxLmdldCgpKQogICAgYiA9IGZsb2F0KGVudDIuZ2V0KCkpCiAgICBpZiBjaG9pY2UuZ2V0KCkgPT0gMToKICAgICAgICBsYlsndGV4dCddID0gJ9Ch0YPQvNCwOiAnICsgc3RyKGEgKyBiKQogICAgZWxpZiBjaG9pY2UuZ2V0KCkgPT0gMjoKICAgICAgICBsYlsndGV4dCddID0gJ9Cg0ZbQt9C90LjRhtGPOiAnICsgc3RyKGEgLSBiKQpyb290ID0gVGsoKQpyb290LnRpdGxlKCfQmtCw0LvRjNC60YPQu9GP0YLQvtGAJykKcm9vdC5nZW9tZXRyeSgnMzAweDMyMCcpCmxiMSA9IExhYmVsKHRleHQ9J9CU0LLQsCDRh9C40YHQu9CwJykKbGIxLnBhY2socGFkeT01KQplbnQxID0gRW50cnkod2lkdGg9MTApCmVudDEucGFjaygpCmVudDIgPSBFbnRyeSh3aWR0aD0xMCkKZW50Mi5wYWNrKHBhZHk9NSkKY2hvaWNlID0gSW50VmFyKCkKc3dpdGNoMSA9IFJhZGlvYnV0dG9uKHRleHQ9J9Ch0YPQvNCwJywgdmFyaWFibGU9Y2hvaWNlLCB2YWx1ZT0xKQpzd2l0Y2gxLnBhY2soKQpzd2l0Y2gyID0gUmFkaW9idXR0b24odGV4dD0n0KDRltC30L3QuNGG0Y8nLCB2YXJpYWJsZT1jaG9pY2UsIHZhbHVlPTIpCnN3aXRjaDIucGFjaygpCmJ0ID0gQnV0dG9uKHRleHQ9J9Ce0LHRh9C40YHQu9C40YLQuCcsIGNvbW1hbmQ9Y2xpY2spCmJ0LnBhY2socGFkeT0xMCkKbGIgPSBMYWJlbChmb250PSdBcmlhbCAxMicsIGZnPSdibHVlJywgd2lkdGg9MjUpCmxiLnBhY2soKQpyb290Lm1haW5sb29wKCkK" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична 8-26. Завдання 2: калькулятор (вправа 4.7.7)
+from tkinter import *
+def click():
+    a = float(ent1.get())
+    b = float(ent2.get())
+    if choice.get() == 1:
+        lb['text'] = 'Сума: ' + str(a + b)
+    elif choice.get() == 2:
+        lb['text'] = 'Різниця: ' + str(a - b)
+root = Tk()
+root.title('Калькулятор')
+root.geometry('300x320')
+lb1 = Label(text='Два числа')
+lb1.pack(pady=5)
+ent1 = Entry(width=10)
+ent1.pack()
+ent2 = Entry(width=10)
+ent2.pack(pady=5)
+choice = IntVar()
+switch1 = Radiobutton(text='Сума', variable=choice, value=1)
+switch1.pack()
+switch2 = Radiobutton(text='Різниця', variable=choice, value=2)
+switch2.pack()
+bt = Button(text='Обчислити', command=click)
+bt.pack(pady=10)
+lb = Label(font='Arial 12', fg='blue', width=25)
+lb.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>8</b> і <b>2</b>, виберіть <b>Сума</b> і клацніть <b>Обчислити</b>. Потім виберіть <b>Різниця</b> і клацніть ще раз. Спершу порахуйте самі.</li><li>Перед рядком <b>bt = Button(…)</b> допишіть перемикач <b>Добуток</b> з <b>value=3</b>, а потім — <b>Частка</b> з <b>value=4</b> (та сама змінна <b>choice</b>, за зразком двох перших).</li><li>У функцію <b>click()</b> допишіть дві гілки: <b>elif choice.get() == 3:</b> і з відступом <b>lb['text'] = 'Добуток: ' + str(a * b)</b>; так само для частки з <b>== 4</b> і <b>a / b</b>.</li><li>Перевірте <b>8</b> і <b>2</b> з кожним перемикачем, потім <b>7</b> і <b>2</b> з <b>Добуток</b> і <b>Частка</b>. Збережіть з іменем <b>практична26_2</b>.</li></ol>
+<p>Встигли? Уведіть <b>5</b> і <b>0</b>, виберіть <b>Частка</b> і клацніть <b>Обчислити</b>. Подивіться на повідомлення внизу. Зробіть, щоб замість помилки з’являвся напис «на 0 ділити не можна»: усередині гілки <b>elif choice.get() == 4:</b> напишіть вкладене розгалуження <b>if b == 0:</b> … <b>else:</b> ….</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-26-2.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Заготовка, 8 і 2: <b>Сума: 10.0</b>, <b>Різниця: 6.0</b>. Після змін: <b>Добуток: 16.0</b>, <b>Частка: 4.0</b>; 7 і 2 — <b>Добуток: 14.0</b>, <b>Частка: 3.5</b>. Показується <b>лише один</b> результат — той, що вибрано. Нічого не вибрано — напис не змінюється. «Встигли?»: 5 і 0 без перевірки — <b>ZeroDivisionError: float division by zero</b>; з перевіркою — «на 0 ділити не можна».</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 3 · рівень 3 ⭐⭐⭐ «Дві групи перемикачів»</mark></h2>
+<p class="zt">Вправа 10 до § 4.7: перша група перемикачів визначає <b>колір</b> вікна, друга — <b>розміри</b>. Першу групу вже зроблено. Допишіть другу: <b>Малий</b> — 300 × 200, <b>Великий</b> — 600 × 400.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAgOC0yNi4g0JfQsNCy0LTQsNC90L3RjyAzOiDQtNCy0ZYg0LPRgNGD0L%2FQuCAo0LLQv9GA0LDQstCwIDQuNy4xMCkKZnJvbSB0a2ludGVyIGltcG9ydCAqCmRlZiBjbGljaygpOgogICAgaWYgY29sb3IuZ2V0KCkgPT0gMToKICAgICAgICByb290WydiZyddID0gJ3JlZCcKICAgIGVsaWYgY29sb3IuZ2V0KCkgPT0gMjoKICAgICAgICByb290WydiZyddID0gJ2dyZWVuJwogICAgZWxpZiBjb2xvci5nZXQoKSA9PSAzOgogICAgICAgIHJvb3RbJ2JnJ10gPSAnYmx1ZScKICAgICMg0LTQvtC%2F0LjRiNGW0YLRjCDRgNC%2B0LfQs9Cw0LvRg9C20LXQvdC90Y8g0LTQu9GPINGA0L7Qt9C80ZbRgNGW0LIKcm9vdCA9IFRrKCkKcm9vdC50aXRsZSgn0JTQstGWINCz0YDRg9C%2F0LgnKQpsYjEgPSBMYWJlbCh0ZXh0PSfQmtC%2B0LvRltGAJykKbGIxLnBhY2socGFkeT01KQpjb2xvciA9IEludFZhcigpCnN3aXRjaDEgPSBSYWRpb2J1dHRvbih0ZXh0PSfQp9C10YDQstC%2B0L3QuNC5JywgdmFyaWFibGU9Y29sb3IsIHZhbHVlPTEpCnN3aXRjaDEucGFjaygpCnN3aXRjaDIgPSBSYWRpb2J1dHRvbih0ZXh0PSfQl9C10LvQtdC90LjQuScsIHZhcmlhYmxlPWNvbG9yLCB2YWx1ZT0yKQpzd2l0Y2gyLnBhY2soKQpzd2l0Y2gzID0gUmFkaW9idXR0b24odGV4dD0n0KHQuNC90ZbQuScsIHZhcmlhYmxlPWNvbG9yLCB2YWx1ZT0zKQpzd2l0Y2gzLnBhY2soKQpsYjIgPSBMYWJlbCh0ZXh0PSfQoNC%2B0LfQvNGW0YDQuCcpCmxiMi5wYWNrKHBhZHk9NSkKIyDQtNC%2B0L%2FQuNGI0ZbRgtGMINC30LzRltC90L3RgyBzaXplINGWINC00LLQsCDQv9C10YDQtdC80LjQutCw0YfRlgpidCA9IEJ1dHRvbih0ZXh0PSfQl9Cw0YHRgtC%2B0YHRg9Cy0LDRgtC4JywgY29tbWFuZD1jbGljaykKYnQucGFjayhwYWR5PTEwKQpyb290Lm1haW5sb29wKCkK" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична 8-26. Завдання 3: дві групи (вправа 4.7.10)
+from tkinter import *
+def click():
+    if color.get() == 1:
+        root['bg'] = 'red'
+    elif color.get() == 2:
+        root['bg'] = 'green'
+    elif color.get() == 3:
+        root['bg'] = 'blue'
+    # допишіть розгалуження для розмірів
+root = Tk()
+root.title('Дві групи')
+lb1 = Label(text='Колір')
+lb1.pack(pady=5)
+color = IntVar()
+switch1 = Radiobutton(text='Червоний', variable=color, value=1)
+switch1.pack()
+switch2 = Radiobutton(text='Зелений', variable=color, value=2)
+switch2.pack()
+switch3 = Radiobutton(text='Синій', variable=color, value=3)
+switch3.pack()
+lb2 = Label(text='Розміри')
+lb2.pack(pady=5)
+# допишіть змінну size і два перемикачі
+bt = Button(text='Застосувати', command=click)
+bt.pack(pady=10)
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть заготовку, виберіть <b>Зелений</b> і клацніть <b>Застосувати</b>. Під написом <b>Розміри</b> перемикачів поки немає.</li><li>Замість рядка <b># допишіть змінну size і два перемикачі</b> створіть <b>нову</b> змінну <b>size = IntVar()</b> і два перемикачі: <b>Малий</b> з <b>variable=size, value=1</b> і <b>Великий</b> з <b>variable=size, value=2</b> (кожен — з <b>.pack()</b>).</li><li>Замість рядка <b># допишіть розгалуження для розмірів</b> напишіть <b>окреме</b> розгалуження: <b>if size.get() == 1:</b> — <b>root.geometry('300x200')</b>, <b>elif size.get() == 2:</b> — <b>root.geometry('600x400')</b> (команди — з відступом).</li><li>Перевірте: виберіть <b>Синій</b> і <b>Великий</b> одночасно — чи можна? Клацніть <b>Застосувати</b>. Потім <b>Червоний</b> і <b>Малий</b>. Збережіть з іменем <b>практична26_3</b>.</li></ol>
+<p>Встигли? Що станеться, якщо в перемикачах розмірів написати <b>variable=color</b> замість <b>variable=size</b>? Спробуйте вибрати колір і розмір одночасно, а потім поверніть <b>size</b>.</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-26-3.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">У кожній групі можна вибрати по одному перемикачу — разом два: колір і розмір. <b>Синій</b> + <b>Великий</b> — синє тло й вікно 600 × 400; <b>Червоний</b> + <b>Малий</b> — червоне тло й 300 × 200. Розгалуження для розмірів — <b>окреме</b>: якби воно було гілкою <b>elif</b> того самого розгалуження, розміри не змінювалися б, коли вибрано колір. «Встигли?»: з <b>variable=color</b> обидві групи стають однією: вибрали <b>Синій</b>, потім <b>Великий</b> — позначка біля «Синій» перескочила на «Зелений» (у них однакове значення 2).</p></div>
+</section>
+<p class="end">Перевірте, що в папці <b>Завантаження</b> є <b>практична26_1.py</b> (і <b>практична26_2.py</b>, <b>практична26_3.py</b>, якщо робили). Закрийте вкладку браузера й повідомте вчителя про завершення роботи.</p>
+</main>
+</div>
+<div class="var" data-var="tel" hidden>
+<div class="uvaga"><b aria-hidden="true">!</b><p><strong>Увага!</strong> Працюйте з телефоном сидячи, тримайте екран на відстані 30–40 см від очей і кожні 15–20 хвилин робіть перерву: подивіться вдалину.</p></div>
+<main>
+<p>Працюємо в <b>ЄPython</b> у браузері телефона (Chrome або Safari) — нічого встановлювати не треба. Кнопка <b>▶ Відкрити заготовку в ЄPython</b> відкриває код завдання.</p>
+<p>Запуск — зелена кнопка <b>▶</b> унизу праворуч. Вікно програми відкривається <b>на весь екран</b>: перемикач вибирає дотик, щоб увести число, торкніться поля — з’явиться клавіатура. Чорний хрестик <b>×</b> угорі закриває вікно програми, червоний <b>×</b> — повертає до коду.</p>
+<p>Обов’язкове — завдання <b>⭐</b>. Зробили й перевірили себе — переходьте до <b>⭐⭐</b>, далі <b>⭐⭐⭐</b>.</p>
+<div class="tip"><span class="av" aria-hidden="true"><svg viewBox="14 8 212 212"><use href="#b-hd-hi" width="240" height="280"/><use href="#b-hd-g8" width="240" height="280"/></svg></span><p>Код пишеться англійськими літерами. Знак <b>#</b> шукайте на клавіатурі символів (кнопка <b>?123</b> або <b>123</b>). Прибираючи <b>#</b>, не стирайте пробіли перед ним — відступ має лишитися. Вікно програми на телефоні завжди на весь екран, тому зміну розмірів вікна не видно.</p></div>
+<section class="zav">
+<h2><mark>Завдання 1 · рівень 1 ⭐ «Змінюємо вікно перемикачами» (обов’язкове)</mark></h2>
+<p class="zt">Проєкт змінює вікно за вибраним перемикачем: <b>Заголовок</b> — новий заголовок, <b>Колір</b> — червоне тло. Але гілку для кольору вимкнено знаком <b>#</b>.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQl9C80ZbQvdGO0ZTQvNC%2BINCy0ZbQutC90L4g0L%2FQtdGA0LXQvNC40LrQsNGH0LDQvNC4CmZyb20gdGtpbnRlciBpbXBvcnQgKgoKZGVmIGNsaWNrKCk6CiAgICBpZiBjaG9pY2UuZ2V0KCkgPT0gMToKICAgICAgICByb290LnRpdGxlKCfQl9Cw0LPQvtC70L7QstC%2B0Log0LfQvNGW0L3QtdC90L4nKQogICAgI2VsaWYgY2hvaWNlLmdldCgpID09IDI6CiAgICAgICAgI3Jvb3RbJ2JnJ10gPSAncmVkJwogICAgZWxpZiBjaG9pY2UuZ2V0KCkgPT0gMzoKICAgICAgICByb290Lmdlb21ldHJ5KCc2MDB4MzAwJykKCnJvb3QgPSBUaygpCmNob2ljZSA9IEludFZhcigpCnN3aXRjaDEgPSBSYWRpb2J1dHRvbih0ZXh0ID0gJ9CX0LDQs9C%2B0LvQvtCy0L7QuicsIHZhcmlhYmxlID0gY2hvaWNlLCB2YWx1ZSA9IDEpCnN3aXRjaDEucGFjayhwYWR5ID0gMTApCnN3aXRjaDIgPSBSYWRpb2J1dHRvbih0ZXh0ID0gJ9Ca0L7Qu9GW0YAnLCB2YXJpYWJsZSA9IGNob2ljZSwgdmFsdWUgPSAyKQpzd2l0Y2gyLnBhY2socGFkeSA9IDEwKQpzd2l0Y2gzID0gUmFkaW9idXR0b24odGV4dCA9ICfQoNC%2B0LfQvNGW0YDQuCcsIHZhcmlhYmxlID0gY2hvaWNlLCB2YWx1ZSA9IDMpCnN3aXRjaDMucGFjayhwYWR5ID0gMTApCmJ1dHRvbiA9IEJ1dHRvbih0ZXh0ID0gJ9CX0LzRltC90LjRgtC4JywgY29tbWFuZCA9IGNsaWNrKQpidXR0b24ucGFjayhwYWR5ID0gMjApCnJvb3QubWFpbmxvb3AoKQo%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Змінюємо вікно перемикачами
+from tkinter import *
+
+def click():
+    if choice.get() == 1:
+        root.title('Заголовок змінено')
+    #elif choice.get() == 2:
+        #root['bg'] = 'red'
+    elif choice.get() == 3:
+        root.geometry('600x300')
+
+root = Tk()
+choice = IntVar()
+switch1 = Radiobutton(text = 'Заголовок', variable = choice, value = 1)
+switch1.pack(pady = 10)
+switch2 = Radiobutton(text = 'Колір', variable = choice, value = 2)
+switch2.pack(pady = 10)
+switch3 = Radiobutton(text = 'Розміри', variable = choice, value = 3)
+switch3.pack(pady = 10)
+button = Button(text = 'Змінити', command = click)
+button.pack(pady = 20)
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Відкрийте заготовку й запустіть <b>▶</b>. Виберіть <b>Колір</b> і торкніться <b>Змінити</b>. Чи змінилося тло?</li><li>Виберіть <b>Заголовок</b> — що сталося з позначкою біля «Колір»? Торкніться <b>Змінити</b>.</li><li>Червоний <b>×</b> — назад до коду. Приберіть <b>#</b> на початку двох рядків — <b>#elif choice.get() == 2:</b> і <b>#root['bg'] = 'red'</b> (пробіли перед <b>#</b> лишіть). Запустіть ще раз і виберіть <b>Колір</b>.</li></ol>
+<figure class="vid"><figcaption>Запуск і перемикачі з телефона</figcaption><video src="img/8-26-phone-run.mp4#t=0.1" controls muted loop playsinline preload="metadata"></video></figure>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-26-t1.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Поки стоїть <b>#</b>, вибір «Колір» нічого не змінює — рядки з # Python пропускає. Вибрали <b>Заголовок</b> — позначка з «Колір» зникла сама: у групі вибраний лише один перемикач. Після змін <b>Колір</b> — червоне тло.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 2 · рівень 2 ⭐⭐ «Калькулятор з перемикачами»</mark></h2>
+<p class="zt">Вправа 7 до § 4.7: проєкт обчислює <b>або</b> суму, <b>або</b> різницю, <b>або</b> добуток, <b>або</b> частку двох чисел. Гілки для добутку й частки вимкнено знаком <b>#</b>.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQmtCw0LvRjNC60YPQu9GP0YLQvtGAINC3INC%2F0LXRgNC10LzQuNC60LDRh9Cw0LzQuApmcm9tIHRraW50ZXIgaW1wb3J0ICoKZGVmIGNsaWNrKCk6CiAgICBhID0gZmxvYXQoZW50MS5nZXQoKSkKICAgIGIgPSBmbG9hdChlbnQyLmdldCgpKQogICAgaWYgY2hvaWNlLmdldCgpID09IDE6CiAgICAgICAgbGJbJ3RleHQnXSA9ICfQodGD0LzQsDogJyArIHN0cihhICsgYikKICAgIGVsaWYgY2hvaWNlLmdldCgpID09IDI6CiAgICAgICAgbGJbJ3RleHQnXSA9ICfQoNGW0LfQvdC40YbRjzogJyArIHN0cihhIC0gYikKICAgICNlbGlmIGNob2ljZS5nZXQoKSA9PSAzOgogICAgICAgICNsYlsndGV4dCddID0gJ9CU0L7QsdGD0YLQvtC6OiAnICsgc3RyKGEgKiBiKQogICAgI2VsaWYgY2hvaWNlLmdldCgpID09IDQ6CiAgICAgICAgI2xiWyd0ZXh0J10gPSAn0KfQsNGB0YLQutCwOiAnICsgc3RyKGEgLyBiKQpyb290ID0gVGsoKQpyb290LnRpdGxlKCfQmtCw0LvRjNC60YPQu9GP0YLQvtGAJykKcm9vdC5nZW9tZXRyeSgnMzAweDMyMCcpCmxiMSA9IExhYmVsKHRleHQ9J9CU0LLQsCDRh9C40YHQu9CwJykKbGIxLnBhY2socGFkeT01KQplbnQxID0gRW50cnkod2lkdGg9MTApCmVudDEucGFjaygpCmVudDIgPSBFbnRyeSh3aWR0aD0xMCkKZW50Mi5wYWNrKHBhZHk9NSkKY2hvaWNlID0gSW50VmFyKCkKc3dpdGNoMSA9IFJhZGlvYnV0dG9uKHRleHQ9J9Ch0YPQvNCwJywgdmFyaWFibGU9Y2hvaWNlLCB2YWx1ZT0xKQpzd2l0Y2gxLnBhY2soKQpzd2l0Y2gyID0gUmFkaW9idXR0b24odGV4dD0n0KDRltC30L3QuNGG0Y8nLCB2YXJpYWJsZT1jaG9pY2UsIHZhbHVlPTIpCnN3aXRjaDIucGFjaygpCnN3aXRjaDMgPSBSYWRpb2J1dHRvbih0ZXh0PSfQlNC%2B0LHRg9GC0L7QuicsIHZhcmlhYmxlPWNob2ljZSwgdmFsdWU9MykKc3dpdGNoMy5wYWNrKCkKc3dpdGNoNCA9IFJhZGlvYnV0dG9uKHRleHQ9J9Cn0LDRgdGC0LrQsCcsIHZhcmlhYmxlPWNob2ljZSwgdmFsdWU9NCkKc3dpdGNoNC5wYWNrKCkKYnQgPSBCdXR0b24odGV4dD0n0J7QsdGH0LjRgdC70LjRgtC4JywgY29tbWFuZD1jbGljaykKYnQucGFjayhwYWR5PTEwKQpsYiA9IExhYmVsKGZvbnQ9J0FyaWFsIDEyJywgZmc9J2JsdWUnLCB3aWR0aD0yNSkKbGIucGFjaygpCnJvb3QubWFpbmxvb3AoKQo%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Калькулятор з перемикачами
+from tkinter import *
+def click():
+    a = float(ent1.get())
+    b = float(ent2.get())
+    if choice.get() == 1:
+        lb['text'] = 'Сума: ' + str(a + b)
+    elif choice.get() == 2:
+        lb['text'] = 'Різниця: ' + str(a - b)
+    #elif choice.get() == 3:
+        #lb['text'] = 'Добуток: ' + str(a * b)
+    #elif choice.get() == 4:
+        #lb['text'] = 'Частка: ' + str(a / b)
+root = Tk()
+root.title('Калькулятор')
+root.geometry('300x320')
+lb1 = Label(text='Два числа')
+lb1.pack(pady=5)
+ent1 = Entry(width=10)
+ent1.pack()
+ent2 = Entry(width=10)
+ent2.pack(pady=5)
+choice = IntVar()
+switch1 = Radiobutton(text='Сума', variable=choice, value=1)
+switch1.pack()
+switch2 = Radiobutton(text='Різниця', variable=choice, value=2)
+switch2.pack()
+switch3 = Radiobutton(text='Добуток', variable=choice, value=3)
+switch3.pack()
+switch4 = Radiobutton(text='Частка', variable=choice, value=4)
+switch4.pack()
+bt = Button(text='Обчислити', command=click)
+bt.pack(pady=10)
+lb = Label(font='Arial 12', fg='blue', width=25)
+lb.pack()
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>8</b> і <b>2</b>, виберіть <b>Добуток</b> і торкніться <b>Обчислити</b>. Що показав проєкт?</li><li>Поверніться до коду. Приберіть <b>#</b> на початку чотирьох рядків — від <b>#elif choice.get() == 3:</b> до рядка з <b>'Частка: '</b>. Пробіли перед <b>#</b> лишіть.</li><li>Перевірте <b>8</b> і <b>2</b> з кожним перемикачем, потім <b>7</b> і <b>2</b> з <b>Добуток</b> і <b>Частка</b>. Спершу порахуйте самі.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-26-t2.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Поки гілки вимкнено, для «Добуток» і «Частка» напис порожній — ці номери програма не перевіряє. Після змін, 8 і 2: <b>Сума: 10.0</b>, <b>Різниця: 6.0</b>, <b>Добуток: 16.0</b>, <b>Частка: 4.0</b>; 7 і 2 — <b>Добуток: 14.0</b>, <b>Частка: 3.5</b>.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 3 · рівень 3 ⭐⭐⭐ «Дві групи перемикачів»</mark></h2>
+<p class="zt">Вправа 10 до § 4.7: перша група перемикачів визначає <b>колір</b> вікна, друга — <b>заголовок</b>. У кожній групі має вибиратися по одному перемикачу. У програмі одна помилка — знайдіть її.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQlNCy0ZYg0LPRgNGD0L%2FQuCDQv9C10YDQtdC80LjQutCw0YfRltCyCmZyb20gdGtpbnRlciBpbXBvcnQgKgpkZWYgY2xpY2soKToKICAgIGlmIGNvbG9yLmdldCgpID09IDE6CiAgICAgICAgcm9vdFsnYmcnXSA9ICdyZWQnCiAgICBlbGlmIGNvbG9yLmdldCgpID09IDI6CiAgICAgICAgcm9vdFsnYmcnXSA9ICdncmVlbicKICAgIGlmIGxhbmcuZ2V0KCkgPT0gMToKICAgICAgICByb290LnRpdGxlKCfQn9GA0LjQstGW0YInKQogICAgZWxpZiBsYW5nLmdldCgpID09IDI6CiAgICAgICAgcm9vdC50aXRsZSgnSGVsbG8nKQpyb290ID0gVGsoKQpsYjEgPSBMYWJlbCh0ZXh0PSfQmtC%2B0LvRltGAJykKbGIxLnBhY2socGFkeT01KQpjb2xvciA9IEludFZhcigpCnN3aXRjaDEgPSBSYWRpb2J1dHRvbih0ZXh0PSfQp9C10YDQstC%2B0L3QuNC5JywgdmFyaWFibGU9Y29sb3IsIHZhbHVlPTEpCnN3aXRjaDEucGFjaygpCnN3aXRjaDIgPSBSYWRpb2J1dHRvbih0ZXh0PSfQl9C10LvQtdC90LjQuScsIHZhcmlhYmxlPWNvbG9yLCB2YWx1ZT0yKQpzd2l0Y2gyLnBhY2soKQpsYjIgPSBMYWJlbCh0ZXh0PSfQl9Cw0LPQvtC70L7QstC%2B0LonKQpsYjIucGFjayhwYWR5PTUpCmxhbmcgPSBJbnRWYXIoKQpzd2l0Y2gzID0gUmFkaW9idXR0b24odGV4dD0n0KPQutGA0LDRl9C90YHRjNC60L7RjicsIHZhcmlhYmxlPWNvbG9yLCB2YWx1ZT0xKQpzd2l0Y2gzLnBhY2soKQpzd2l0Y2g0ID0gUmFkaW9idXR0b24odGV4dD0n0JDQvdCz0LvRltC50YHRjNC60L7RjicsIHZhcmlhYmxlPWNvbG9yLCB2YWx1ZT0yKQpzd2l0Y2g0LnBhY2soKQpidCA9IEJ1dHRvbih0ZXh0PSfQl9Cw0YHRgtC%2B0YHRg9Cy0LDRgtC4JywgY29tbWFuZD1jbGljaykKYnQucGFjayhwYWR5PTEwKQpyb290Lm1haW5sb29wKCkK" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Дві групи перемикачів
+from tkinter import *
+def click():
+    if color.get() == 1:
+        root['bg'] = 'red'
+    elif color.get() == 2:
+        root['bg'] = 'green'
+    if lang.get() == 1:
+        root.title('Привіт')
+    elif lang.get() == 2:
+        root.title('Hello')
+root = Tk()
+lb1 = Label(text='Колір')
+lb1.pack(pady=5)
+color = IntVar()
+switch1 = Radiobutton(text='Червоний', variable=color, value=1)
+switch1.pack()
+switch2 = Radiobutton(text='Зелений', variable=color, value=2)
+switch2.pack()
+lb2 = Label(text='Заголовок')
+lb2.pack(pady=5)
+lang = IntVar()
+switch3 = Radiobutton(text='Українською', variable=color, value=1)
+switch3.pack()
+switch4 = Radiobutton(text='Англійською', variable=color, value=2)
+switch4.pack()
+bt = Button(text='Застосувати', command=click)
+bt.pack(pady=10)
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, виберіть <b>Зелений</b>, а потім <b>Українською</b>. Що сталося з позначкою біля «Зелений»? Торкніться <b>Застосувати</b> — чи змінився заголовок?</li><li>Знайдіть помилку: з якою змінною пов’язані перемикачі <b>Українською</b> і <b>Англійською</b>? А з якою мали б бути?</li><li>Виправте <b>variable=color</b> на <b>variable=lang</b> у цих двох рядках. Запустіть ще раз: виберіть <b>Зелений</b> і <b>Англійською</b>, торкніться <b>Застосувати</b>.</li></ol>
+<p>На комп’ютері друга група змінює розміри вікна, а на телефоні — заголовок: вікно програми там завжди на весь екран.</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-26-t3.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">З помилкою всі чотири перемикачі — одна група, і позначки ставляться парами: вибрали «Зелений» — позначка й біля «Англійською», вибрали «Українською» — позначка перескочила із «Зелений» на «Червоний» (однакові value). Заголовок не змінюється: <b>lang</b> лишається 0. Після виправлення в кожній групі вибирається свій перемикач: <b>Зелений</b> + <b>Англійською</b> — зелене тло й заголовок <b>Hello</b>.</p></div>
+</section>
+<p class="end">Для кожного зробленого завдання зробіть два знімки екрана — код і результат (на більшості телефонів — одночасно кнопка живлення й гучність униз). У Google Classroom відкрийте це завдання, у блоці <b>Ваша робота</b> натисніть <b>Додати</b> → <b>Файл</b>, виберіть знімки й натисніть <b>Здати</b>.</p>
+</main>
+</div>
+</div>
+<script>document.addEventListener("click",function(e){var f=e.target.closest(".rez.big");if(f){f.classList.remove("big");return;}var b=e.target.closest(".rez-b");if(b){b.parentNode.classList.add("big");}});document.addEventListener("keydown",function(e){if(e.key==="Escape"){document.querySelectorAll(".rez.big").forEach(function(f){f.classList.remove("big");});}});document.addEventListener("contextmenu",function(e){if(e.target.closest(".rez"))e.preventDefault();});</script>
+<script>(function(){var bs=document.querySelectorAll(".var-sw button"),vs=document.querySelectorAll(".var");function show(k,save){var i;for(i=0;i<vs.length;i++)vs[i].hidden=vs[i].getAttribute("data-var")!==k;for(i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",bs[i].getAttribute("data-var")===k?"true":"false");if(save){try{localStorage.setItem("praktychna-var",k);}catch(e){}try{history.replaceState(null,"",k==="tel"?"#telefon":"#komp");}catch(e){}}}function fromHash(){return location.hash==="#telefon"?"tel":location.hash==="#komp"?"pc":null;}var k=fromHash();if(!k){try{k=localStorage.getItem("praktychna-var");}catch(e){}}show(k==="tel"?"tel":"pc",false);for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){show(this.getAttribute("data-var"),true);});window.addEventListener("hashchange",function(){var h=fromHash();if(h)show(h,false);});})();</script>
+</body>
+</html>

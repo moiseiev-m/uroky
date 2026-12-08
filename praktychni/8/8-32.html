@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="uk" data-topic="code">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 32. Практична робота № 6 — Проєкти із циклами</title>
+<link rel="stylesheet" href="../../assets/fonts.css">
+<link rel="stylesheet" href="../../assets/praktychna.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" id="bitSprite"><symbol id="b-sq-base"><rect class="b-foot" x="64" y="260" width="28" height="18"/><rect class="b-foot" x="148" y="260" width="28" height="18"/><rect class="b-body" x="20" y="60" width="200" height="200" rx="32"/></symbol><symbol id="b-sq-hi" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="28"/><circle class="b-eye" cx="155" cy="140" r="28"/><circle class="b-pupil" cx="90" cy="144" r="12"/><circle class="b-pupil" cx="160" cy="144" r="12"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-mouth" d="M96 196Q120 216 144 196" stroke-width="8"/></symbol><symbol id="b-sq-think" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="28"/><circle class="b-eye" cx="155" cy="140" r="28"/><circle class="b-pupil" cx="96" cy="128" r="12"/><circle class="b-pupil" cx="166" cy="128" r="12"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-stroke" d="M100 204L140 198" stroke-width="8"/></symbol><symbol id="b-sq-happy" viewBox="0 0 240 280"><use href="#b-sq-base"/><path class="b-stroke" d="M62 146Q85 116 108 146" stroke-width="9"/><path class="b-stroke" d="M132 146Q155 116 178 146" stroke-width="9"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><path class="b-mouth" d="M88 188Q120 236 152 188Z" stroke-width="6"/></symbol><symbol id="b-sq-oops" viewBox="0 0 240 280"><use href="#b-sq-base"/><circle class="b-eye" cx="85" cy="140" r="30"/><circle class="b-eye" cx="155" cy="140" r="30"/><circle class="b-pupil" cx="85" cy="140" r="8"/><circle class="b-pupil" cx="155" cy="140" r="8"/><circle class="b-cheek" cx="58" cy="186" r="12"/><circle class="b-cheek" cx="182" cy="186" r="12"/><circle class="b-stroke" cx="120" cy="204" r="14" stroke-width="8"/></symbol><symbol id="b-sq-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 62V30" stroke-width="8"/><circle class="b-ball" cx="120" cy="22" r="18" stroke-width="4"/></symbol><symbol id="b-sq-g7" viewBox="0 0 240 280"><path class="b-band" d="M18 150V112Q18 26 120 26Q222 26 222 112V150" stroke-width="12"/><rect class="b-pad" x="2" y="118" width="34" height="72" rx="10" stroke-width="4"/><rect class="b-pad" x="204" y="118" width="34" height="72" rx="10" stroke-width="4"/></symbol><symbol id="b-sq-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 62V30" stroke-width="8"/><circle class="b-ball" cx="120" cy="22" r="18" stroke-width="4"/><rect class="b-frame" x="52" y="106" width="68" height="68" rx="10" stroke-width="7"/><rect class="b-frame" x="122" y="106" width="68" height="68" rx="10" stroke-width="7"/></symbol><symbol id="b-sq-g9" viewBox="0 0 240 280"><rect class="b-ant" x="66" y="40" width="108" height="30"/><polygon class="b-ant" points="120,2 236,34 120,66 4,34"/><path class="b-tassel" d="M120 34L214 44L214 92" stroke-width="6"/><circle class="b-ball" cx="214" cy="100" r="11" stroke-width="4"/></symbol><symbol id="b-hd-base"><ellipse class="b-foot" cx="86" cy="266" rx="20" ry="10"/><ellipse class="b-foot" cx="154" cy="266" rx="20" ry="10"/><path class="b-body" stroke-width="6" stroke-linejoin="round" d="M42 66C80 58 160 58 200 64C214 66 220 76 220 92C222 136 222 190 218 232C216 248 206 256 190 257C150 260 92 260 52 257C34 256 24 246 22 230C18 188 18 132 22 92C24 76 30 68 42 66Z"/><path class="b-hatch" stroke-width="3" d="M178 238L202 214M162 248L206 204M150 252L208 194"/></symbol><symbol id="b-hd-hi" viewBox="0 0 240 280"><use href="#b-hd-base"/><ellipse class="b-pupil" cx="88" cy="140" rx="11" ry="14"/><ellipse class="b-pupil" cx="152" cy="140" rx="11" ry="14"/><circle class="b-shine" cx="92" cy="135" r="4"/><circle class="b-shine" cx="156" cy="135" r="4"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-stroke" d="M100 190Q120 208 140 190" stroke-width="7"/></symbol><symbol id="b-hd-think" viewBox="0 0 240 280"><use href="#b-hd-base"/><ellipse class="b-pupil" cx="94" cy="132" rx="11" ry="14"/><ellipse class="b-pupil" cx="158" cy="132" rx="11" ry="14"/><circle class="b-shine" cx="98" cy="127" r="4"/><circle class="b-shine" cx="162" cy="127" r="4"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-stroke" d="M104 198L138 192" stroke-width="7"/></symbol><symbol id="b-hd-happy" viewBox="0 0 240 280"><use href="#b-hd-base"/><path class="b-stroke" d="M74 146Q88 126 102 146" stroke-width="7"/><path class="b-stroke" d="M138 146Q152 126 166 146" stroke-width="7"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><path class="b-mouth" d="M96 182Q120 222 144 182Z" stroke-width="4"/></symbol><symbol id="b-hd-oops" viewBox="0 0 240 280"><use href="#b-hd-base"/><circle class="b-eye" cx="88" cy="140" r="20" stroke-width="5"/><circle class="b-eye" cx="152" cy="140" r="20" stroke-width="5"/><circle class="b-pupil" cx="88" cy="140" r="7"/><circle class="b-pupil" cx="152" cy="140" r="7"/><circle class="b-cheek" cx="62" cy="182" r="12"/><circle class="b-cheek" cx="178" cy="182" r="12"/><circle class="b-stroke" cx="120" cy="200" r="11" stroke-width="6"/></symbol><symbol id="b-hd-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 60C114 48 126 42 120 32" stroke-width="6"/><circle class="b-ball" cx="120" cy="22" r="14" stroke-width="4"/></symbol><symbol id="b-hd-g7" viewBox="0 0 240 280"><path class="b-band" d="M20 150V114Q20 28 120 28Q220 28 220 114V150" stroke-width="10"/><rect class="b-pad" x="6" y="112" width="30" height="70" rx="12" stroke-width="4"/><rect class="b-pad" x="204" y="112" width="30" height="70" rx="12" stroke-width="4"/></symbol><symbol id="b-hd-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 60C114 48 126 42 120 32" stroke-width="6"/><circle class="b-ball" cx="120" cy="22" r="14" stroke-width="4"/><circle class="b-frame" cx="88" cy="140" r="26" stroke-width="6"/><circle class="b-frame" cx="152" cy="140" r="26" stroke-width="6"/><path class="b-frame" d="M114 136Q120 130 126 136" stroke-width="6"/></symbol><symbol id="b-hd-g9" viewBox="0 0 240 280"><rect class="b-ant" x="70" y="44" width="100" height="26" rx="6"/><polygon class="b-ant" points="120,6 232,38 120,70 8,38"/><path class="b-tassel" d="M120 38L210 50L210 94" stroke-width="6"/><circle class="b-ball" cx="210" cy="102" r="11" stroke-width="4"/></symbol><symbol id="b-ab-base"><ellipse class="b-foot" cx="88" cy="264" rx="20" ry="11"/><ellipse class="b-foot" cx="152" cy="264" rx="20" ry="11"/><path class="b-body" stroke-width="6" d="M120 60C178 58 220 96 218 158C216 222 178 260 120 258C62 256 22 222 24 160C26 98 62 62 120 60Z"/></symbol><symbol id="b-ab-hi" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="24" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="24" stroke-width="5"/><circle class="b-pupil" cx="96" cy="150" r="10"/><circle class="b-pupil" cx="152" cy="150" r="10"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-stroke" d="M100 198Q120 216 140 198" stroke-width="7"/></symbol><symbol id="b-ab-think" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="24" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="24" stroke-width="5"/><circle class="b-pupil" cx="102" cy="138" r="10"/><circle class="b-pupil" cx="158" cy="138" r="10"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-stroke" d="M104 206L138 199" stroke-width="7"/></symbol><symbol id="b-ab-happy" viewBox="0 0 240 280"><use href="#b-ab-base"/><path class="b-stroke" d="M70 152Q92 124 114 152" stroke-width="8"/><path class="b-stroke" d="M126 152Q148 124 170 152" stroke-width="8"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><path class="b-mouth" d="M94 190Q120 234 146 190Z" stroke-width="5"/></symbol><symbol id="b-ab-oops" viewBox="0 0 240 280"><use href="#b-ab-base"/><circle class="b-eye" cx="92" cy="146" r="26" stroke-width="5"/><circle class="b-eye" cx="148" cy="146" r="26" stroke-width="5"/><circle class="b-pupil" cx="92" cy="146" r="7"/><circle class="b-pupil" cx="148" cy="146" r="7"/><circle class="b-cheek" cx="60" cy="190" r="12"/><circle class="b-cheek" cx="180" cy="190" r="12"/><circle class="b-stroke" cx="120" cy="208" r="13" stroke-width="7"/></symbol><symbol id="b-ab-g6" viewBox="0 0 240 280"><path class="b-band" d="M120 62C106 50 134 42 122 32" stroke-width="6"/><circle class="b-ball" cx="122" cy="22" r="14" stroke-width="4"/></symbol><symbol id="b-ab-g7" viewBox="0 0 240 280"><path class="b-band" d="M26 156V120Q26 30 120 30Q214 30 214 120V156" stroke-width="12"/><rect class="b-pad" x="8" y="118" width="34" height="74" rx="16" stroke-width="5"/><rect class="b-pad" x="198" y="118" width="34" height="74" rx="16" stroke-width="5"/></symbol><symbol id="b-ab-g8" viewBox="0 0 240 280"><path class="b-band" d="M120 62C106 50 134 42 122 32" stroke-width="6"/><circle class="b-ball" cx="122" cy="22" r="14" stroke-width="4"/><circle class="b-frame" cx="92" cy="146" r="31" stroke-width="7"/><circle class="b-frame" cx="148" cy="146" r="31" stroke-width="7"/></symbol><symbol id="b-ab-g9" viewBox="0 0 240 280"><rect class="b-ant" x="70" y="44" width="100" height="30" rx="8"/><polygon class="b-ant" points="120,8 232,38 120,68 8,38"/><path class="b-tassel" d="M120 38L210 48L210 94" stroke-width="6"/><circle class="b-ball" cx="210" cy="102" r="11" stroke-width="4"/></symbol><symbol id="b-pose-wave-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 176Q2 196 4 232"/><path class="b-arm-in" d="M30 176Q2 196 4 232"/><circle class="b-hand" cx="4" cy="236" r="11"/><path class="b-arm" d="M206 170Q252 150 246 100"/><path class="b-arm-in" d="M206 170Q252 150 246 100"/><circle class="b-hand" cx="246" cy="94" r="11"/></symbol><symbol id="b-pose-wave-front" viewBox="0 0 240 280" overflow="visible"><path class="b-motion" d="M262 74q8 10 2 22"/><path class="b-motion" d="M230 62q-6-10 2-20"/></symbol><symbol id="b-pose-point-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M34 170Q-2 162 -6 132"/><path class="b-arm-in" d="M34 170Q-2 162 -6 132"/><circle class="b-hand" cx="-6" cy="126" r="11"/><path class="b-finger" d="M-7 117L-11 101"/><path class="b-arm" d="M210 176Q238 196 236 232"/><path class="b-arm-in" d="M210 176Q238 196 236 232"/><circle class="b-hand" cx="236" cy="236" r="11"/></symbol><symbol id="b-pose-point-front" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-think-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M210 176Q238 196 236 232"/><path class="b-arm-in" d="M210 176Q238 196 236 232"/><circle class="b-hand" cx="236" cy="236" r="11"/></symbol><symbol id="b-pose-think-front" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 188Q40 236 92 214"/><path class="b-arm-in" d="M30 188Q40 236 92 214"/><circle class="b-hand" cx="96" cy="212" r="11"/></symbol><symbol id="b-pose-cheer-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M34 168Q-8 136 2 92"/><path class="b-arm-in" d="M34 168Q-8 136 2 92"/><circle class="b-hand" cx="2" cy="86" r="11"/><path class="b-arm" d="M206 168Q248 136 238 92"/><path class="b-arm-in" d="M206 168Q248 136 238 92"/><circle class="b-hand" cx="238" cy="86" r="11"/></symbol><symbol id="b-pose-cheer-front" viewBox="0 0 240 280" overflow="visible"><path class="b-motion" d="M40 44l-12-12M200 44l12-12"/></symbol><symbol id="b-pose-pencil-back" viewBox="0 0 240 280" overflow="visible"><path class="b-arm" d="M30 176Q2 196 4 232"/><path class="b-arm-in" d="M30 176Q2 196 4 232"/><circle class="b-hand" cx="4" cy="236" r="11"/></symbol><symbol id="b-pose-pencil-front" viewBox="0 0 240 280" overflow="visible"><path class="b-prop" d="M162 248L218 186L230 198L174 260Z"/><path class="b-ant" d="M162 248L156 268L174 260Z"/><path class="b-prop2" d="M218 186L226 178L238 190L230 198Z"/><path class="b-arm" d="M206 178Q244 204 206 224"/><path class="b-arm-in" d="M206 178Q244 204 206 224"/><circle class="b-hand" cx="202" cy="224" r="11"/></symbol><symbol id="b-pose-laptop-back" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-laptop-front" viewBox="0 0 240 280" overflow="visible"><path class="b-prop2" d="M66 204H174V240H66Z"/><circle class="b-prop" cx="120" cy="222" r="7"/><path class="b-prop2" d="M52 240H188L200 256H40Z"/><path class="b-arm" d="M28 180Q18 216 60 226"/><path class="b-arm-in" d="M28 180Q18 216 60 226"/><circle class="b-hand" cx="62" cy="226" r="11"/><path class="b-arm" d="M212 180Q222 216 180 226"/><path class="b-arm-in" d="M212 180Q222 216 180 226"/><circle class="b-hand" cx="178" cy="226" r="11"/></symbol><symbol id="b-pose-peek-back" viewBox="0 0 240 280" overflow="visible"></symbol><symbol id="b-pose-peek-front" viewBox="0 0 240 280" overflow="visible"><circle class="b-hand" cx="64" cy="196" r="13"/><circle class="b-hand" cx="176" cy="196" r="13"/></symbol></svg>
+<div class="sheet">
+<header class="hdr"><span class="hdr-l">Урок №32 · Практична робота № 6</span><span class="logo">Інформатика · 8 клас</span></header>
+<div class="ttl"><div class="num"><b>32</b><i>урок</i></div><div class="plate"><p class="kick">Практична робота № 6</p><h1>Проєкти із циклами</h1><p class="tp">Тема: Алгоритми та програми</p></div></div>
+<nav class="var-sw" aria-label="Як виконувати"><button type="button" data-var="pc" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span>За комп’ютером</span></button><button type="button" data-var="tel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></svg><span>З телефона</span></button></nav><p class="var-hint">Немає комп’ютера — виберіть «З телефона»: завдання на ту саму тему, їх можна виконати на телефоні.</p>
+<div class="var" data-var="pc">
+<div class="uvaga"><b aria-hidden="true">!</b><p><strong>Увага!</strong> Під час роботи з комп’ютером дотримуйтеся вимог безпеки життєдіяльності та санітарно-гігієнічних норм.</p></div>
+<main>
+<p>Працюємо в <b>ЄPython</b>. У кожному завданні є кнопка <b>▶ Відкрити заготовку в ЄPython</b> — вікно проєкту вже готове, ви пишете цикли.</p>
+<p>Задача «Повінь»: перед повенню рівень води в річці становив <b>H</b> см, щогодини він зростав на <b>P</b> см. Яким буде рівень через <b>N</b> год? Через скільки годин рівень буде не менше ніж <b>K</b> см?</p>
+<p>Обов’язкове — завдання <b>⭐</b>. Зробили й перевірили себе — переходьте до <b>⭐⭐</b>, далі <b>⭐⭐⭐</b> (додаткове).</p>
+<div class="tip"><span class="av" aria-hidden="true"><svg viewBox="14 8 212 212"><use href="#b-hd-hi" width="240" height="280"/><use href="#b-hd-g8" width="240" height="280"/></svg></span><p>У поля вводьте <b>цілі</b> числа. Тіло циклу — з відступом після двокрапки. Перш ніж клацнути кнопку, порахуйте відповідь самі. Поки відкрите вікно повідомлень, вікно проєкту не реагує — спершу <b>OK</b>. Програма «зависла» — червоний квадрат <b>■</b> (<b>Припинити</b>) праворуч унизу.</p></div>
+<section class="zav">
+<h2><mark>Завдання 1 · рівень 1 ⭐ «Рівень води через N годин» (обов’язкове)</mark></h2>
+<p class="zt">Перша кнопка має показати в полі, яким буде рівень води через <b>N</b> год. Кількість повторень відома — <b>N</b>, тож тут потрібен цикл <b>for</b>. Вікно, поля й кнопки вже є; друга кнопка поки лише каже, що це рівень 2.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAg0YDQvtCx0L7RgtCwIDYuINCf0L7QstGW0L3RjC4g0KDRltCy0LXQvdGMIDEKIyDQnNCw0YLQtdC80LDRgtC40YfQvdCwINC80L7QtNC10LvRjAojINCS0YXRltC00L3RliDQtNCw0L3RljogSCDigJQg0YDRltCy0LXQvdGMINC00L4g0L%2FQvtCy0LXQvdGWICjRgdC8KSwgUCDigJQg0LfRgNC%2B0YHRgtCw0L3QvdGPINC30LAg0LPQvtC00LjQvdGDICjRgdC8KSwgTiDigJQg0LPQvtC00LjQvdC4CiMg0KDQtdC30YPQu9GM0YLQsNGCOiDRgNGW0LLQtdC90Ywg0YfQtdGA0LXQtyBOINCz0L7QtCA9IC4uLgpmcm9tIHRraW50ZXIgaW1wb3J0ICoKZnJvbSB0a2ludGVyLm1lc3NhZ2Vib3ggaW1wb3J0ICoKCmRlZiBjbGljazEoKToKICAgIEggPSBpbnQoZW50MS5nZXQoKSkKICAgIFAgPSBpbnQoZW50Mi5nZXQoKSkKICAgIE4gPSBpbnQoZW50My5nZXQoKSkKICAgICMg0LTQvtC%2F0LjRiNGW0YLRjCDRhtC40LrQuzogTiDRgNCw0LfRltCyINC00L7QtNCw0YLQuCBQINC00L4gSAogICAgZW50NC5kZWxldGUoMCwgRU5EKQogICAgZW50NC5pbnNlcnQoMCwgc3RyKEgpKQoKZGVmIGNsaWNrMigpOgogICAgc2hvd2luZm8oJ9Cg0LXQt9GD0LvRjNGC0LDRgicsICfQptC1INGA0ZbQstC10L3RjCAyJykKCnJvb3QgPSBUaygpCnJvb3QudGl0bGUoJ9Cf0L7QstGW0L3RjCcpCnJvb3QuZ2VvbWV0cnkoJzMzMHgzOTAnKQpsYjEgPSBMYWJlbCh0ZXh0ID0gJ9Cg0ZbQstC10L3RjCDQstC%2B0LTQuCDQtNC%2BINC%2F0L7QstC10L3RliBILCDRgdC8JykKbGIxLnBhY2soKQplbnQxID0gRW50cnkoKQplbnQxLnBhY2soKQpsYjIgPSBMYWJlbCh0ZXh0ID0gJ9CX0YDQvtGB0YLQsNC90L3RjyDQt9CwINCz0L7QtNC40L3RgyBQLCDRgdC8JykKbGIyLnBhY2soKQplbnQyID0gRW50cnkoKQplbnQyLnBhY2soKQpsYjMgPSBMYWJlbCh0ZXh0ID0gJ9Ca0ZbQu9GM0LrRltGB0YLRjCDQs9C%2B0LTQuNC9IE4nKQpsYjMucGFjaygpCmVudDMgPSBFbnRyeSgpCmVudDMucGFjaygpCmJ0MSA9IEJ1dHRvbih0ZXh0ID0gJ9Cg0ZbQstC10L3RjCDRh9C10YDQtdC3IE4g0LPQvtC0JywgY29tbWFuZCA9IGNsaWNrMSkKYnQxLnBhY2socGFkeSA9IDUpCmxiNCA9IExhYmVsKHRleHQgPSAn0KDRltCy0LXQvdGMINGH0LXRgNC10LcgTiDQs9C%2B0LQsINGB0LwnKQpsYjQucGFjaygpCmVudDQgPSBFbnRyeSgpCmVudDQucGFjaygpCmxiNSA9IExhYmVsKHRleHQgPSAn0KDRltCy0LXQvdGMIEssINGB0LwnKQpsYjUucGFjaygpCmVudDUgPSBFbnRyeSgpCmVudDUucGFjaygpCmJ0MiA9IEJ1dHRvbih0ZXh0ID0gJ9Cn0LXRgNC10Lcg0YHQutGW0LvRjNC60Lgg0LPQvtC00LjQvT8nLCBjb21tYW5kID0gY2xpY2syKQpidDIucGFjayhwYWR5ID0gNSkKcm9vdC5tYWlubG9vcCgpCg%3D%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична робота 6. Повінь. Рівень 1
+# Математична модель
+# Вхідні дані: H — рівень до повені (см), P — зростання за годину (см), N — години
+# Результат: рівень через N год = ...
+from tkinter import *
+from tkinter.messagebox import *
+
+def click1():
+    H = int(ent1.get())
+    P = int(ent2.get())
+    N = int(ent3.get())
+    # допишіть цикл: N разів додати P до H
+    ent4.delete(0, END)
+    ent4.insert(0, str(H))
+
+def click2():
+    showinfo('Результат', 'Це рівень 2')
+
+root = Tk()
+root.title('Повінь')
+root.geometry('330x390')
+lb1 = Label(text = 'Рівень води до повені H, см')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Зростання за годину P, см')
+lb2.pack()
+ent2 = Entry()
+ent2.pack()
+lb3 = Label(text = 'Кількість годин N')
+lb3.pack()
+ent3 = Entry()
+ent3.pack()
+bt1 = Button(text = 'Рівень через N год', command = click1)
+bt1.pack(pady = 5)
+lb4 = Label(text = 'Рівень через N год, см')
+lb4.pack()
+ent4 = Entry()
+ent4.pack()
+lb5 = Label(text = 'Рівень K, см')
+lb5.pack()
+ent5 = Entry()
+ent5.pack()
+bt2 = Button(text = 'Через скільки годин?', command = click2)
+bt2.pack(pady = 5)
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>У четвертому рядку замість <b>...</b> допишіть, як обчислити рівень через N год (словами або формулою).</li><li>Запустіть (<b>F5</b>), уведіть <b>120</b>, <b>15</b> і <b>4</b>, клацніть <b>Рівень через N год</b>. Проєкт показав <b>120</b> — циклу ще немає, рівень не змінюється.</li><li>Закрийте вікно програми. Замість рядка <b># допишіть цикл…</b> напишіть <b>for i in range(N):</b> і з відступом <b>H += P</b>.</li><li>Перевірте: N = <b>4</b>, <b>0</b>, <b>1</b>, <b>2</b>. Спершу порахуйте самі.</li><li>Збережіть: <b>⋮</b> → <b>Файли</b> → <b>Зберегти</b>, ім’я <b>практична6_1</b>.</li></ol>
+<figure class="vid"><figcaption>Як запустити проєкт і перевірити першу кнопку</figcaption><video src="img/8-32-level.mp4#t=0.1" controls muted loop playsinline preload="metadata"></video></figure>
+<p>Встигли? Ще тест: до повені <b>50</b> см, щогодини <b>20</b> см, через <b>3</b> год. Порахуйте самі, потім перевірте.</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-32-1.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Заготовка показує <b>120</b> для будь-якого N. Після змін для 120 і 15: N = 4 — <b>180</b>, N = 0 — <b>120</b> (тіло жодного разу), N = 1 — <b>135</b>, N = 2 — <b>150</b>. «Встигли?»: 50 + 20 · 3 = <b>110</b>.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 2 · рівень 2 ⭐⭐ «Через скільки годин?»</mark></h2>
+<p class="zt">Друга кнопка має знайти, через скільки годин рівень буде <b>не менше</b> ніж <b>K</b> см, і показати відповідь у вікні повідомлень. Скільки буде повторень, наперед невідомо — це і є відповідь, тож тут потрібен цикл <b>while</b>. Перша кнопка в заготовці вже працює.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAg0YDQvtCx0L7RgtCwIDYuINCf0L7QstGW0L3RjC4g0KDRltCy0LXQvdGMIDIKIyDQktGF0ZbQtNC90ZYg0LTQsNC90ZY6IEgsIFAsIEsuINCg0LXQt9GD0LvRjNGC0LDRgjogbiDigJQg0YfQtdGA0LXQtyDRgdC60ZbQu9GM0LrQuCDQs9C%2B0LTQuNC9INGA0ZbQstC10L3RjCDQsdGD0LTQtSDQvdC1INC80LXQvdGI0LUgSwpmcm9tIHRraW50ZXIgaW1wb3J0ICoKZnJvbSB0a2ludGVyLm1lc3NhZ2Vib3ggaW1wb3J0ICoKCmRlZiBjbGljazEoKToKICAgIEggPSBpbnQoZW50MS5nZXQoKSkKICAgIFAgPSBpbnQoZW50Mi5nZXQoKSkKICAgIE4gPSBpbnQoZW50My5nZXQoKSkKICAgIGZvciBpIGluIHJhbmdlKE4pOgogICAgICAgIEggKz0gUAogICAgZW50NC5kZWxldGUoMCwgRU5EKQogICAgZW50NC5pbnNlcnQoMCwgc3RyKEgpKQoKZGVmIGNsaWNrMigpOgogICAgSCA9IGludChlbnQxLmdldCgpKQogICAgUCA9IGludChlbnQyLmdldCgpKQogICAgSyA9IGludChlbnQ1LmdldCgpKQogICAgbiA9IDAKICAgICMg0LTQvtC%2F0LjRiNGW0YLRjCDRhtC40LrQuzog0L%2FQvtC60LggSCA8IEsg4oCUINC00L7QtNCw0YLQuCBQINC00L4gSCwg0LfQsdGW0LvRjNGI0LjRgtC4IG4g0L3QsCAxCiAgICAjINCy0LjQstC10LTRltGC0Ywg0LLRltC00L%2FQvtCy0ZbQtNGMINGDINCy0ZbQutC90L4g0L%2FQvtCy0ZbQtNC%2B0LzQu9C10L3RjAoKcm9vdCA9IFRrKCkKcm9vdC50aXRsZSgn0J%2FQvtCy0ZbQvdGMJykKcm9vdC5nZW9tZXRyeSgnMzMweDM5MCcpCmxiMSA9IExhYmVsKHRleHQgPSAn0KDRltCy0LXQvdGMINCy0L7QtNC4INC00L4g0L%2FQvtCy0LXQvdGWIEgsINGB0LwnKQpsYjEucGFjaygpCmVudDEgPSBFbnRyeSgpCmVudDEucGFjaygpCmxiMiA9IExhYmVsKHRleHQgPSAn0JfRgNC%2B0YHRgtCw0L3QvdGPINC30LAg0LPQvtC00LjQvdGDIFAsINGB0LwnKQpsYjIucGFjaygpCmVudDIgPSBFbnRyeSgpCmVudDIucGFjaygpCmxiMyA9IExhYmVsKHRleHQgPSAn0JrRltC70YzQutGW0YHRgtGMINCz0L7QtNC40L0gTicpCmxiMy5wYWNrKCkKZW50MyA9IEVudHJ5KCkKZW50My5wYWNrKCkKYnQxID0gQnV0dG9uKHRleHQgPSAn0KDRltCy0LXQvdGMINGH0LXRgNC10LcgTiDQs9C%2B0LQnLCBjb21tYW5kID0gY2xpY2sxKQpidDEucGFjayhwYWR5ID0gNSkKbGI0ID0gTGFiZWwodGV4dCA9ICfQoNGW0LLQtdC90Ywg0YfQtdGA0LXQtyBOINCz0L7QtCwg0YHQvCcpCmxiNC5wYWNrKCkKZW50NCA9IEVudHJ5KCkKZW50NC5wYWNrKCkKbGI1ID0gTGFiZWwodGV4dCA9ICfQoNGW0LLQtdC90YwgSywg0YHQvCcpCmxiNS5wYWNrKCkKZW50NSA9IEVudHJ5KCkKZW50NS5wYWNrKCkKYnQyID0gQnV0dG9uKHRleHQgPSAn0KfQtdGA0LXQtyDRgdC60ZbQu9GM0LrQuCDQs9C%2B0LTQuNC9PycsIGNvbW1hbmQgPSBjbGljazIpCmJ0Mi5wYWNrKHBhZHkgPSA1KQpyb290Lm1haW5sb29wKCkK" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична робота 6. Повінь. Рівень 2
+# Вхідні дані: H, P, K. Результат: n — через скільки годин рівень буде не менше K
+from tkinter import *
+from tkinter.messagebox import *
+
+def click1():
+    H = int(ent1.get())
+    P = int(ent2.get())
+    N = int(ent3.get())
+    for i in range(N):
+        H += P
+    ent4.delete(0, END)
+    ent4.insert(0, str(H))
+
+def click2():
+    H = int(ent1.get())
+    P = int(ent2.get())
+    K = int(ent5.get())
+    n = 0
+    # допишіть цикл: поки H &lt; K — додати P до H, збільшити n на 1
+    # виведіть відповідь у вікно повідомлень
+
+root = Tk()
+root.title('Повінь')
+root.geometry('330x390')
+lb1 = Label(text = 'Рівень води до повені H, см')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Зростання за годину P, см')
+lb2.pack()
+ent2 = Entry()
+ent2.pack()
+lb3 = Label(text = 'Кількість годин N')
+lb3.pack()
+ent3 = Entry()
+ent3.pack()
+bt1 = Button(text = 'Рівень через N год', command = click1)
+bt1.pack(pady = 5)
+lb4 = Label(text = 'Рівень через N год, см')
+lb4.pack()
+ent4 = Entry()
+ent4.pack()
+lb5 = Label(text = 'Рівень K, см')
+lb5.pack()
+ent5 = Entry()
+ent5.pack()
+bt2 = Button(text = 'Через скільки годин?', command = click2)
+bt2.pack(pady = 5)
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Замість рядка <b># допишіть цикл…</b> напишіть <b>while H &lt; K:</b> і з відступом два рядки: <b>H += P</b> і <b>n += 1</b>.</li><li>Замість рядка <b># виведіть відповідь…</b> (без відступу циклу, на рівні <b>n = 0</b>) напишіть <b>showinfo('Результат', 'Через ' + str(n) + ' год')</b>.</li><li>Запустіть, уведіть <b>120</b>, <b>15</b>, у поле <b>K</b> — <b>200</b>, клацніть <b>Через скільки годин?</b>. Спершу порахуйте самі: 135, 150, 165…</li><li>Перевірте ще K = <b>120</b>, <b>130</b>, <b>150</b>, <b>195</b>. Після кожної відповіді — <b>OK</b>.</li><li>Збережіть з іменем <b>практична6_2</b> — це і є проєкт Практичної роботи № 6.</li></ol>
+<figure class="vid"><figcaption>Як працює друга кнопка і вікно повідомлень</figcaption><video src="img/8-32-hours.mp4#t=0.1" controls muted loop playsinline preload="metadata"></video></figure>
+<p>Встигли? Замініть умову на <b>H &lt;= K</b> і перевірте K = <b>150</b> і <b>200</b>. Чому для 150 відповідь змінилася, а для 200 — ні? Поверніть <b>H &lt; K</b>.</p>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-32-2.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Для 120 і 15: K = 200 — <b>Через 6 год</b> (135, 150, 165, 180, 195, 210), K = 120 — <b>Через 0 год</b> (тіло жодного разу), K = 130 — <b>1</b> год, K = 150 — <b>2</b> год, K = 195 — <b>5</b> год. «Встигли?»: з <b>H &lt;= K</b> для 150 — <b>3</b> год (зайва година, коли рівень точно 150), для 200 — так само <b>6</b>: рівно 200 рівень не буває.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 3 · рівень 3 ⭐⭐⭐ «Якщо вода не прибуває» (додаткове)</mark></h2>
+<p class="zt">Уведіть P = <b>0</b>: рівень не зростає, умова <b>H &lt; K</b> завжди True — цикл нескінченний. Навчіть проєкт помічати це: якщо <b>P &lt;= 0</b>, показати повідомлення й перервати цикл командою <b>break</b>. А «Через … год» показувати в гілці <b>else</b> — вона виконується, лише коли цикл закінчився сам.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9GA0LDQutGC0LjRh9C90LAg0YDQvtCx0L7RgtCwIDYuINCf0L7QstGW0L3RjC4g0KDRltCy0LXQvdGMIDM6INGP0LrRidC%2BINCy0L7QtNCwINC90LUg0L%2FRgNC40LHRg9Cy0LDRlApmcm9tIHRraW50ZXIgaW1wb3J0ICoKZnJvbSB0a2ludGVyLm1lc3NhZ2Vib3ggaW1wb3J0ICoKCmRlZiBjbGljazEoKToKICAgIEggPSBpbnQoZW50MS5nZXQoKSkKICAgIFAgPSBpbnQoZW50Mi5nZXQoKSkKICAgIE4gPSBpbnQoZW50My5nZXQoKSkKICAgIGZvciBpIGluIHJhbmdlKE4pOgogICAgICAgIEggKz0gUAogICAgZW50NC5kZWxldGUoMCwgRU5EKQogICAgZW50NC5pbnNlcnQoMCwgc3RyKEgpKQoKZGVmIGNsaWNrMigpOgogICAgSCA9IGludChlbnQxLmdldCgpKQogICAgUCA9IGludChlbnQyLmdldCgpKQogICAgSyA9IGludChlbnQ1LmdldCgpKQogICAgbiA9IDAKICAgIHdoaWxlIEggPCBLOgogICAgICAgIEggKz0gUAogICAgICAgIG4gKz0gMQogICAgc2hvd2luZm8oJ9Cg0LXQt9GD0LvRjNGC0LDRgicsICfQp9C10YDQtdC3ICcgKyBzdHIobikgKyAnINCz0L7QtCcpCgpyb290ID0gVGsoKQpyb290LnRpdGxlKCfQn9C%2B0LLRltC90YwnKQpyb290Lmdlb21ldHJ5KCczMzB4MzkwJykKbGIxID0gTGFiZWwodGV4dCA9ICfQoNGW0LLQtdC90Ywg0LLQvtC00Lgg0LTQviDQv9C%2B0LLQtdC90ZYgSCwg0YHQvCcpCmxiMS5wYWNrKCkKZW50MSA9IEVudHJ5KCkKZW50MS5wYWNrKCkKbGIyID0gTGFiZWwodGV4dCA9ICfQl9GA0L7RgdGC0LDQvdC90Y8g0LfQsCDQs9C%2B0LTQuNC90YMgUCwg0YHQvCcpCmxiMi5wYWNrKCkKZW50MiA9IEVudHJ5KCkKZW50Mi5wYWNrKCkKbGIzID0gTGFiZWwodGV4dCA9ICfQmtGW0LvRjNC60ZbRgdGC0Ywg0LPQvtC00LjQvSBOJykKbGIzLnBhY2soKQplbnQzID0gRW50cnkoKQplbnQzLnBhY2soKQpidDEgPSBCdXR0b24odGV4dCA9ICfQoNGW0LLQtdC90Ywg0YfQtdGA0LXQtyBOINCz0L7QtCcsIGNvbW1hbmQgPSBjbGljazEpCmJ0MS5wYWNrKHBhZHkgPSA1KQpsYjQgPSBMYWJlbCh0ZXh0ID0gJ9Cg0ZbQstC10L3RjCDRh9C10YDQtdC3IE4g0LPQvtC0LCDRgdC8JykKbGI0LnBhY2soKQplbnQ0ID0gRW50cnkoKQplbnQ0LnBhY2soKQpsYjUgPSBMYWJlbCh0ZXh0ID0gJ9Cg0ZbQstC10L3RjCBLLCDRgdC8JykKbGI1LnBhY2soKQplbnQ1ID0gRW50cnkoKQplbnQ1LnBhY2soKQpidDIgPSBCdXR0b24odGV4dCA9ICfQp9C10YDQtdC3INGB0LrRltC70YzQutC4INCz0L7QtNC40L0%2FJywgY29tbWFuZCA9IGNsaWNrMikKYnQyLnBhY2socGFkeSA9IDUpCnJvb3QubWFpbmxvb3AoKQo%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Практична робота 6. Повінь. Рівень 3: якщо вода не прибуває
+from tkinter import *
+from tkinter.messagebox import *
+
+def click1():
+    H = int(ent1.get())
+    P = int(ent2.get())
+    N = int(ent3.get())
+    for i in range(N):
+        H += P
+    ent4.delete(0, END)
+    ent4.insert(0, str(H))
+
+def click2():
+    H = int(ent1.get())
+    P = int(ent2.get())
+    K = int(ent5.get())
+    n = 0
+    while H &lt; K:
+        H += P
+        n += 1
+    showinfo('Результат', 'Через ' + str(n) + ' год')
+
+root = Tk()
+root.title('Повінь')
+root.geometry('330x390')
+lb1 = Label(text = 'Рівень води до повені H, см')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Зростання за годину P, см')
+lb2.pack()
+ent2 = Entry()
+ent2.pack()
+lb3 = Label(text = 'Кількість годин N')
+lb3.pack()
+ent3 = Entry()
+ent3.pack()
+bt1 = Button(text = 'Рівень через N год', command = click1)
+bt1.pack(pady = 5)
+lb4 = Label(text = 'Рівень через N год, см')
+lb4.pack()
+ent4 = Entry()
+ent4.pack()
+lb5 = Label(text = 'Рівень K, см')
+lb5.pack()
+ent5 = Entry()
+ent5.pack()
+bt2 = Button(text = 'Через скільки годин?', command = click2)
+bt2.pack(pady = 5)
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>120</b>, <b>0</b> і K = <b>200</b>, клацніть <b>Через скільки годин?</b>. Програма «мовчить» — зупиніть її червоним квадратом <b>■</b>.</li><li>На початку тіла циклу (перед <b>H += P</b>, з тим самим відступом) допишіть <b>if P &lt;= 0:</b>, а під ним з ще одним відступом — <b>showinfo('Результат', 'Рівень ' + str(K) + ' см не буде')</b> і <b>break</b>.</li><li>Рядок <b>showinfo('Результат', 'Через '…)</b> зробіть гілкою <b>else</b> циклу: перед ним на рівні слова <b>while</b> напишіть <b>else:</b>, а сам рядок посуньте на відступ праворуч.</li><li>Перевірте: P = <b>0</b> і K = <b>200</b>; P = <b>15</b> і K = <b>200</b>; P = <b>0</b> і K = <b>100</b>. Збережіть з іменем <b>практична6_3</b>.</li></ol>
+<figure class="vid"><figcaption>Як має працювати проєкт, коли вода не прибуває</figcaption><video src="img/8-32-guard.mp4#t=0.1" controls muted loop playsinline preload="metadata"></video></figure>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-32-3.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">P = 0, K = 200 — <b>Рівень 200 см не буде</b> (спрацював <b>break</b>, гілка <b>else</b> не виконалась — друге вікно не з’являється); P = 15, K = 200 — <b>Через 6 год</b> (цикл закінчився сам — гілка <b>else</b>); P = 0, K = 100 — <b>Через 0 год</b>: умова 120 &lt; 100 одразу False, тіло жодного разу, а гілка <b>else</b> виконується.</p></div>
+</section>
+<p class="end">Перевірте, що в папці <b>Завантаження</b> є <b>практична6_1.py</b> (і <b>практична6_2.py</b>, <b>практична6_3.py</b>, якщо робили). Додайте файли в Google Classroom: <b>Ваша робота</b> → <b>Додати</b> → <b>Файл</b> → <b>Здати</b>. Закрийте вкладку браузера й повідомте вчителя про завершення роботи.</p>
+</main>
+</div>
+<div class="var" data-var="tel" hidden>
+<div class="uvaga"><b aria-hidden="true">!</b><p><strong>Увага!</strong> Працюйте з телефоном сидячи, тримайте екран на відстані 30–40 см від очей і кожні 15–20 хвилин робіть перерву: подивіться вдалину.</p></div>
+<main>
+<p>Працюємо в <b>ЄPython</b> у браузері телефона (Chrome або Safari) — нічого встановлювати не треба. Кнопка <b>▶ Відкрити заготовку в ЄPython</b> відкриває код завдання.</p>
+<p>Задача «Повінь»: перед повенню рівень води в річці — <b>H</b> см, щогодини він зростає на <b>P</b> см. Яким буде рівень через <b>N</b> год? Через скільки годин рівень буде не менше ніж <b>K</b> см? Проєкт уже написаний, але в кожному завданні в ньому помилка або вимкнені рядки.</p>
+<p>Запуск — зелена кнопка <b>▶</b> унизу праворуч. Вікно програми відкривається <b>на весь екран</b>: щоб увести число, торкніться поля. Червоний <b>×</b> — повертає до коду.</p>
+<p>Обов’язкове — завдання <b>⭐</b>. Зробили й перевірили себе — переходьте до <b>⭐⭐</b>, далі <b>⭐⭐⭐</b>.</p>
+<div class="tip"><span class="av" aria-hidden="true"><svg viewBox="14 8 212 212"><use href="#b-hd-hi" width="240" height="280"/><use href="#b-hd-g8" width="240" height="280"/></svg></span><p>Код пишеться англійськими літерами. Знаки <b>&lt;</b>, <b>=</b>, <b>#</b> шукайте на клавіатурі символів (кнопка <b>?123</b> або <b>123</b>). Прибираючи <b>#</b>, не стирайте пробіли перед ним — відступ має лишитися. Програма «зависла» — червоний квадрат <b>■</b> праворуч унизу.</p></div>
+<section class="zav">
+<h2><mark>Завдання 1 · рівень 1 ⭐ «Рівень води через N годин» (обов’язкове)</mark></h2>
+<p class="zt">Перша кнопка рахує рівень через <b>N</b> год циклом <b>for</b>: N разів додає P. У заголовку циклу — помилка: цикл повторюється не стільки разів, скільки треба.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9C%2B0LLRltC90YwKZnJvbSB0a2ludGVyIGltcG9ydCAqCmZyb20gdGtpbnRlci5tZXNzYWdlYm94IGltcG9ydCAqCgpkZWYgY2xpY2sxKCk6CiAgICBIID0gaW50KGVudDEuZ2V0KCkpCiAgICBQID0gaW50KGVudDIuZ2V0KCkpCiAgICBOID0gaW50KGVudDMuZ2V0KCkpCiAgICBmb3IgaSBpbiByYW5nZShQKToKICAgICAgICBIICs9IFAKICAgIGVudDQuZGVsZXRlKDAsIEVORCkKICAgIGVudDQuaW5zZXJ0KDAsIHN0cihIKSkKCmRlZiBjbGljazIoKToKICAgIEggPSBpbnQoZW50MS5nZXQoKSkKICAgIFAgPSBpbnQoZW50Mi5nZXQoKSkKICAgIEsgPSBpbnQoZW50NS5nZXQoKSkKICAgIG4gPSAwCiAgICB3aGlsZSBIIDw9IEs6CiAgICAgICAgSCArPSBQCiAgICAgICAgbiArPSAxCiAgICBzaG93aW5mbygn0KDQtdC30YPQu9GM0YLQsNGCJywgJ9Cn0LXRgNC10LcgJyArIHN0cihuKSArICcg0LPQvtC0JykKCnJvb3QgPSBUaygpCnJvb3QudGl0bGUoJ9Cf0L7QstGW0L3RjCcpCmxiMSA9IExhYmVsKHRleHQgPSAn0KDRltCy0LXQvdGMINCy0L7QtNC4INC00L4g0L%2FQvtCy0LXQvdGWIEgsINGB0LwnKQpsYjEucGFjaygpCmVudDEgPSBFbnRyeSgpCmVudDEucGFjaygpCmxiMiA9IExhYmVsKHRleHQgPSAn0JfRgNC%2B0YHRgtCw0L3QvdGPINC30LAg0LPQvtC00LjQvdGDIFAsINGB0LwnKQpsYjIucGFjaygpCmVudDIgPSBFbnRyeSgpCmVudDIucGFjaygpCmxiMyA9IExhYmVsKHRleHQgPSAn0JrRltC70YzQutGW0YHRgtGMINCz0L7QtNC40L0gTicpCmxiMy5wYWNrKCkKZW50MyA9IEVudHJ5KCkKZW50My5wYWNrKCkKYnQxID0gQnV0dG9uKHRleHQgPSAn0KDRltCy0LXQvdGMINGH0LXRgNC10LcgTiDQs9C%2B0LQnLCBjb21tYW5kID0gY2xpY2sxKQpidDEucGFjayhwYWR5ID0gNSkKbGI0ID0gTGFiZWwodGV4dCA9ICfQoNGW0LLQtdC90Ywg0YfQtdGA0LXQtyBOINCz0L7QtCwg0YHQvCcpCmxiNC5wYWNrKCkKZW50NCA9IEVudHJ5KCkKZW50NC5wYWNrKCkKbGI1ID0gTGFiZWwodGV4dCA9ICfQoNGW0LLQtdC90YwgSywg0YHQvCcpCmxiNS5wYWNrKCkKZW50NSA9IEVudHJ5KCkKZW50NS5wYWNrKCkKYnQyID0gQnV0dG9uKHRleHQgPSAn0KfQtdGA0LXQtyDRgdC60ZbQu9GM0LrQuCDQs9C%2B0LTQuNC9PycsIGNvbW1hbmQgPSBjbGljazIpCmJ0Mi5wYWNrKHBhZHkgPSA1KQpyb290Lm1haW5sb29wKCkK" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Повінь
+from tkinter import *
+from tkinter.messagebox import *
+
+def click1():
+    H = int(ent1.get())
+    P = int(ent2.get())
+    N = int(ent3.get())
+    for i in range(P):
+        H += P
+    ent4.delete(0, END)
+    ent4.insert(0, str(H))
+
+def click2():
+    H = int(ent1.get())
+    P = int(ent2.get())
+    K = int(ent5.get())
+    n = 0
+    while H &lt;= K:
+        H += P
+        n += 1
+    showinfo('Результат', 'Через ' + str(n) + ' год')
+
+root = Tk()
+root.title('Повінь')
+lb1 = Label(text = 'Рівень води до повені H, см')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Зростання за годину P, см')
+lb2.pack()
+ent2 = Entry()
+ent2.pack()
+lb3 = Label(text = 'Кількість годин N')
+lb3.pack()
+ent3 = Entry()
+ent3.pack()
+bt1 = Button(text = 'Рівень через N год', command = click1)
+bt1.pack(pady = 5)
+lb4 = Label(text = 'Рівень через N год, см')
+lb4.pack()
+ent4 = Entry()
+ent4.pack()
+lb5 = Label(text = 'Рівень K, см')
+lb5.pack()
+ent5 = Entry()
+ent5.pack()
+bt2 = Button(text = 'Через скільки годин?', command = click2)
+bt2.pack(pady = 5)
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Відкрийте заготовку й запустіть <b>▶</b>. Уведіть <b>120</b>, <b>15</b> і <b>4</b>, торкніться <b>Рівень через N год</b>. Має бути 120 + 15 · 4 = 180. Що показав проєкт?</li><li>Червоний <b>×</b> — назад до коду. Знайдіть рядок <b>for i in range(P):</b> і замініть <b>P</b> на <b>N</b>.</li><li>Запустіть ще раз і перевірте: N = <b>4</b>, <b>0</b> і <b>2</b>. Спершу порахуйте самі.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-32-t1.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">З помилкою для 120, 15 і 4 проєкт показує <b>345</b> — цикл повторився P = 15 разів. Після змін: N = 4 — <b>180</b>, N = 0 — <b>120</b> (тіло жодного разу), N = 2 — <b>150</b>.</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 2 · рівень 2 ⭐⭐ «Через скільки годин?»</mark></h2>
+<p class="zt">Друга кнопка шукає, через скільки годин рівень буде <b>не менше</b> ніж K см, циклом <b>while</b> і показує відповідь у вікні повідомлень. Працюйте в коді завдання 1, уже виправленому: у ньому є ще одна помилка — в умові циклу <b>while</b>.</p>
+<ol class="kr"><li>Уведіть <b>120</b> і <b>15</b>, у поле <b>K</b> — <b>150</b>, торкніться <b>Через скільки годин?</b>. 135, 150 — рівень 150 см уже через 2 год. Що показав проєкт? Торкніться <b>OK</b>.</li><li>Поверніться до коду. Умова <b>H &lt;= K</b> рахує ще одну годину, коли рівень уже точно K. Замініть <b>&lt;=</b> на <b>&lt;</b>.</li><li>Запустіть ще раз і перевірте K = <b>150</b>, <b>200</b> і <b>120</b>. Після кожної відповіді — <b>OK</b>.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-32-t2.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">З помилкою для K = 150 проєкт показує <b>Через 3 год</b>. Після змін: K = 150 — <b>Через 2 год</b>, K = 200 — <b>Через 6 год</b>, K = 120 — <b>Через 0 год</b> (тіло жодного разу).</p></div>
+</section>
+<section class="zav">
+<h2><mark>Завдання 3 · рівень 3 ⭐⭐⭐ «Якщо вода не прибуває»</mark></h2>
+<p class="zt">Якщо P = <b>0</b>, рівень не зростає, умова <b>H &lt; K</b> завжди True — цикл нескінченний. Рядки, які це помічають і переривають цикл командою <b>break</b>, вимкнено знаком <b>#</b>. «Через … год» показує гілка <b>else</b> — вона виконується, лише коли цикл закінчився сам.</p>
+<div class="kod"><a class="kod-b" href="https://yepython.pp.ua/?code=IyDQn9C%2B0LLRltC90Yw6INGP0LrRidC%2BINCy0L7QtNCwINC90LUg0L%2FRgNC40LHRg9Cy0LDRlApmcm9tIHRraW50ZXIgaW1wb3J0ICoKZnJvbSB0a2ludGVyLm1lc3NhZ2Vib3ggaW1wb3J0ICoKCmRlZiBjbGljazEoKToKICAgIEggPSBpbnQoZW50MS5nZXQoKSkKICAgIFAgPSBpbnQoZW50Mi5nZXQoKSkKICAgIE4gPSBpbnQoZW50My5nZXQoKSkKICAgIGZvciBpIGluIHJhbmdlKE4pOgogICAgICAgIEggKz0gUAogICAgZW50NC5kZWxldGUoMCwgRU5EKQogICAgZW50NC5pbnNlcnQoMCwgc3RyKEgpKQoKZGVmIGNsaWNrMigpOgogICAgSCA9IGludChlbnQxLmdldCgpKQogICAgUCA9IGludChlbnQyLmdldCgpKQogICAgSyA9IGludChlbnQ1LmdldCgpKQogICAgbiA9IDAKICAgIHdoaWxlIEggPCBLOgogICAgICAgICNpZiBQIDw9IDA6CiAgICAgICAgIyAgICBzaG93aW5mbygn0KDQtdC30YPQu9GM0YLQsNGCJywgJ9Cg0ZbQstC10L3RjCAnICsgc3RyKEspICsgJyDRgdC8INC90LUg0LHRg9C00LUnKQogICAgICAgICMgICAgYnJlYWsKICAgICAgICBIICs9IFAKICAgICAgICBuICs9IDEKICAgIGVsc2U6CiAgICAgICAgc2hvd2luZm8oJ9Cg0LXQt9GD0LvRjNGC0LDRgicsICfQp9C10YDQtdC3ICcgKyBzdHIobikgKyAnINCz0L7QtCcpCgpyb290ID0gVGsoKQpyb290LnRpdGxlKCfQn9C%2B0LLRltC90YwnKQpsYjEgPSBMYWJlbCh0ZXh0ID0gJ9Cg0ZbQstC10L3RjCDQstC%2B0LTQuCDQtNC%2BINC%2F0L7QstC10L3RliBILCDRgdC8JykKbGIxLnBhY2soKQplbnQxID0gRW50cnkoKQplbnQxLnBhY2soKQpsYjIgPSBMYWJlbCh0ZXh0ID0gJ9CX0YDQvtGB0YLQsNC90L3RjyDQt9CwINCz0L7QtNC40L3RgyBQLCDRgdC8JykKbGIyLnBhY2soKQplbnQyID0gRW50cnkoKQplbnQyLnBhY2soKQpsYjMgPSBMYWJlbCh0ZXh0ID0gJ9Ca0ZbQu9GM0LrRltGB0YLRjCDQs9C%2B0LTQuNC9IE4nKQpsYjMucGFjaygpCmVudDMgPSBFbnRyeSgpCmVudDMucGFjaygpCmJ0MSA9IEJ1dHRvbih0ZXh0ID0gJ9Cg0ZbQstC10L3RjCDRh9C10YDQtdC3IE4g0LPQvtC0JywgY29tbWFuZCA9IGNsaWNrMSkKYnQxLnBhY2socGFkeSA9IDUpCmxiNCA9IExhYmVsKHRleHQgPSAn0KDRltCy0LXQvdGMINGH0LXRgNC10LcgTiDQs9C%2B0LQsINGB0LwnKQpsYjQucGFjaygpCmVudDQgPSBFbnRyeSgpCmVudDQucGFjaygpCmxiNSA9IExhYmVsKHRleHQgPSAn0KDRltCy0LXQvdGMIEssINGB0LwnKQpsYjUucGFjaygpCmVudDUgPSBFbnRyeSgpCmVudDUucGFjaygpCmJ0MiA9IEJ1dHRvbih0ZXh0ID0gJ9Cn0LXRgNC10Lcg0YHQutGW0LvRjNC60Lgg0LPQvtC00LjQvT8nLCBjb21tYW5kID0gY2xpY2syKQpidDIucGFjayhwYWR5ID0gNSkKcm9vdC5tYWlubG9vcCgpCg%3D%3D" target="_blank" rel="noopener">▶ Відкрити заготовку в ЄPython</a><details><summary>Показати код заготовки</summary><pre># Повінь: якщо вода не прибуває
+from tkinter import *
+from tkinter.messagebox import *
+
+def click1():
+    H = int(ent1.get())
+    P = int(ent2.get())
+    N = int(ent3.get())
+    for i in range(N):
+        H += P
+    ent4.delete(0, END)
+    ent4.insert(0, str(H))
+
+def click2():
+    H = int(ent1.get())
+    P = int(ent2.get())
+    K = int(ent5.get())
+    n = 0
+    while H &lt; K:
+        #if P &lt;= 0:
+        #    showinfo('Результат', 'Рівень ' + str(K) + ' см не буде')
+        #    break
+        H += P
+        n += 1
+    else:
+        showinfo('Результат', 'Через ' + str(n) + ' год')
+
+root = Tk()
+root.title('Повінь')
+lb1 = Label(text = 'Рівень води до повені H, см')
+lb1.pack()
+ent1 = Entry()
+ent1.pack()
+lb2 = Label(text = 'Зростання за годину P, см')
+lb2.pack()
+ent2 = Entry()
+ent2.pack()
+lb3 = Label(text = 'Кількість годин N')
+lb3.pack()
+ent3 = Entry()
+ent3.pack()
+bt1 = Button(text = 'Рівень через N год', command = click1)
+bt1.pack(pady = 5)
+lb4 = Label(text = 'Рівень через N год, см')
+lb4.pack()
+ent4 = Entry()
+ent4.pack()
+lb5 = Label(text = 'Рівень K, см')
+lb5.pack()
+ent5 = Entry()
+ent5.pack()
+bt2 = Button(text = 'Через скільки годин?', command = click2)
+bt2.pack(pady = 5)
+root.mainloop()</pre></details></div>
+<ol class="kr"><li>Запустіть, уведіть <b>120</b>, <b>0</b> і K = <b>200</b>, торкніться <b>Через скільки годин?</b>. Програма «мовчить» — зупиніть її червоним квадратом <b>■</b>.</li><li>Поверніться до коду. Приберіть <b>#</b> на початку трьох рядків під <b>while</b> (пробіли перед <b>#</b> і після нього лишіть).</li><li>Запустіть ще раз і перевірте: P = <b>0</b> і K = <b>200</b>, потім P = <b>15</b> і K = <b>200</b>.</li></ol>
+<figure class="rez"><figcaption>Як має вийти</figcaption><button type="button" class="rez-b" aria-label="Збільшити зразок"><img src="img/8-32-t3.webp" alt="Зразок: як має виглядати результат" draggable="false" loading="lazy"></button></figure>
+<div class="chk"><p class="chk-h">Перевірте себе</p><p class="chk-t">Поки стоять <b>#</b>, для P = 0 програма «мовчить». Після змін: P = 0 — <b>Рівень 200 см не буде</b> (спрацював <b>break</b>, гілка <b>else</b> не виконалась); P = 15 — <b>Через 6 год</b>.</p></div>
+</section>
+<p class="end">Для кожного зробленого завдання зробіть два знімки екрана — код і результат (на більшості телефонів — одночасно кнопка живлення й гучність униз). У Google Classroom відкрийте це завдання, у блоці <b>Ваша робота</b> натисніть <b>Додати</b> → <b>Файл</b>, виберіть знімки й натисніть <b>Здати</b>.</p>
+</main>
+</div>
+</div>
+<script>document.addEventListener("click",function(e){var f=e.target.closest(".rez.big");if(f){f.classList.remove("big");return;}var b=e.target.closest(".rez-b");if(b){b.parentNode.classList.add("big");}});document.addEventListener("keydown",function(e){if(e.key==="Escape"){document.querySelectorAll(".rez.big").forEach(function(f){f.classList.remove("big");});}});document.addEventListener("contextmenu",function(e){if(e.target.closest(".rez"))e.preventDefault();});</script>
+<script>(function(){var bs=document.querySelectorAll(".var-sw button"),vs=document.querySelectorAll(".var");function show(k,save){var i;for(i=0;i<vs.length;i++)vs[i].hidden=vs[i].getAttribute("data-var")!==k;for(i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",bs[i].getAttribute("data-var")===k?"true":"false");if(save){try{localStorage.setItem("praktychna-var",k);}catch(e){}try{history.replaceState(null,"",k==="tel"?"#telefon":"#komp");}catch(e){}}}function fromHash(){return location.hash==="#telefon"?"tel":location.hash==="#komp"?"pc":null;}var k=fromHash();if(!k){try{k=localStorage.getItem("praktychna-var");}catch(e){}}show(k==="tel"?"tel":"pc",false);for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){show(this.getAttribute("data-var"),true);});window.addEventListener("hashchange",function(){var h=fromHash();if(h)show(h,false);});})();</script>
+</body>
+</html>
